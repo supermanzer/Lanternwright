@@ -25,7 +25,10 @@ enum Orrery {
     static let armCount = 3
     static func armName(_ k: Int) -> String { "ta_orrery_arm_\(k)" }
     static let frameName = "ta_orrery_frame", collarName = "ta_orrery_collar"
-    static var allNames: [String] { [frameName, collarName] + (0..<armCount).map(armName) }
+    /// A11 (R12 note 1): the collar's lit knob (turns with the collar) and the lit notch ring on the dial (fixed: one mark per detent), both a warm lamp colour so the collar reads as something to turn.
+    static let knobName = "ta_orrery_collar_knob", notchesName = "ta_orrery_notches"
+    static let collarGlow = SIMD4<Float>(1.0, 0.45, 0.12, 1.3)
+    static var allNames: [String] { [frameName, collarName, knobName, notchesName] + (0..<armCount).map(armName) }
 
     /// How long each arm is (m), at what height above the plinth's floor it turns, and how far the plinth stands (radius). The longest arm is the highest.
     static let armLength: [Float] = [0.75, 1.10, 1.45]
@@ -96,6 +99,7 @@ enum Orrery {
     static func setCollar(_ scene: Scene, detent: Int) {
         scene.archive.collarDetent = detent
         scene.update(collarName) { $0.uniforms.model = collarModel(detent: detent) }
+        scene.update(knobName) { $0.uniforms.model = collarModel(detent: detent) }
     }
     /// Draws the arms for tide clock `clock`, each at its held clock if it is stopped. A lined-up arm glows a little more (its bead says "here"). Called every tick by `ArchiveProps.update`.
     static func update(_ scene: Scene, clock: Float) {
@@ -144,13 +148,23 @@ enum Orrery {
             a.sphere(radius: 0.05, segments: 10, smooth: true, surface: brass, transform: translation(SIMD3(-0.22, 0, 0)))
             scene.add(armName(k), mesh: a.build(device: device, label: "orrery arm \(k)"), uniforms: ObjectUniforms(model: armModel(k, angle: bearing(k)), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(col, 0.18)))
         }
-        // The collar: a heavy brass ring round the stem, six notches and a lever with a knob, turned by hand (`setCollar`).
+        // The collar: a heavy brass ring round the stem and a stout brass lever ending in a lit amber knob (a handle to grasp), turned by hand (`setCollar`). Everything stays inside the old footprint (the interaction box follows it: TideSpots).
         var c = MeshBuilder()
-        c.torus(major: 0.2, minor: 0.065, segments: 24, sides: 8, surface: brass)
-        for n in 0..<collarDetents { c.box(size: SIMD3(0.09, 0.07, 0.07), surface: iron, transform: rotationY(Float(n) / Float(collarDetents) * 2 * .pi) * translation(SIMD3(0.27, 0, 0))) }
-        c.box(size: SIMD3(0.42, 0.045, 0.045), surface: brass, transform: translation(SIMD3(0.45, 0, 0)))
-        c.sphere(radius: 0.075, segments: 12, smooth: true, surface: brass, transform: translation(SIMD3(0.68, 0, 0)))
+        c.torus(major: 0.22, minor: 0.08, segments: 24, sides: 8, surface: brass)
+        for n in 0..<collarDetents { c.box(size: SIMD3(0.09, 0.07, 0.07), surface: iron, transform: rotationY(Float(n) / Float(collarDetents) * 2 * .pi) * translation(SIMD3(0.30, 0, 0))) }
+        c.box(size: SIMD3(0.40, 0.07, 0.07), surface: brass, transform: translation(SIMD3(0.46, 0, 0)))
+        c.cylinder(radiusTop: 0.11, radiusBottom: 0.11, height: 0.05, segments: 16, smooth: true, surface: brass, transform: translation(SIMD3(0.68, -0.03, 0)))
         scene.add(collarName, mesh: c.build(device: device, label: "orrery collar"), uniforms: ObjectUniforms(model: collarModel(detent: 0)))
+        var k = MeshBuilder()
+        let grip = Surface(color: SIMD3(1.0, 0.32, 0.08), roughness: 0.4, material: .emissiveGlass)
+        k.cylinder(radiusTop: 0.14, radiusBottom: 0.14, height: 0.05, segments: 20, smooth: true, surface: grip, transform: translation(SIMD3(0.68, 0.015, 0)))          // a flat lit grip cap (a different shape and hue from the arms' round pale beads)
+        k.box(size: SIMD3(0.40, 0.012, 0.03), surface: grip, transform: translation(SIMD3(0.46, 0.041, 0)))          // a lit stripe along the lever
+        scene.add(knobName, mesh: k.build(device: device, label: "orrery collar knob"), uniforms: ObjectUniforms(model: collarModel(detent: 0), tint: SIMD4(1, 1, 1, 1), emissive: collarGlow))
+        // The notch ring: one lit amber mark on the dial for each detent, just outside the stem's footing; the lever's knob points at one.
+        var nb = MeshBuilder()
+        let notch = Surface(color: SIMD3(1.0, 0.72, 0.35), roughness: 0.4, material: .emissiveGlass)
+        for n in 0..<collarDetents { nb.box(size: SIMD3(0.17, 0.025, 0.07), surface: notch, transform: rotationY(Float(n) / Float(collarDetents) * 2 * .pi) * translation(SIMD3(0.50, dialY + 0.04, 0))) }
+        scene.add(notchesName, mesh: nb.build(device: device, label: "orrery notch ring"), uniforms: ObjectUniforms(model: translation(o), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(collarGlow.x, collarGlow.y, collarGlow.z, 0.9)))
         scene.colliders.addCylinder(center: SIMD2(o.x, o.z), radius: r + 0.25, minY: o.y - 1, maxY: o.y + 2.6)
     }
 }
@@ -220,7 +234,7 @@ enum PrismInputs {
         ArchiveProps.updatePrism(scene, ringAngle: scene.archive.lastRing ?? TideArchivePuzzle.initialRing)
     }
     /// The dim strength of a component whose window is dark.
-    static let ghostStrength: Float = 0.45
+    static let ghostStrength: Float = 1.3, ghostWidth: Float = 0.6, ghostBody: Float = 0.04
 }
 
 // MARK: - The dormant models seen from the other route's quay (S05.4, start)

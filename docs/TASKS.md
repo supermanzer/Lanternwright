@@ -743,6 +743,7 @@ More Refractions (3–4 total), the ending choice, credits, an app icon, notariz
 ## Phase log (builder A; after a /compact re-read `docs/plans/X01-builder-queues.md` and this log)
 | Date | Phase | Tag | Notes / next |
 |---|---|---|---|
+| 2026-12-05 | A11 (R12 notes: orrery collar knob and notch ring, prism ghost as a faint streak, sour bay dimmer and bell tarnished) | `s05-a9` | Done; render-only, no `Game/**` file touched, no tint/model API change for B. Frame gate: 27/27 old-world frames identical; Archive views changed only where the orrery, sour bays or dark prism show. Q131. review: pass (optional: the grip's hue washes toward peach under bloom; the notch ring carries the cue). Next: the reviewer asks the user to play. |
 | 2026-11-14 | A6 (plate bars, tide gauges, sluice cues) | `s05-a4` | Done; B: `TideMarks.set(scene, k, lit:, site:)` is optional (the marks already light on the crossing); no B file edited. Q96-Q98. |
 | 2026-11-14 | A8 (arrival yaw, dome panel, prism floor, ledger apron, sluice ticks) | `s05-a6` | Done; one constant in B's `Game/Fork.swift` (`arrivalYaw`), announced on ownership. Q120-Q124. Next: the reviewer's own frame review. |
 | 2026-11-15 | A10 (dormant tick, collar click, near glow, prism floor marks, gauge tune) | `s05-a8` | Done; audio events stubbed for B (Q126/Q127), `near:` param for B (Q128), marks follow `ringStep` (Q129). No B file edited. Q126-Q130. |

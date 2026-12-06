@@ -636,3 +636,7 @@ The ring's notches (were a hard-coded 24) and new floor marks (a dark tick at ev
 ### Q130 (2026-11-15, builder A, A10, Q125 found): the gauge's brass and stone, retuned
 Idle glow 1.1 to 0.8 (the bloom washed 1.1 to cream), the stele's stone from masonry (0.62, rendered dark grey) to pale dressed stone (0.80, 0.79, 0.73). In frames the rails and bars now read pale yellow and the stele body mid-grey: lighter than A9, but still not white; the shaded face of a stone slab will not render brighter without raising its light. *Default taken:* stop there.
 *Status:* open.
+
+### Q131 (2026-12-05, builder A, A11, R12 note 3): a second cue for warm versus sour that is not hue
+Default taken: a sour glyph is dimmer than a warm one (emissive 0.7 against 1.5, still above the dormant 0.3, so it is not mistaken for dormant) with a dark surface (`ShelfBays.sourTint`), and its bell is tarnished (`sourBell`, a grey-brass tint); warm stays bright amber with a bright gold bell. Lives in `World/IlseSite.swift` (`ShelfBays.set`). The bell's sound already differed. If the user wants a stronger cue (a flicker, a crack across the glyph, a drooping bell), say so: it is a render-only change. Also in A11: the orrery collar got a lit amber knob and a lit notch ring (note 1, `Orrery.knobName`/`notchesName`), the prism ghost became a thin faint dark-bodied streak (note 2, `PrismInputs.ghostWidth/ghostStrength/ghostBody`).
+*Status:* open.

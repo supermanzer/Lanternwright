@@ -92,6 +92,10 @@ extension SelfTestRunner {
         check(w.w > 1.2 && w.x > w.z * 4 && s.y > s.x && s.w > d.w * 2 && d.w < 0.5 && abs(w.w - s.w) > 0.2, "ilsesite: a warm bay glows amber (\(w.w)), a sour one green (\(s.w)), a dormant one stays dim (\(d.w))")
         let swung = item(ShelfBays.bellName(1))!.uniforms.model, rest = item(ShelfBays.bellName(0))!.uniforms.model
         check(simd_length(SIMD3(swung.columns.2.x, swung.columns.2.y, swung.columns.2.z) - SIMD3(rest.columns.2.x, rest.columns.2.y, rest.columns.2.z)) > 0.2, "ilsesite: swing rocks the bell about its bracket")
+        // A11 (R12 note 3): warm and sour differ in more than hue: a sour glyph is under half as bright as a warm one and its bell is dulled.
+        let wt = item(ShelfBays.glyphName(1))!.uniforms.tint, st = item(ShelfBays.glyphName(2))!.uniforms.tint
+        let wb = item(ShelfBays.bellName(1))!.uniforms.tint, sb = item(ShelfBays.bellName(2))!.uniforms.tint
+        check(s.w < w.w * 0.5 && st.x < wt.x * 0.5 && sb.x < wb.x * 0.5, "ilsesite: a sour bay is dimmer than a warm one in light (\(s.w) vs \(w.w)), surface and bell, not only in hue")
         ShelfBays.set(scene, 9, look: .warm); BellPipes.set(scene, 9, level: 1)
         check(item(ShelfBays.glyphName(1))!.uniforms.emissive.w > 1.2, "ilsesite: an unknown index is ignored")
         BellPipes.set(scene, 0, level: 0.25); BellPipes.set(scene, 1, level: 0.75, agree: 1)

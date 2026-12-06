@@ -30,9 +30,11 @@ enum ShelfBays {
     static let boardY: Float = 2.78, glyphZ: Float = 0.30
     static let bellPivot = SIMD3<Float>(0.9, 2.46, 0.66), bellDrop: Float = 0.42
     /// Emissive (colour, strength) of a glyph: dormant is a dull brass-glass, warm a lamp, sour a sick green that dies down.
-    static let dormantLook = SIMD4<Float>(0.42, 0.34, 0.22, 0.3), warmLook = SIMD4<Float>(1.0, 0.30, 0.03, 1.5), sourLook = SIMD4<Float>(0.28, 0.50, 0.10, 1.0)
+    static let dormantLook = SIMD4<Float>(0.42, 0.34, 0.22, 0.3), warmLook = SIMD4<Float>(1.0, 0.30, 0.03, 1.5), sourLook = SIMD4<Float>(0.28, 0.50, 0.10, 0.7)
     /// The glyph's surface colour: dull dark brass-glass dormant (a lit white surface would wash the glow out), warmer once rung.
     static let dormantTint = SIMD4<Float>(0.17, 0.14, 0.10, 1), warmTint = SIMD4<Float>(0.55, 0.42, 0.26, 1)
+    /// A11 (R12 note 3): a second cue for warm versus sour that is not hue (red-green colour blindness): a sour glyph is dim (under half of the warm lamp's light, its surface left dark) and its bell is tarnished (dulled), a warm one bright.
+    static let sourTint = SIMD4<Float>(0.20, 0.17, 0.12, 1), sourBell = SIMD4<Float>(0.32, 0.32, 0.30, 1)
     static func emissive(_ look: Look) -> SIMD4<Float> { look == .warm ? warmLook : (look == .sour ? sourLook : dormantLook) }
 
     /// The unit's frame: the same footing the stacks' own shelf unit stands on (`ArchiveProps.addStacks`: upright on the highest ground, then 0.3 m up), facing east.
@@ -50,10 +52,10 @@ enum ShelfBays {
         guard (0..<count).contains(k) else { return }
         let e = emissive(look)
         let lit: Float = look == .dormant ? 0 : 1
-        scene.update(glyphName(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = dormantTint + (warmTint - dormantTint) * lit }
+        scene.update(glyphName(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = look == .sour ? sourTint : dormantTint + (warmTint - dormantTint) * lit }
         let bellGlow: SIMD4<Float> = look == .warm ? SIMD4(1.0, 0.5, 0.14, 0.9) : (look == .sour ? SIMD4(0.4, 0.56, 0.22, 0.35) : SIMD4(0, 0, 0, 0))
         let m = bellModel(scene, k, swing: swing)
-        scene.update(bellName(k)) { $0.uniforms.model = m; $0.uniforms.emissive = bellGlow }
+        scene.update(bellName(k)) { $0.uniforms.model = m; $0.uniforms.emissive = bellGlow; $0.uniforms.tint = look == .sour ? sourBell : SIMD4(1, 1, 1, 1) }
     }
 
     /// The five glyphs in a plane facing +z, about 0.24 m from the centre: a ring, three bars, a triangle, a diamond, a cross: five silhouettes no two alike, so a sequence can be read at 8 m.

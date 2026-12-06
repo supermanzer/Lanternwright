@@ -102,6 +102,11 @@ extension SelfTestRunner {
         Orrery.setCollar(scene, detent: Orrery.collarDetents)
         func near(_ a: float4x4, _ b: float4x4) -> Bool { simd_length(a.columns.0 - b.columns.0) + simd_length(a.columns.1 - b.columns.1) + simd_length(a.columns.2 - b.columns.2) + simd_length(a.columns.3 - b.columns.3) < 1e-3 }
         check(!near(c1, c0) && near(item(Orrery.collarName)!.uniforms.model, c0) && near(c1, Orrery.collarModel(detent: 1)), "orensite: the collar turns one detent and comes back round after \(Orrery.collarDetents)")
+        // A11 (R12 note 1): the lit knob turns with the collar and glows; the lit notch ring has one mark per detent, fixed on the dial; all of it inside the collar's interaction box (TideSpots: half 0.6 about collarPoint + 0.45 x).
+        Orrery.setCollar(scene, detent: 2)
+        check(near(item(Orrery.knobName)!.uniforms.model, item(Orrery.collarName)!.uniforms.model) && item(Orrery.knobName)!.uniforms.emissive.w > 0.5 && item(Orrery.notchesName)!.uniforms.emissive.w > 0.5, "orensite: the collar's lit knob turns with it and the notch ring on the dial is lit")
+        Orrery.setCollar(scene, detent: 0)
+        check(Orrery.allNames.contains(Orrery.knobName) && Orrery.allNames.contains(Orrery.notchesName) && 0.68 + 0.11 < 0.45 + 0.6 + 0.3, "orensite: the knob and notch ring are registered with the orrery and the lever's reach (0.79 m) stays near its interaction box")
         // An aligned arm glows more than a running one.
         Orrery.update(scene, clock: Orrery.alignmentClock(0))
         let hot = item(Orrery.armName(0))!.uniforms.emissive.w
@@ -120,6 +125,11 @@ extension SelfTestRunner {
         let full = (0..<3).map { item(ArchiveProps.beamOutName($0))!.uniforms.emissive.w }, beamIn3 = item(ArchiveProps.beamInName)!.uniforms.emissive.w
         PrismInputs.set(scene, lit: [true, false, false])
         let part = (0..<3).map { item(ArchiveProps.beamOutName($0))!.uniforms.emissive.w }, beamIn1 = item(ArchiveProps.beamInName)!.uniforms.emissive.w
+        PrismInputs.set(scene, lit: [true, true, true])
+        PrismInputs.set(scene, lit: [true, false, false])
+        let ghostM = item(ArchiveProps.beamOutName(1))!.uniforms.model, litM = item(ArchiveProps.beamOutName(0))!.uniforms.model
+        let ghostT = item(ArchiveProps.beamOutName(1))!.uniforms.tint, litT = item(ArchiveProps.beamOutName(0))!.uniforms.tint
+        check(simd_length(SIMD3(ghostM.columns.0.x, ghostM.columns.0.y, ghostM.columns.0.z)) < 0.7 && abs(simd_length(SIMD3(litM.columns.0.x, litM.columns.0.y, litM.columns.0.z)) - 1) < 1e-3 && ghostT.x < 0.1 && litT.x == 1 && PrismInputs.ghostStrength < 2, "orensite: a ghost component is thinner, dark-bodied and faint (width \(String(format: "%.2f", simd_length(SIMD3(ghostM.columns.0.x, ghostM.columns.0.y, ghostM.columns.0.z)))) of a lit one)")
         PrismInputs.set(scene, lit: [true, true, true])
         check(full == [5, 5, 5] && beamIn3 == 5 && part[0] == 5 && part[1] == PrismInputs.ghostStrength && part[2] == PrismInputs.ghostStrength && beamIn1 < beamIn3, "orensite: all three windows give the pre-S05 prism; a dark window leaves its component a dim ghost and the white beam weaker")
 

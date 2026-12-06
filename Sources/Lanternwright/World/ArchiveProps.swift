@@ -383,7 +383,13 @@ enum ArchiveProps {
         for k in 0..<3 {
             let a = beamAngle(k, ring: ringAngle), avail = have[k], lit = avail && resting(k, ring: ringAngle)
             let dir = simd_normalize(SIMD3(cos(a), -0.02, sin(a)))
-            scene.update(beamOutName(k)) { $0.uniforms.model = translation(prismPosition) * rotation(aligningYTo: dir); $0.uniforms.emissive = avail ? SIMD4(beamColours[k], lit ? 8 : 5) : SIMD4(beamColours[k] * 0.5, PrismInputs.ghostStrength) }
+            let aim = translation(prismPosition) * rotation(aligningYTo: dir)
+            // A11 (R12 note 2): a missing component is a faint, thin, dark-bodied streak of light (no lit surface, a fraction of the emission, 0.6 of the width), so it reads as "not yet", not as a solid bar.
+            scene.update(beamOutName(k)) {
+                $0.uniforms.model = avail ? aim : aim * float4x4(diagonal: SIMD4(PrismInputs.ghostWidth, 1, PrismInputs.ghostWidth, 1))
+                $0.uniforms.tint = avail ? SIMD4(1, 1, 1, 1) : SIMD4(PrismInputs.ghostBody, PrismInputs.ghostBody, PrismInputs.ghostBody, 1)
+                $0.uniforms.emissive = avail ? SIMD4(beamColours[k], lit ? 8 : 5) : SIMD4(beamColours[k], PrismInputs.ghostStrength)
+            }
             scene.update(markName(k)) { $0.uniforms.emissive = lit ? SIMD4(beamColours[k], 3.5) : SIMD4(0, 0, 0, 0) }
         }
         scene.update(beamInName) { $0.uniforms.emissive.w = 2 + 3 * Float(have.filter { $0 }.count) / 3 }
