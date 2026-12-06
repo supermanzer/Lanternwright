@@ -2,8 +2,8 @@ dock 075c032f923b91e6
 overview 12be9d44b8f3a346
 shore ae3bdff969a3e227
 summit 2de04c58e2a53715
-islet 130bf0236c798931
-lh-glass 24f60f34ce83f5de
+islet 6cb3d54e0430bba8
+lh-glass 00266885e65074b0
 lh-door 6b1ffb8215c77898
 tree-at-14 ebe23735576d2812
 ground-grass-5m bb27018866b02ab8

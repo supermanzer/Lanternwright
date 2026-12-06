@@ -64,6 +64,23 @@ Nothing here has been seen by a person; frames in `shots/s05/b8-*.png` (before/a
 | the lamp from 13 m on the approach | `--camera -33,4.6,-212,0.0,-0.05 --view dock --state platesheld1` |
 | from the shore looking back | `--camera -35,1.9,-246,3.14,0.0 --view dock --state platesheld1` |
 
+## A12: the quay findable from the shore, `--state earlystrike`, the guide light by day (the user's playtest, 2026-12-06)
+
+Nothing here has been seen by a person; frames in `shots/s05/a12-*.png` (before/after, by day and at dusk). `--state earlystrike` is the game after the tide stone was struck before the quay was seen (the game's own lamp ember, guide light and banner running); `earlystrikelater` is the same 6 s on, with the light's 3 s flare over. Every `--state` now prints Varrow's guide-light position to stderr when there is one.
+
+**Play it from a fresh game:** strike the tide stone, follow the light down the hill, and at the bottom walk straight on to the water's edge and stop, facing the sea.
+- Look for (Q140): two rows of weathered timber piles stepping out into the shallows ahead of you, tall at the shore and sinking to stumps, with a taller mooring post at the near end carrying an iron cage lantern. Do they say "a quay somebody started", without saying what to do? Would you have gone toward them? Do they look finished (they must not)? The stone lamp on the landing is still behind you.
+- Look for: the same by dusk: the piles stay readable against the water and the lantern is a small warm cage, not a beacon.
+- Look for: the raised causeway (solve the stones) runs between the two rows without touching a pile.
+- Look for (Q142): the guide light by day at 12 m and 25 m: an orb with two thin rings round it. Is it the first bright thing on the slope? Is it too much at dusk? (Known: the Archive's and the Glass Wood's guide lantern is unchanged. The slow vertical bob is B's, Q142.)
+
+| view | command |
+|---|---|
+| the shore, facing the sea, by day / dusk | `--camera -35,1.9,-246,0,0 --view dock --state platesheld1` (add `--sun 2,250` for dusk; before: A12's `a12-before-shore-0-*.png`) |
+| the shore, facing the land (the lamp 23 m behind) | `--camera -35,1.9,-246,3.14,0 --view dock --state platesheld1` |
+| the guide light at 12 m, by day | `--state earlystrikelater --view dock --camera 173.8,2.5,203.4,-0.6475,0` |
+| the guide light at 25 m, by day | `--state earlystrikelater --view dock --camera 181.6,2.5,213.8,-0.6475,0` (add `--sun 2,250` for dusk) |
+
 ## M2-M4 (earlier work)
 
 | Status | Task | What changed | How to see / hear it | What to look for |

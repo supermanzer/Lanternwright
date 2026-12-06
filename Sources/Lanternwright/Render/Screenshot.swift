@@ -74,6 +74,10 @@ enum Screenshot {
         case "platesheld", "platesheld1":          // B6 (G7): the door plates after two (or one) right strikes held: the whole set glows a step brighter for each
             for k in TonePlatePuzzle.order.prefix(name == "platesheld1" ? 1 : 2) { g.tonePlates.strike(k) }
             g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())          // one tick: the glow is applied by the game's own sync
+        case "earlystrike", "earlystrikelater":          // A12: the tide stone struck before the quay was seen: the game's own sync is running (the lamp's ember, the guide light that leads to the quay, the banner). `earlystrikelater`: 6 s on, the guide light's 3 s flare over (its steady look)
+            g.activate("stone_tide")
+            g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())
+            if name == "earlystrikelater" { g.simulate(seconds: 6) }
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open
@@ -87,6 +91,7 @@ enum Screenshot {
         default: FileHandle.standardError.write(Data("unknown --state \(name)\n".utf8))
         }
         g.simulate(seconds: 1.5)
+        if let v = g.varrowGuide { FileHandle.standardError.write(Data("state \(name): Varrow's guide light is at x \(v.x), z \(v.y) (flare \(g.guideFlare))\n".utf8)) }          // so a camera can be put 12 m or 25 m from it
         g.settleAtmosphere()
         _ = g.drainEvents()
         return g
