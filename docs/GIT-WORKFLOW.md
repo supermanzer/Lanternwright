@@ -37,6 +37,22 @@ Create yours once: `git worktree add ../lanternwright-a -b a/<topic> main` (buil
 ## Who bundles the playable app
 The user plays `Lanternwright.app` in the integration checkout. After a phase-end merge the merging builder runs `scripts/bundle.sh` *in the integration checkout* (clean tree, built from `main`). Builders never bundle from their worktrees into the integration checkout.
 
+## Herdr workstreams (user's instruction, 2026-12-05)
+"Herdr" means the **desktop app** (`herdr-app`; config in `~/.config/herdr-app/`, read its `AGENTS.md`), not the terminal UI. When work resumes on each independent path, give each path its own **herdr space** alongside its own git worktree:
+
+| Layer | One per independent path | Example |
+|---|---|---|
+| git | branch + worktree | `a/s06-x` in `../lanternwright-a` |
+| herdr | **space** (named after the stream), tabs inside it for the builder agent, a build/selftest shell, the reviewer's read-only look | space `lw-a: s06-x` |
+
+Rules:
+- The space's folder is the worktree, so every terminal in it starts in the right checkout and the sidebar shows that branch, ahead/behind and uncommitted changes. Never open a builder's terminal in the integration checkout.
+- The integration checkout (`main`) gets its own space, `lw: main`, used only for merges and `scripts/bundle.sh`.
+- Create with the shipped `worktree` mod (space menu or + menu, **New worktree**) or, for a worktree that already exists, **Open worktree** (it lists Git's own checkout list, so `../lanternwright-a` and `-b` are found). From a script: `herdr-app do space.new '{"name":"lw-a: s06-x","folder":"/Users/ryan/Projects/games/lanternwright-a"}'`.
+- When a stream is merged and tagged: close its space, then `git worktree remove` (only if the branch has no unmerged commits, see Safety). A space ending kills the terminals in it, so check the builder is idle first.
+- Agents address each other by herdr terminal/agent names, not by the old TUI pane ids (`w1:p1`, `w1:p5`) that older docs and notes mention; those belong to an earlier session. Look up live ones before messaging.
+- **Open decision (the user's):** the New worktree dialog creates checkouts at `<worktrees.directory>/<repo>/<branch>` (default `~/.herdr/worktrees`), not at `../lanternwright-a`. Either keep the sibling-directory convention above (create with `git worktree add`, then open it as a space), or set `"worktrees": {"directory": "~/Projects/games/worktrees"}` in `~/.config/herdr-app/settings.json` and let the dialog place them. Not changed yet.
+
 ## Reviewer
 Reviews the branch before the builder merges (frames, numbers, the soft-lock audit where relevant) and says "ready to merge" on the board; docs-only reviewer commits (plans, reviews) may go straight to `main` by path. Pull requests are optional: use `gh pr create` if the user wants a review trail on GitHub; the local rule above is the minimum.
 

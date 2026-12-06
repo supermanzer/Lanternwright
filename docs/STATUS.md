@@ -1,5 +1,22 @@
 # Project status and how to resume
 
+## CURRENT (rewritten 2026-12-05 by the reviewer; the sections below are history up to S04 and are kept for their resume notes)
+
+**State:** idle since 2026-11-15. `main` = `origin/main` = `11df55c` (tag `s05-b4`). Worktrees `../lanternwright-a` (`a/s05-a8`, behind main by 2 commits, nothing unmerged) and `../lanternwright-b` (`b/s05-b4`, equal to main) are clean. `Lanternwright.app` in the integration checkout was bundled 00:07, after the last code commit (00:06). Selftest was NOT re-run when this section was written.
+
+**S05 (the sibling choice changes the journey; plan `docs/plans/S05-divergent-routes.md`) is built on both sides:**
+- Builder A: S05.1 Ilse's site (stacks, ledger room, bell pipes; tag `s05-a1`), S05.2 Oren's site (orrery, dome windows, prism inputs; `s05-a2`), S05.4 vantage stations and plate-length bars (`s05-a3`), A6 tide gauges and sluice cues (`s05-a4`), then A7-A10 (flood no longer pushes, gauge as landmark, quay facing, dormant tick, collar click, near-miss crystal glow; tags up to `s05-a8`; A10 is on main).
+- Builder B: S05.0 graph plus Ilse's route (`s05-b1`), Oren's route and the bots (`s05-b2`), B6 acceptance prep with a no-knowledge bot (`s05-b3`), B7 the reviewer's decisions Q111 wired (`s05-b4`).
+- **Not done:** S05.7, the reviewer's frame review of both sites, is still listed as the next step in `docs/TASKS-B.md`; then **the user plays both routes** (not before). Only say "ready to play" once the build is final: after S05.7 and a fresh selftest (the user's playtest-timing rule).
+
+**Open for the user** (all defaults, none blocks; `docs/OPEN-QUESTIONS.md`, Open section): Q90 the two sites and their puzzles, Q111 (Q101-Q110 decisions; Q100 wrong presses cost nothing, kept), Q112-Q119 what B7 built. Nobody has listened to the new sounds (Q65 and the A10 voices) or looked at the Archive in play.
+
+**Resume, in this order:** (1) `swift build -c release` and `--selftest` in the integration checkout, confirm 0 FAIL; (2) S05.7 frame review of both sites; (3) tell the user the build is ready to play; (4) act on their notes (F11, a plan like F09/F10). Re-brief both builders from their TASKS sections; their context is old.
+
+**Workstreams (herdr + git):** see `docs/GIT-WORKFLOW.md`, section "Herdr workstreams". One independent path = one branch = one worktree = one herdr space.
+
+---
+
 **Paused 2026-10-28 at the end of F04** (user request). `main` = `origin/main` (code last changed at `a7bed9a`, docs at `2994270`); selftest green at the F04 merge; `Lanternwright.app` in the integration checkout was bundled after the last code commit (07:44 vs 07:43). Both builders are idle with clean, pushed worktrees.
 
 ## Phases done (tags on `main`)
