@@ -65,7 +65,7 @@ extension SelfTestRunner {
         fresh.activate("stone_wind"); fresh.activate("stone_tide"); fresh.activate("stone_summit"); fresh.simulate(seconds: 3)
         check(!fresh.state.has("solved") && !fresh.state.has("lit_wind"), "varrow opening: the three stones struck in the right order from the start solve nothing")
         let lamp0 = fresh.scene.items.first { $0.name == QuayMarker.lampName }!.uniforms.emissive.w
-        check(lamp0 == 0 && fresh.interactables.first { $0.id == QuayMarker.interactableName }?.enabled == true && fresh.interactables.first { $0.id == QuayMarker.interactableName }?.prompt == "The quay is not raised", "varrow opening: the quay's lamp is dark and its prompt says the quay is not raised")
+        check(lamp0 > 0.3 && lamp0 < QuayMarker.lit * 0.75 && fresh.interactables.first { $0.id == QuayMarker.interactableName }?.enabled == true && fresh.interactables.first { $0.id == QuayMarker.interactableName }?.prompt == "The quay is not raised", "varrow opening: the quay's lamp holds an ember (not dark, not lit) and its prompt says the quay is not raised")
         let qs = Layout.causewayStart
         fresh.player = Player(position: SIMD3(qs.x, fresh.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0)
         adv(fresh, 0.3)
@@ -93,6 +93,31 @@ extension SelfTestRunner {
         check(qok, "quay hint: walking the way the light only ever goes forward")
         adv(qh, 12)
         check(qh.state.has(Game.quaySeenFlag) && qh.varrowGuide == nil, "quay hint: at the quay it is seen, and the light is gone")
+
+        // B8 (Q132, Q133): a stone struck too early says so once (first strike, third strike, and after a long gap), in words that name neither the quay nor a stone; the lamp holds an ember that is above dark and below lit;
+        // the shore's edge counts as having seen the quay; the lamp's prompt shows from where the guide light parks.
+        let eh = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(eh, 0.2)
+        let lineWords = Story.earlyStrikeLine.lowercased()
+        check(!lineWords.contains("quay") && StoneID.allCases.allSatisfy { !lineWords.contains("\($0)") } && lineWords.contains("light") && Story.earlyStrikeLine.count < 200, "quay hint: the early-strike line names neither the quay nor a stone, says a light is there, and is short")
+        let order = LighthousePuzzle.order.map { "stone_\($0.name)" }
+        eh.activate(order[0]); check(eh.banner == Story.earlyStrikeLine, "quay hint: the first early strike says it rang and did not take")
+        adv(eh, 13); eh.activate(order[1])
+        check(eh.banner == nil, "quay hint: the second early strike, soon after, is quiet")
+        eh.activate(order[2]); check(eh.banner == Story.earlyStrikeLine && eh.earlyStrikes == 3, "quay hint: the third early strike in a row says it again (all three in order was not the problem)")
+        adv(eh, 13); eh.activate(order[0]); check(eh.banner == nil, "quay hint: a fourth strike within the gap is quiet")
+        adv(eh, Game.earlyLineGap + 1); eh.activate(order[0]); check(eh.banner == Story.earlyStrikeLine, "quay hint: after a long gap the line is said again")
+        func lampGlow(_ g: Game) -> Float { g.scene.items.first { $0.name == QuayMarker.lampName }?.uniforms.emissive.w ?? -1 }
+        var lo2: Float = 99, hi2: Float = -99
+        for _ in 0..<(8 * 60) { adv(eh, 1.0 / 60); let w = lampGlow(eh); lo2 = min(lo2, w); hi2 = max(hi2, w) }
+        check(lo2 > 0.3 && hi2 < QuayMarker.lit * 0.75 && hi2 - lo2 > 0.2, "quay hint: before the quay is up the lamp holds a slow ember, above dark and well below lit (\(lo2)...\(hi2) of \(QuayMarker.lit))")
+        let shore = SIMD2<Float>(-35, -247)
+        eh.player = Player(position: SIMD3(shore.x, eh.scene.groundHeight(x: shore.x, z: shore.y), shore.y), yaw: 0); adv(eh, 0.3)
+        check(eh.state.has(Game.quaySeenFlag), "quay hint: a player at the nearest water's edge (\(String(format: "%.1f", simd_length(shore - quayXZ))) m from the quay's start) has seen the quay")
+        let lampBox = eh.interactables.first { $0.id == QuayMarker.interactableName }!
+        let parkEye = SIMD3(quayXZ.x, eh.scene.groundHeight(x: quayXZ.x, z: quayXZ.y) + Player.eyeHeight, quayXZ.y), lampMid = (lampBox.min + lampBox.max) * 0.5
+        check(Interaction.pick(origin: parkEye, dir: simd_normalize(lampMid - parkEye), in: eh.interactables)?.id == QuayMarker.interactableName, "quay hint: the lamp's prompt shows from where the guide light parks (\(String(format: "%.1f", simd_length(lampMid - parkEye))) m from the eye)")
+        eh.state.set("causewayUp"); adv(eh, 0.3)
+        check(abs(lampGlow(eh) - QuayMarker.lit) < 0.01, "quay hint: once the quay is up the lamp is lit")
 
         // #114: with the quay up, a guide light leads to Oren's lens and parks there; it stays when the player turns round, and goes when the lens has been touched.
         let vg = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(vg, 0.2)

@@ -7,6 +7,9 @@ enum Story {
     static let lampWaitingLine = "The lamp is waiting."
     /// F06 B2b: the locked door's line once the player is back with the altar solved: one short line pointing at the plates without naming them.
     static let doorLockedReturned = "Locked. The stones beside it are listening."
+    /// B8 (Q132): said when a stone is struck before it can answer (the first time, on the third early strike, and after a long gap). It is TRUE of the game: the strike was heard, it did not take, the order is not the
+    /// problem, something else comes first, and a light (the guide light) is there. It names neither the quay nor a stone. Wording for the user to edit.
+    static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
     /// The line after the second account at the altar (the "(end of the second world)" suffix is gone from the player's text).
     static let endOfWorldLine = "Two accounts, one light. You will have to choose whose you carry."
     static let ilseAccount = "Ilse: \"He took the lens and went through before the lamp was lit. I have kept it burning for him since.\""

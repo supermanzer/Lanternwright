@@ -46,6 +46,24 @@ Refreshed in B7 (2026-11-15; the bold B7 notes are new; audio untested by ear). 
 ### What the bot could not tell you (so only a person can)
 Whether the puzzles feel fair with the pages and diagrams (the bot read none); whether a wrong press feels free or tiresome (Q100); whether the mirror court is frustrating (B7 measured it: a climb that watches the crystals solves it from every start, so the plateau is not real, Q117); whether the orrery's six notches read as luck (Q104); how long the tide waits feel (the bot needed 100 to 140 minutes of play: Q108); and every sound.
 
+## B8: the unfinished quay and the stones struck too early (the user's playtest, 2026-12-06)
+
+Nothing here has been seen by a person; frames in `shots/s05/b8-*.png` (before/after pairs, by day and at dusk; `--state platesheld1` is only there so the screenshot runs the game's lamp sync).
+
+**Play it from a fresh game:** from the dock walk up to the tide stone and strike it, then the wind and summit stones in order, without going near the quay.
+- Look for: one banner after the first strike ("The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."), nothing on the second, the banner again on the third, and again if you strike one after 90 s or more. A light appears near you and leads down the hill (60 s). Does the line tell you your order was fine and that something else comes first, without telling you what? Is it too much, or too little?
+- Look for: walk the light down. The quay's lamp, a pale stone lantern west of the landing, has a small warm window that breathes slowly (about 7 s). By day it is easy to miss: can you find it without being told where? At dusk it should be plain.
+- Look for: stand at the water's edge anywhere within about 17 m either side of the point straight north of the landing (28 m from the quay's start). The stones should now wake (strike them in order and they answer). At 22 m the lamp is a small pale pillar behind you: do you turn round to it?
+- Look for: walk up to the lamp: the prompt "The quay is not raised" should show from where the guide light parks, 4 m away, with the crosshair on it.
+- Look for: the guide light by day (`shots/s05/b8-guide-day.png`): a tiny white glyph on the path. Would you have seen it? (Known: probably not; a request for A.)
+- Not changed: a rubbing (a close look at a stone) is NOT needed to solve the stones. Only having seen the quay is.
+
+| view | command |
+|---|---|
+| the lamp from the landing, by day / dusk | `--camera -35,3.05,-225,-2.2,-0.08 --view dock --state platesheld1` (add `--sun 2,250` for dusk) |
+| the lamp from 13 m on the approach | `--camera -33,4.6,-212,0.0,-0.05 --view dock --state platesheld1` |
+| from the shore looking back | `--camera -35,1.9,-246,3.14,0.0 --view dock --state platesheld1` |
+
 ## M2-M4 (earlier work)
 
 | Status | Task | What changed | How to see / hear it | What to look for |

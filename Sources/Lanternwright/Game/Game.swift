@@ -278,7 +278,7 @@ final class Game {
         let fn = DoorNote.firstWorldCenter, fns = DoorNote.size
         list.append(Interactable(id: DoorNote.firstItemName, min: SIMD3(fn.x - fns.x / 2 - 0.05, fn.y - fns.y / 2 - 0.05, fn.z - 0.05), max: SIMD3(fn.x + fns.x / 2 + 0.05, fn.y + fns.y / 2 + 0.05, fn.z + 0.08),
                                  prompt: "Read the note", reach: 3.4, enabled: true))
-        list.append(QuayMarker.interactable(scene: varrow))          // F09.8: the unfinished quay's dark lamp
+        list.append({ var q = QuayMarker.interactable(scene: varrow); q.reach = Game.quayLampReach; return q }())          // F09.8: the unfinished quay's dark lamp
         // S03.7: the lens ring in the lens room (enabled while the lighthouse is open: `syncInterior`).
         let ringC = Layout.lighthouse + SIMD3(0, LensPortalProps.ringY, 0), rr = LighthouseInterior.ringOuter + 0.15
         list.append(Interactable(id: "lens_ring", min: ringC - SIMD3(rr, 0.3, rr), max: ringC + SIMD3(rr, 0.3, rr), prompt: "Turn the ring  \u{2039} \u{203A}", reach: 3.4, enabled: false))
@@ -356,6 +356,8 @@ final class Game {
         }
         if Game.stonesWaitForQuay, id.hasPrefix("stone_"), !state.has(Game.quaySeenFlag), !puzzle.isSolved, let stone = StoneID.allCases.first(where: { "stone_\($0.name)" == id }) {
             puzzle.hear(stone)                                                                 // F09.8: the stone rings and goes into the Notebook; it does not wake yet
+            earlyStrikes += 1
+            if earlyStrikes == 1 || earlyStrikes == 3 || time - lastEarlyLine >= Game.earlyLineGap { lastEarlyLine = time; showBanner(Story.earlyStrikeLine) }          // B8 (Q132): say that it rang and did not take (first, third, and after a long gap), without naming the quay
             quayHintUntil = time + Game.quayHintSeconds; nudgeGuide()                          // B7 (Q106): and a light shows the way to the quay, as the Archive's does for a puzzle asked too early (Q86)
             return
         }
@@ -681,6 +683,18 @@ final class Game {
     /// B7 (Q106): a stone struck before the quay was seen lights a guide light toward the quay for this long (a strike again renews it); it is gone once the quay is seen.
     static let quayHintSeconds: Float = 60
     private var quayHintUntil: Float = -1
+    /// B8 (Q132): early strikes so far, when the line was last said, and how long before it is said again.
+    private(set) var earlyStrikes = 0
+    private var lastEarlyLine: Float = -10_000
+    static let earlyLineGap: Float = 90
+    /// B8 (Q132): the quay's lamp is never fully dark before the quay is up: an ember (slow pulse, period about 7 s) that reads against daylight and dusk, well below `QuayMarker.lit`.
+    static let quayEmber: Float = 0.9, quayEmberSwing: Float = 0.25
+    static func quayEmberGlow(time: Float) -> Float { quayEmber + quayEmberSwing * sin(time * 0.9) }
+    /// B8 (Q133): the quay is "seen" within this many metres of `causewayStart` (was 9). Measured: the nearest wadeable shore point is 22.0 m from it (x -35, z -247), the shore within 17 m either side of that is 22-28 m,
+    /// so 9 m was never met by a player who stopped at the water's edge. 28 m covers the nearest stretch of shore and nothing farther along the coast.
+    static let quaySeenRadius: Float = 28
+    /// B8 (Q133): the lamp stands 4.0 m from `causewayStart`, where the guide light parks; the box's own reach (3.4 m from the eye) fell short of it, so the prompt did not show there.
+    static let quayLampReach: Float = 5.5
     private func syncVarrowGuide(dt: Float, _ sc: Scene) {
         let toLens = world == .varrow && state.has("causewayUp") && !state.has("lensTouched")
         let toQuay = world == .varrow && !toLens && !state.has(Game.quaySeenFlag) && time < quayHintUntil
@@ -709,11 +723,11 @@ final class Game {
         setInteractable(DoorNote.firstItemName, enabled: firstOn)
         let up = state.has("causewayUp")
         setInteractable(QuayMarker.interactableName, enabled: !up)
-        let want: Float = up ? QuayMarker.lit : 0
-        if want != quayLampLit { quayLampLit = want; sc.update(QuayMarker.lampName) { $0.uniforms.emissive.w = want } }
+        let want: Float = up ? QuayMarker.lit : Game.quayEmberGlow(time: time)
+        if abs(want - quayLampLit) > 0.003 { quayLampLit = want; sc.update(QuayMarker.lampName) { $0.uniforms.emissive.w = want } }
         if world == .varrow, !state.has(Game.quaySeenFlag) {
             let d = simd_length(SIMD2(player.position.x - Layout.causewayStart.x, player.position.z - Layout.causewayStart.z))
-            if d < 9 { state.set(Game.quaySeenFlag) }
+            if d < Game.quaySeenRadius { state.set(Game.quaySeenFlag) }
         }
     }
     private func syncDoorNote(dt: Float = 0) {
