@@ -118,15 +118,17 @@ enum GuideLanterns {
     /// A lamp is lit while the player is nearer than `litRange` to it, or has passed it: it never goes out behind them.
     static func lampLit(_ k: Int, playerProgress: Float) -> Bool { playerProgress >= lampDistance(k) - litRange }
 
-    /// F09.8 (#114): Varrow's own guide light (the lens, once the quay is up): the same floating lantern, hidden until the game shows it.
+    /// F09.8 (#114): Varrow's own guide light (the lens, once the quay is up; and the quay, after a stone is struck too early): hidden until the game shows it.
+    /// A12 (Q142): by day the old lantern (a 0.26 m cage round a 7 cm glass bead) measured about 10 px at 12 m, a tiny white glyph on a dark hillside, and the user walked past it. The shader gives every part of an
+    /// object the object's emissive (a cage glows as much as its bead), so a cage is only ever a lit silhouette; the light is now what it reads as: a 0.44 m orb with two tilted rings round it, 0.95 m across,
+    /// which makes a halo at any angle, 60 px wide at 12 m and 28 px at 25 m. Only Varrow's light changes: the Archive's and the Glass Wood's (`build`) is the old lantern.
+    static let varrowOrb: Float = 0.22, varrowRing: Float = 0.47
     static func buildLantern(into scene: Scene, device: MTLDevice) {
-        let iron = Surface(color: SIMD3(0.05, 0.055, 0.07), roughness: 0.5, material: .iron)
         let glass = Surface(color: SIMD3(1.0, 0.82, 0.5), roughness: 0.3, material: .emissiveGlass)
         var m = MeshBuilder()
-        m.box(size: SIMD3(0.2, 0.03, 0.2), surface: iron, transform: translation(SIMD3(0, -0.13, 0)))
-        m.box(size: SIMD3(0.2, 0.03, 0.2), surface: iron, transform: translation(SIMD3(0, 0.13, 0)))
-        for sx: Float in [-1, 1] { for sz: Float in [-1, 1] { m.box(size: SIMD3(0.02, 0.26, 0.02), surface: iron, transform: translation(SIMD3(sx * 0.09, 0, sz * 0.09))) } }
-        m.sphere(radius: 0.07, segments: 10, surface: glass, transform: translation(SIMD3(0, 0, 0)))
+        m.sphere(radius: varrowOrb, segments: 16, surface: glass, transform: translation(SIMD3(0, 0, 0)))
+        m.torus(major: varrowRing, minor: 0.018, segments: 36, sides: 6, surface: glass, transform: rotationX(0.35))
+        m.torus(major: varrowRing * 0.82, minor: 0.014, segments: 36, sides: 6, surface: glass, transform: rotationZ(1.1) * rotationX(-0.4))
         var u = ObjectUniforms(model: matrix_identity_float4x4); u.emissive = SIMD4(1.0, 0.72, 0.3, 2.4)
         scene.add(lanternName, mesh: m.build(device: device, label: "guide lantern"), uniforms: u, hidden: true)
     }

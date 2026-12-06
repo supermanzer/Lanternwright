@@ -161,6 +161,28 @@ extension SelfTestRunner {
         let landmarks: [(String, SIMD3<Float>)] = [("dock end", Layout.dockEnd), ("tide stone", Layout.tideStone), ("wind stone", Layout.windStone), ("summit stone", Layout.summitStone), ("lighthouse", Layout.lighthouse)]
         let nearest = landmarks.map { (n: $0.0, d: simd_length(SIMD2($0.1.x, $0.1.z) - quayXZ)) }.min { $0.d < $1.d }!
         check(routeMin > Game.quaySeenRadius * 5 && nearest.d > Game.quaySeenRadius * 5, "quay seen: the radius (\(Int(Game.quaySeenRadius)) m) cannot fire from the dock, the stones or the lighthouse: the walking route comes no nearer than \(String(format: "%.1f", routeMin)) m to the quay's start, the nearest landmark is the \(nearest.n) at \(String(format: "%.1f", nearest.d)) m")
+        // A12 (Q140, Q141, Q142): the quay is findable from the water's edge (the piles), the screenshot state for the early strike runs the game's own sync, and Varrow's guide light is big enough to find by day.
+        let piles = QuayMarker.piles(terrain: t), planA = PuzzleProps.causewayPlan(terrain: t), acrossA = SIMD2(planA.dir.y, -planA.dir.x)
+        let offAxis = piles.map { abs(simd_dot($0.pos - planA.start, acrossA)) }
+        check(piles.count == 2 * QuayMarker.pileTops.count && offAxis.min()! > 2.0 && offAxis.max()! < 2.9, "quay marker: \(piles.count) piles in two rows flanking the causeway, \(String(format: "%.2f", offAxis.min()!))-\(String(format: "%.2f", offAxis.max()!)) m off its axis (the slabs are 3.7 m wide, so the raised causeway runs between them)")
+        var clear = true
+        for k in 0..<PuzzleProps.slabCount { for q in piles { clear = clear && simd_length(q.pos - planA.center(k)) > 2.0 } }
+        check(clear, "quay marker: no pile stands within 2 m of a slab's centre")
+        let shoreD = QuayMarker.shoreDistance(terrain: t)
+        check(abs(shoreD - 22.0) < 3 && piles.filter { $0.pair == 0 }.allSatisfy { simd_length($0.pos - shore) < 9 }, "quay marker: the waterline meets the causeway axis \(String(format: "%.1f", shoreD)) m from its start and the first pair is within 9 m of the nearest wadeable shore point")
+        let heights = (0..<QuayMarker.pileTops.count).map { QuayMarker.pileTops[$0] }
+        check(heights == heights.sorted(by: >) && heights.first! >= 2.4 && heights.last! < 1.0, "quay marker: the piles step down into the water from \(heights.first!) m to \(heights.last!) m over the sea (unfinished, not a finished quay)")
+        let ahead = piles.filter { $0.pair >= 1 }, toward = ahead.map { atan2($0.pos.x - shore.x, -($0.pos.y - shore.y)) }, pileDist = piles.map { simd_length($0.pos - shore) }
+        check(toward.allSatisfy { abs($0) < 0.75 } && pileDist.max()! > 22 && pileDist.max()! < 40, "quay marker: from the shore point facing north every pile past the first pair is within \(String(format: "%.0f", (toward.map { abs($0) }.max()!) * 180 / .pi)) degrees of the view's centre (the first pair, 3 m off, is at the frame's edges) and the farthest is \(String(format: "%.0f", pileDist.max()!)) m away")
+        check(piles.filter { $0.mooring }.count == 1 && item(eh, QuayMarker.pilesName) != nil && (item(eh, QuayMarker.postLampName)?.uniforms.emissive.w ?? 0) > 0.5 && (item(eh, QuayMarker.postLampName)?.uniforms.emissive.w ?? 9) < QuayMarker.lit, "quay marker: one mooring post carries a caged lantern that burns below the lit lamp, beside the piles")
+        check(QuayMarker.interactable(scene: eh.scene).id == "quay_lamp" && QuayMarker.interactable(scene: eh.scene).prompt == "The quay is not raised", "quay marker: the lamp keeps its interactable and its prompt")
+        let early = Screenshot.applyState("earlystrike", scenes: [.varrow: Scene.makeWorld(device: device)])!
+        check(early.earlyStrikes == 1 && early.varrowGuide != nil && !early.state.has(Game.quaySeenFlag) && early.banner != nil, "screenshot state earlystrike: one stone struck, the game's own sync has the guide light up, the quay still unseen and the banner showing")
+        let earlyLamp = early.scene.items.first { $0.name == QuayMarker.lampName }!.uniforms.emissive.w
+        check(earlyLamp > 0.3 && earlyLamp < QuayMarker.lit * 0.75, "screenshot state earlystrike: the lamp is on its ember (\(earlyLamp))")
+        let laterG = Screenshot.applyState("earlystrikelater", scenes: [.varrow: Scene.makeWorld(device: device)])!
+        check(laterG.varrowGuide != nil && laterG.guideFlare == 1, "screenshot state earlystrikelater: six seconds on, the guide light is still up and its flare is over")
+        check(GuideLanterns.varrowOrb * 2 >= 0.4 && GuideLanterns.varrowRing * 2 >= 0.9 && GuideLanterns.varrowRing * 2 / 0.26 > 3, "guide light: Varrow's is an orb \(GuideLanterns.varrowOrb * 2) m across with rings \(GuideLanterns.varrowRing * 2) m across, over 3 times the old 0.26 m lantern")
 
         // #114: with the quay up, a guide light leads to Oren's lens and parks there; it stays when the player turns round, and goes when the lens has been touched.
         let vg = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(vg, 0.2)
