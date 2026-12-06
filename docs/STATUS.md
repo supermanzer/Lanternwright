@@ -7,11 +7,12 @@
 **S05 (the sibling choice changes the journey; plan `docs/plans/S05-divergent-routes.md`) is built on both sides:**
 - Builder A: S05.1 Ilse's site (stacks, ledger room, bell pipes; tag `s05-a1`), S05.2 Oren's site (orrery, dome windows, prism inputs; `s05-a2`), S05.4 vantage stations and plate-length bars (`s05-a3`), A6 tide gauges and sluice cues (`s05-a4`), then A7-A10 (flood no longer pushes, gauge as landmark, quay facing, dormant tick, collar click, near-miss crystal glow; tags up to `s05-a8`; A10 is on main).
 - Builder B: S05.0 graph plus Ilse's route (`s05-b1`), Oren's route and the bots (`s05-b2`), B6 acceptance prep with a no-knowledge bot (`s05-b3`), B7 the reviewer's decisions Q111 wired (`s05-b4`).
-- **Not done:** S05.7, the reviewer's frame review of both sites, is still listed as the next step in `docs/TASKS-B.md`; then **the user plays both routes** (not before). Only say "ready to play" once the build is final: after S05.7 and a fresh selftest (the user's playtest-timing rule).
+- **S05.7 done (2026-12-05):** selftest 2167 PASS / 0 FAIL on `main`; the reviewer's frame review of both sites is `docs/reviews/R12-s05-acceptance-frames.md` (pass with three small notes: orrery collar affordance, prism ghost look, a non-colour warm/sour cue). Those go to builder A as phase **A11** (tag `s05-a9`, brief in `docs/plans/X01-builder-queues.md`), running in its own herdr space and worktree.
+- **Not done:** A11 (merge, bundle), then **the user plays both routes**. Only say "ready to play" once the build is final: after A11 is merged and the app rebundled (the user's playtest-timing rule). Sound is still unheard.
 
 **Open for the user** (all defaults, none blocks; `docs/OPEN-QUESTIONS.md`, Open section): Q90 the two sites and their puzzles, Q111 (Q101-Q110 decisions; Q100 wrong presses cost nothing, kept), Q112-Q119 what B7 built. Nobody has listened to the new sounds (Q65 and the A10 voices) or looked at the Archive in play.
 
-**Resume, in this order:** (1) `swift build -c release` and `--selftest` in the integration checkout, confirm 0 FAIL; (2) S05.7 frame review of both sites; (3) tell the user the build is ready to play; (4) act on their notes (F11, a plan like F09/F10). Re-brief both builders from their TASKS sections; their context is old.
+**Resume, in this order:** (1) builder A runs A11 (see above) in `../lanternwright-a` on `a/s05-a11`; (2) merge ff-only, rebundle in the integration checkout, selftest 0 FAIL; (3) tell the user the build is ready to play; (4) act on their notes (F11, a plan like F09/F10). Builder B has nothing queued.
 
 **Workstreams (herdr + git):** see `docs/GIT-WORKFLOW.md`, section "Herdr workstreams". One independent path = one branch = one worktree = one herdr space.
 
