@@ -151,7 +151,7 @@ final class LighthousePuzzle: WorldPuzzle {
     func activate(_ id: String) { if let stone = StoneID.allCases.first(where: { "stone_\($0.name)" == id }) { strike(stone) } }
     func restore(from flags: Set<String>) {
         if flags.contains("solved") { forceSolved() }
-        for f in Notebook.flags where flags.contains(f) { state.set(f) }
+        for f in [Game.quaySeenFlag] + Notebook.flags where flags.contains(f) { state.set(f) }          // B9 (Q135): quay_seen was saved but never restored (a load away from the quay put the stones back to sleep, and would say the quay line again)
     }
 
     // MARK: Visuals (called every tick)

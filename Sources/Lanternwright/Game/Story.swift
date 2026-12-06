@@ -10,6 +10,12 @@ enum Story {
     /// B8 (Q132): said when a stone is struck before it can answer (the first time, on the third early strike, and after a long gap). It is TRUE of the game: the strike was heard, it did not take, the order is not the
     /// problem, something else comes first, and a light (the guide light) is there. It names neither the quay nor a stone. Wording for the user to edit.
     static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
+    /// B9 (Q135): said once when the quay is first seen by walking up to it (not when its lamp is touched: that has its own line; not when a save is restored). It is TRUE of the game: the water cannot be crossed here,
+    /// the quay does not rise by itself, and what raises it is elsewhere. It names neither the stones nor the order. Wording for the user to edit.
+    static let quaySeenLine = "The water is too deep to cross here. Whatever raises this quay is somewhere on the island."
+    /// B9 (Q135): the same, for a player who has already struck a stone and been told it was not ready (`earlyStrikeLine`). Seeing the quay is what wakes the stones, so "listening now" is true; it is the answer to that
+    /// earlier line ("something comes first").
+    static let quaySeenAfterStrikeLine = "The water is too deep to cross here. Whatever raises this quay is somewhere on the island. The stones are listening now."
     /// The line after the second account at the altar (the "(end of the second world)" suffix is gone from the player's text).
     static let endOfWorldLine = "Two accounts, one light. You will have to choose whose you carry."
     static let ilseAccount = "Ilse: \"He took the lens and went through before the lamp was lit. I have kept it burning for him since.\""

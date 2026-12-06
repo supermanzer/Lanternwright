@@ -119,6 +119,49 @@ extension SelfTestRunner {
         eh.state.set("causewayUp"); adv(eh, 0.3)
         check(abs(lampGlow(eh) - QuayMarker.lit) < 0.01, "quay hint: once the quay is up the lamp is lit")
 
+        // B9 (Q135): walking up to the quay says, once, that it does not rise by itself and the answer is elsewhere (and, after an early strike, that the stones are listening now). Not when the lamp is touched, not on a restore.
+        let seenWords = (Story.quaySeenLine + " " + Story.quaySeenAfterStrikeLine).lowercased().replacingOccurrences(of: "the stones are listening now", with: "")
+        check(!seenWords.contains("stone") && !seenWords.contains("order") && Story.quaySeenLine.count < 120 && Story.quaySeenAfterStrikeLine.count < 150 && Story.quaySeenAfterStrikeLine.hasPrefix(Story.quaySeenLine) && Story.quaySeenAfterStrikeLine.lowercased().contains("listening"), "quay seen: the line names neither a stone nor the order, is short, and the after-a-strike version is the same line plus that the stones are listening")
+        func atQuay(_ g: Game) { g.player = Player(position: SIMD3(qs.x, g.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0) }
+        func atHill(_ g: Game) { g.player = Player(position: SIMD3(hill.x, g.scene.groundHeight(x: hill.x, z: hill.y), hill.y), yaw: 0) }
+        let w1 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w1, 0.2); atHill(w1); adv(w1, 0.3)
+        let s0 = w1.bannerSerial
+        check(w1.banner == nil && !w1.state.has(Game.quaySeenFlag), "quay seen: away from the quay nothing is said")
+        atQuay(w1); adv(w1, 0.3)
+        check(w1.banner == Story.quaySeenLine && w1.bannerSerial == s0 + 1 && w1.state.has(Game.quaySeenFlag), "quay seen: walking up to the quay says the line, once (\"\(w1.banner ?? "")\")")
+        adv(w1, 30); atHill(w1); adv(w1, 0.3); atQuay(w1); adv(w1, 0.3)
+        check(w1.banner == nil && w1.bannerSerial == s0 + 1, "quay seen: it fades, and going away and coming back says nothing more")
+        w1.activate(QuayMarker.interactableName)
+        check(w1.banner?.contains("Nothing answers") == true && w1.bannerSerial == s0 + 2, "quay seen: touching the lamp inside the radius still says its own line (replacing the first, one banner at a time)")
+        let w2 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w2, 0.2); atHill(w2); adv(w2, 0.3)
+        let t0 = w2.bannerSerial
+        w2.activate(QuayMarker.interactableName)
+        check(w2.state.has(Game.quaySeenFlag) && w2.banner?.contains("Nothing answers") == true && w2.bannerSerial == t0 + 1, "quay seen: the lamp touched with no walk-up sets the flag and says only its own line")
+        atQuay(w2); adv(w2, 0.3)
+        check(w2.banner?.contains("Nothing answers") == true && w2.bannerSerial == t0 + 1, "quay seen: and walking up afterwards adds nothing (the flag is already set)")
+        let w3 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); w3.restore(w2.makeSave()); atHill(w3); adv(w3, 0.5)
+        check(w3.state.has(Game.quaySeenFlag) && w3.banner == nil && w3.bannerSerial == 0, "quay seen: a game restored from a save that had seen the quay has the flag even far from the quay (flag \(w3.state.has(Game.quaySeenFlag)))")
+        atQuay(w3); adv(w3, 0.5)
+        check(w3.banner == nil && w3.bannerSerial == 0, "quay seen: and says nothing at load or when it then walks up to the quay (banner \(w3.banner ?? "nil"), serial \(w3.bannerSerial))")
+        let w4 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w4, 0.2); atHill(w4); adv(w4, 0.3)
+        w4.activate(order[0]); check(w4.banner == Story.earlyStrikeLine && w4.earlyStrikes == 1, "quay seen: (strike first) the early strike says its line")
+        atQuay(w4); adv(w4, 0.3)
+        check(w4.banner == Story.quaySeenAfterStrikeLine && w4.state.has(Game.quaySeenFlag), "quay seen: after an early strike, walking up replaces that line with the one that says the stones are listening now")
+        w4.activate(order[0]); w4.simulate(seconds: 0.7)
+        check(w4.state.has("lit_tide") && w4.earlyStrikes == 1, "quay seen: and a stone struck now wakes (it is not another early strike)")
+        let w5 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w5, 0.2); atHill(w5); adv(w5, 0.3); atQuay(w5); adv(w5, 0.3)
+        check(w5.banner == Story.quaySeenLine, "quay seen: (walk up first) the plain line, with no mention of the stones")
+        var sawEarly = false
+        for o in order { w5.activate(o); w5.simulate(seconds: 0.7); sawEarly = sawEarly || w5.banner == Story.earlyStrikeLine }
+        check(w5.state.has("lit_tide") && w5.state.has("lit_wind") && w5.earlyStrikes == 0 && !sawEarly, "quay seen: the stones struck after the walk-up wake, and the early-strike line never appears")
+        // Q135: where the 28 m radius can fire. Along the walking route (dock, dock shore, tide, wind, summit stones, lighthouse) the nearest approach to the quay's start, then the three stones and the dock themselves.
+        let rt = Layout.lanternPath.map { SIMD2($0.x, $0.z) }
+        func segDist(_ p: SIMD2<Float>, _ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Float { let ab = b - a, t = max(0, min(1, simd_dot(p - a, ab) / simd_dot(ab, ab))); return simd_length(p - (a + ab * t)) }
+        let routeMin = zip(rt, rt.dropFirst()).map { segDist(quayXZ, $0, $1) }.min() ?? 0
+        let landmarks: [(String, SIMD3<Float>)] = [("dock end", Layout.dockEnd), ("tide stone", Layout.tideStone), ("wind stone", Layout.windStone), ("summit stone", Layout.summitStone), ("lighthouse", Layout.lighthouse)]
+        let nearest = landmarks.map { (n: $0.0, d: simd_length(SIMD2($0.1.x, $0.1.z) - quayXZ)) }.min { $0.d < $1.d }!
+        check(routeMin > Game.quaySeenRadius * 5 && nearest.d > Game.quaySeenRadius * 5, "quay seen: the radius (\(Int(Game.quaySeenRadius)) m) cannot fire from the dock, the stones or the lighthouse: the walking route comes no nearer than \(String(format: "%.1f", routeMin)) m to the quay's start, the nearest landmark is the \(nearest.n) at \(String(format: "%.1f", nearest.d)) m")
+
         // #114: with the quay up, a guide light leads to Oren's lens and parks there; it stays when the player turns round, and goes when the lens has been touched.
         let vg = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(vg, 0.2)
         check(vg.varrowGuide == nil && item(vg, GuideLanterns.lanternName)?.hidden == true, "varrow guide: before the quay is up there is no guide light on Varrow")

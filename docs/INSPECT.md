@@ -58,6 +58,8 @@ Nothing here has been seen by a person; frames in `shots/s05/b8-*.png` (before/a
 - Look for: the guide light by day (`shots/s05/b8-guide-day.png`): a tiny white glyph on the path. Would you have seen it? (Known: probably not; a request for A.)
 - Not changed: a rubbing (a close look at a stone) is NOT needed to solve the stones. Only having seen the quay is.
 
+**B9: the shore says so.** Nothing here has been seen by a person. Walk to the water's edge north of the landing (fresh game): one banner, "The water is too deep to cross here. Whatever raises this quay is somewhere on the island." If you struck a stone first, the same line ends "The stones are listening now." Touching the lamp still says "Nothing answers..." (it replaces the shore's line). Load a save that has seen the quay: silence. Does the line tell you enough to turn back inland?
+
 | view | command |
 |---|---|
 | the lamp from the landing, by day / dusk | `--camera -35,3.05,-225,-2.2,-0.08 --view dock --state platesheld1` (add `--sun 2,250` for dusk) |

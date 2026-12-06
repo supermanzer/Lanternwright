@@ -42,7 +42,7 @@ final class Game {
     /// F05 S1: a small card of text being read in the world (the door note). Not modal: movement goes on, a click or Esc puts it away, and so does walking away from it.
     private(set) var reading: String?
     private var readingFrom = SIMD3<Float>(0, 0, 0)
-    private var bannerSerial = 0
+    private(set) var bannerSerial = 0
 
     private var accumulator: Float = 0
     private var lastTime: Double?
@@ -727,7 +727,10 @@ final class Game {
         if abs(want - quayLampLit) > 0.003 { quayLampLit = want; sc.update(QuayMarker.lampName) { $0.uniforms.emissive.w = want } }
         if world == .varrow, !state.has(Game.quaySeenFlag) {
             let d = simd_length(SIMD2(player.position.x - Layout.causewayStart.x, player.position.z - Layout.causewayStart.z))
-            if d < Game.quaySeenRadius { state.set(Game.quaySeenFlag) }
+            if d < Game.quaySeenRadius {
+                state.set(Game.quaySeenFlag)
+                showBanner(earlyStrikes > 0 ? Story.quaySeenAfterStrikeLine : Story.quaySeenLine)          // B9 (Q135): the shore tells the player what it has told them; the banner is one slot, so this replaces whatever is up (and the lamp's own line replaces this)
+            }
         }
     }
     private func syncDoorNote(dt: Float = 0) {
