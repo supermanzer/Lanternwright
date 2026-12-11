@@ -5,6 +5,7 @@ import simd
 extension SelfTestRunner {
     func runVarrowOpening() {
         guard name == "all" || name == "varrow-opening" else { return }
+        Player.sea = 0          // Varrow's sea; the global is left at the Archive's tide by whichever `Game` ticked last
         let scene = Scene.makeWorld(device: device)
         let t = scene.terrain!
         let a = SIMD2(Layout.causewayStart.x, Layout.causewayStart.z), b = SIMD2(Layout.isletCenter.x, Layout.isletCenter.z)
@@ -201,6 +202,38 @@ extension SelfTestRunner {
         let parkedAt = vg.varrowGuide!; var drift: Float = 0
         for k in 0..<20 { let q = k % 2 == 0 ? spot : lensXZ + SIMD2(0, 4); vg.player.position = SIMD3(q.x, vg.scene.groundHeight(x: q.x, z: q.y), q.y); adv(vg, 1); drift = max(drift, simd_length(vg.varrowGuide! - parkedAt)) }
         check(drift < 0.1, "varrow guide: the player turns round and walks away and back for 20 s: the light stays within 0.1 m of the lens (\(String(format: "%.3f", drift)) m)")
+        // B10 (Q142): the slow bob. Heights are read off the drawn lantern over 20 s (two and a half periods) and held to fixed numbers, not to the constants.
+        var bobLo = Float.infinity, bobHi = -Float.infinity, ups: [Float] = [], above: Bool?          // nil: the first sample is no crossing
+        for _ in 0..<1200 {
+            adv(vg, 1.0 / 60)
+            let at = item(vg, GuideLanterns.lanternName)!.uniforms.model.columns.3
+            let h = at.y - vg.scene.groundHeight(x: at.x, z: at.z)
+            bobLo = min(bobLo, h); bobHi = max(bobHi, h)
+            if h > 1.5 && above == false { ups.append(vg.time) }
+            above = h > 1.5
+        }
+        let period = ups.count > 1 ? (ups.last! - ups.first!) / Float(ups.count - 1) : 0
+        check(abs(bobLo - 1.25) < 0.01 && abs(bobHi - 1.75) < 0.01 && abs(period - 7.85) < 0.1, "varrow guide: the light bobs between \(String(format: "%.2f", bobLo)) and \(String(format: "%.2f", bobHi)) m over the ground, once in \(String(format: "%.2f", period)) s")
+        // At the bottom of that bob, nothing of the orb and rings reaches the ground, a slab or the sea on any walk it takes (to the lens over the raised causeway, and to the quay).
+        let mesh = item(vg, GuideLanterns.lanternName)!.mesh
+        let half = max(mesh.boundsMax.x, mesh.boundsMax.z, -mesh.boundsMin.x, -mesh.boundsMin.z)
+        let ground = Scene.makeWorld(device: device)
+        let quayStart = SIMD2(Layout.causewayStart.x, Layout.causewayStart.z)
+        var clearance = Float.infinity, clearAt = SIMD2<Float>.zero
+        for (to, causeway) in [(lensXZ, true), (quayStart, false)] {
+            ground.walkables[ground.causewayIndex!].enabled = causeway
+            for from in Layout.route.map({ SIMD2($0.x, $0.z) }) + [spot + SIMD2(0, 8)] {
+                let path = GuidePath(net.route(from: from, to: to) + [to])
+                for s in stride(from: Float(0), through: path.length, by: 0.25) {
+                    let p = path.point(at: s)
+                    var floor: Float = 0          // the sea's still level
+                    for i in -2...2 { for j in -2...2 { let q = p + SIMD2(Float(i), Float(j)) * (half / 2); floor = max(floor, ground.groundHeight(x: q.x, z: q.y)) } }
+                    let c = ground.groundHeight(x: p.x, z: p.y) + bobLo + mesh.boundsMin.y - floor
+                    if c < clearance { clearance = c; clearAt = p }
+                }
+            }
+        }
+        check(clearance > 0.1, "varrow guide: at the bottom of the bob the underside stays \(String(format: "%.2f", clearance)) m clear of ground, slab and sea on both walks (closest at \(Int(clearAt.x)), \(Int(clearAt.y)))")
         vg.state.set("lensTouched"); adv(vg, 0.3)
         check(vg.varrowGuide == nil && item(vg, GuideLanterns.lanternName)?.hidden == true, "varrow guide: the lens touched, the light is gone")
 

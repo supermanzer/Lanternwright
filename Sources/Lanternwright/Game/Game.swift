@@ -695,6 +695,9 @@ final class Game {
     static let quaySeenRadius: Float = 28
     /// B8 (Q133): the lamp stands 4.0 m from `causewayStart`, where the guide light parks; the box's own reach (3.4 m from the eye) fell short of it, so the prompt did not show there.
     static let quayLampReach: Float = 5.5
+    /// B10 (Q142): Varrow's guide light bobs slowly about `ground + 1.5` m, so the eye catches it on a bright hillside (the Archive's keeps its small quick bob). Metres, and radians per second (period about 7.9 s).
+    /// With the orb's rings (0.36 m below its centre) the lowest clearance on either walk is about 0.14 m, at a step edge: `SelfTestVarrowOpening` holds it, so raise the amplitude only with the height.
+    static let varrowBobAmplitude: Float = 0.25, varrowBobRate: Float = 0.8
     private func syncVarrowGuide(dt: Float, _ sc: Scene) {
         let toLens = world == .varrow && state.has("causewayUp") && !state.has("lensTouched")
         let toQuay = world == .varrow && !toLens && !state.has(Game.quaySeenFlag) && time < quayHintUntil
@@ -709,7 +712,7 @@ final class Game {
         varrowGuide = varrowLight?.position
         sc.update(GuideLanterns.lanternName) { item in
             item.hidden = self.varrowGuide == nil
-            if let p = self.varrowGuide { item.uniforms.model = translation(SIMD3(p.x, sc.groundHeight(x: p.x, z: p.y) + 1.5 + 0.08 * sin(self.time * 1.3), p.y)); item.uniforms.emissive.w = 2.4 * (0.85 + 0.15 * sin(self.time * 5.3)) * self.guideFlare }
+            if let p = self.varrowGuide { item.uniforms.model = translation(SIMD3(p.x, sc.groundHeight(x: p.x, z: p.y) + 1.5 + Game.varrowBobAmplitude * sin(self.time * Game.varrowBobRate), p.y)); item.uniforms.emissive.w = 2.4 * (0.85 + 0.15 * sin(self.time * 5.3)) * self.guideFlare }
         }
     }
     private func syncQuay(dt: Float = 0) {

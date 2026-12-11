@@ -74,7 +74,8 @@ Nothing here has been seen by a person; frames in `shots/s05/a12-*.png` (before/
 - Look for (Q140): two rows of weathered timber piles stepping out into the shallows ahead of you, tall at the shore and sinking to stumps, with a taller mooring post at the near end carrying an iron cage lantern. Do they say "a quay somebody started", without saying what to do? Would you have gone toward them? Do they look finished (they must not)? The stone lamp on the landing is still behind you.
 - Look for: the same by dusk: the piles stay readable against the water and the lantern is a small warm cage, not a beacon.
 - Look for: the raised causeway (solve the stones) runs between the two rows without touching a pile.
-- Look for (Q142): the guide light by day at 12 m and 25 m: an orb with two thin rings round it. Is it the first bright thing on the slope? Is it too much at dusk? (Known: the Archive's and the Glass Wood's guide lantern is unchanged. The slow vertical bob is B's, Q142.)
+- Look for (Q142): the guide light by day at 12 m and 25 m: an orb with two thin rings round it. Is it the first bright thing on the slope? Is it too much at dusk? (Known: the Archive's and the Glass Wood's guide lantern is unchanged. The slow vertical bob is in: B10 below.)
+- Look for (B10, Q142): Varrow's light now rises and falls 0.25 m either side, once in about 8 s. Does the movement catch your eye on the sunlit hill, and does it read as floating, not as a glitch? (Measured only: no frame can show it.)
 
 | view | command |
 |---|---|

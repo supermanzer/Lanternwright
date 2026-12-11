@@ -72,5 +72,17 @@ extension SelfTestRunner {
         check(g.guideLightParked && simd_length(g.guideLantern! - d) < 0.5, "guidelight: and parks at the gallery door")
         g.state.set("page_15"); frames(30)
         check(g.guideLightKey == "quay", "guidelight: page 15 taken, the light points to the quay's lens (key \(g.guideLightKey ?? "-"))")
+        // B10 (Q142): the slow bob is Varrow's only: the Archive's lantern keeps its 0.08 m at 1.3 rad/s about 1.5 m.
+        var lo = Float.infinity, hi = -Float.infinity, ups: [Float] = [], above: Bool?          // nil: the first sample is no crossing
+        for _ in 0..<1200 {
+            frames(1)
+            let at = g.scene.items.first { $0.name == GuideLanterns.lanternName }!.uniforms.model.columns.3
+            let h = at.y - g.scene.groundHeight(x: at.x, z: at.z)
+            lo = min(lo, h); hi = max(hi, h)
+            if h > 1.5 && above == false { ups.append(g.time) }
+            above = h > 1.5
+        }
+        let period = ups.count > 1 ? (ups.last! - ups.first!) / Float(ups.count - 1) : 0
+        check(abs(lo - 1.42) < 0.005 && abs(hi - 1.58) < 0.005 && abs(period - 4.83) < 0.1, "guidelight: the Archive's lantern still bobs between \(String(format: "%.2f", lo)) and \(String(format: "%.2f", hi)) m, once in \(String(format: "%.2f", period)) s")
     }
 }
