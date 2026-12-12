@@ -153,8 +153,13 @@ enum ArchiveStory {
         case .shuttingValve, .shuttingValveKneeling:          // Ilse: long skirt, her lamp in the free hand
             let lamp = SIMD2<Float>(-0.24, hip - 0.03)
             person(0, hands: [lamp + SIMD2(0, 0.09), SIMD2(0.19, 0.55)])
-            for k in 0..<5 { let t = Float(k) / 5, h = (hip + 0.02) / 5
-                m.box(size: SIMD3(0.29 - 0.16 * t, h + 0.004, 0.02), surface: ink, transform: translation(SIMD3(0, (Float(k) + 0.5) * h, 0))) }
+            if kneels {          // down on one knee: the skirt pools wide and low, trailing behind her, the knee up in front (a shorter standing skirt read as a shorter woman)
+                for (w, x, y): (Float, Float, Float) in [(0.60, -0.10, 0.03), (0.44, -0.05, 0.09), (0.20, -0.01, 0.20)] { m.box(size: SIMD3(w, 0.07, 0.02), surface: ink, transform: translation(SIMD3(x, y, 0))) }
+                bar(SIMD2(0, hip), SIMD2(0.19, 0.24), 0.11); bar(SIMD2(0.19, 0.24), SIMD2(0.19, 0.03), 0.07)
+            } else {
+                for k in 0..<5 { let t = Float(k) / 5, rise = (hip + 0.02) / 5
+                    m.box(size: SIMD3(0.29 - 0.16 * t, rise + 0.004, 0.02), surface: ink, transform: translation(SIMD3(0, (Float(k) + 0.5) * rise, 0))) }
+            }
             bar(lamp + SIMD2(0, 0.10), lamp + SIMD2(0, 0.04), 0.016)
             m.box(size: SIMD3(0.09, 0.11, 0.022), surface: ink, transform: translation(SIMD3(lamp.x, lamp.y - 0.015, 0)))
             column(0.62, water: 0.68)

@@ -248,9 +248,9 @@ final class AmbienceSynth {
         case .tide:  chimes.append(glassVoice(ring[0], gain: 0.24, pan: -0.2))
         case .wind:  chimes.append(glassVoice(ring[2], gain: 0.22))
         case .stone: chimes.append(glassVoice(ring[4], gain: 0.20, pan: 0.2))
-        case .fail:          // a soft falling step, D3 under it: B3 to A3
-            chimes.append(glassVoice(246.94, gain: 0.12, decayScale: 0.35))
-            chimes.append(glassVoice(220.00, gain: 0.12, decayScale: 0.4, delay: 0.22))
+        case .fail:          // a soft falling third, A3 to F#3 (B3 sat a semitone from the C pillar)
+            chimes.append(glassVoice(220.00, gain: 0.12, decayScale: 0.35))
+            chimes.append(glassVoice(185.00, gain: 0.12, decayScale: 0.4, delay: 0.22))
         case .ignite:        // the D major of the lens, rolled upward
             for (i, f) in [ring[0], ring[2], ring[4], ring[1] * 2, ring[2] * 2].enumerated() { chimes.append(glassVoice(f, gain: 0.11, decayScale: 1.5, delay: Float(i) * 0.18, pan: Float(i % 3) * 0.4 - 0.4)) }
         default: return false

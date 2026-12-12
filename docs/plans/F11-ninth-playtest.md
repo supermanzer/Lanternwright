@@ -21,11 +21,16 @@ Read them with `.build/release/Lanternwright --feedback` (open the PNGs). Design
 - [x] **A6 (#139) No light through stone.** Beams end where they meet a wall. Accept: frame at #139; selftest of beam length against wall geometry.
   > done: 2026-12-12 (a/f11: 059e497, 80e9b02 and the follow-up). No beam runs into or out of stone: a slit for the chamber's white beam, column shafts under raised caps, Varrow's stone beams aimed at the top of the lens. Selftest 'beams' casts every beam as posed. The wind beam still passes a pine crown (foliage), and its outer edge grazes the tower 4 m short of its end.
   > review: two rounds of required changes, all made; the last two small ones are covered by the selftest, not re-reviewed.
-- [ ] **A7 (#124) Glass Wood tones.** The altar lenses' and that island's tones are harsh: lower in frequency, softer attack and partials, consonant with each other (the three must stay tellable apart and matching the glyph ranks). Accept: level/spectrum selftest; list old and new Hz.
+- [x] **A7 (#124) Glass Wood tones.** The altar lenses' and that island's tones are harsh: lower in frequency, softer attack and partials, consonant with each other (the three must stay tellable apart and matching the glyph ranks). Accept: level/spectrum selftest; list old and new Hz.
+  > done: 2026-12-12. Glass Wood sounds are low, harmonic and swell in. Old -> new Hz: pillars 293.66/369.99/440/523.25/587.33 -> 146.83/185/220/261.63/293.66; lens (all worlds) 880/1318.5/1760/2217.5 -> 220/293.66/369.99/440; ambient crystals 587.33/739.99/880/1174.66 -> 293.66/369.99/440/587.33; mirror tick 1174.66 -> 587.33; island receivers 293.66/440/587.33 -> 146.83/220/293.66; wrong note 311.13+261.63 -> 220+185; lamp catching 293.66-880 -> 146.83-440. Varrow's stones unchanged. Q162 (pillar 4 = the tide stone's pitch) is for the user. Nothing has been listened to.
+  > review: pass.
 - [x] **A8 (#134, #109) The lens in hand.** Any remaining "Take the lens" or "Return through the lens" spot (Varrow, Glass Wood, Archive) has a clearly visible lens that disappears when taken. Accept: frame per spot.
   > done: 2026-12-12 (a/f11: af3f5f1, 4fb236c). The glass stands in a brass rim on its own stand; taking it (or the fork) removes it, and a new game shows it again. "Return through the lens" spots are doorways and stay. B6: once `ArchiveRetired.live`, disable the two "Take" prompts too. Optional, not done: the disc reads more like a mirror than glass.
   > review: pass.
-- [ ] **A9 (#140) Tableau.** After A1: the shadow figures show the law (one figure shutting a valve beside a column with water at a line; the other joining two columns) rather than two posed figures. Accept: frames of both sides.
+- [x] **A9 (#140) Tableau.** After A1: the shadow figures show the law (one figure shutting a valve beside a column with water at a line; the other joining two columns) rather than two posed figures. Accept: frames of both sides.
+  > done: 2026-12-12. Ilse shuts a lever valve beside a column at its line, Oren opens the link valve between a full and a low column; the near figure stands, the far one kneels (Q161).
+  > review: two rounds of required changes, all made; the last (Ilse's kneel) is checked in a frame, not re-reviewed.
+- [ ] **A10 (found in the A9 review).** Oren's tableau lantern (about 49.6, -42) appears to stand under water in the gallery court, so an Oren player may not be able to light it before solving. Accept: check reach at every water state; move it to dry ground if needed.
 
 ## Builder B (Game, story, movement, navigation, pages)
 - [x] **B1 (#120) Wording.** Page 2: "The old standing things on this island" becomes "The stones on this island" (user's request); check every other text for the phrase. Update the pin.
@@ -46,5 +51,3 @@ Selftest 0 FAIL on main; frames at every note's camera; the **stranger test** (P
 
 ## Not in this batch
 #117 (Glass Wood folded note unreadable before its puzzle): intended since F07, unchanged, user to confirm.
-
-- [ ] **A10 (found in the A9 review).** Oren's tableau lantern (about 49.6, -42) appears to stand under water in the gallery court, so an Oren player may not be able to light it before solving. Accept: check reach at every water state; move it to dry ground if needed.
