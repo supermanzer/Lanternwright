@@ -90,7 +90,7 @@ enum WaterColumns {
                 let long: Float = t % 5 == 0 ? 0.2 : 0.11
                 b.box(size: SIMD3(long, 0.022, 0.03), surface: brass, transform: translation(SIMD3(-0.52 - long / 2, waterTop(level: Float(t) / 10), 0)))
             }
-            for y in [plinthTop + 0.05, capY - 0.02] { b.box(size: SIMD3(0.2, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.44, y, 0))) }
+            for y in [plinthTop + 0.05, waterTop(level: 0.5) + (waterHeight + 0.1) / 2 - 0.02] { b.box(size: SIMD3(0.2, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.44, y, 0))) }          // the brackets are tied to the scale rod's ends
             scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(f.at)))
             scene.add(waterName(i), mesh: waterBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: waterTint, emissive: SIMD4(water, 0.7)))
             scene.add(floatName(i), mesh: floatBuilt)

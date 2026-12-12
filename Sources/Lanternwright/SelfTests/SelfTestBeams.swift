@@ -40,7 +40,7 @@ extension SelfTestRunner {
         glass.travel(to: .glassWood)
         let wood = glass.scenes[.glassWood]!
         let archive = TideArchive.build(device: device)
-        var worlds: [(String, Scene, () -> Void)] = [("Varrow", varrow, {}), ("Glass Wood (as found)", wood, {}), ("Glass Wood (solved)", wood, { glass.glass!.forceMirrorsSolved() })]
+        var worlds: [(String, Scene, () -> Void)] = [("Varrow", varrow, {}), ("Glass Wood (as found)", wood, {}), ("Glass Wood (solved)", wood, { glass.glass!.forceMirrorsSolved(); glass.glass!.updateVisuals(time: 1) })]
         for l: Float in [0, 0.2, 0.25, 0.45, 0.5, 0.6, 0.75, 0.9, 1] {
             worlds.append(("Archive", archive, { for i in 0..<WaterColumns.count { WaterColumns.set(archive, i, level: l, shut: false, agree: 1) } }))
         }
@@ -66,7 +66,7 @@ extension SelfTestRunner {
             func ownEnds(_ beam: String) -> [String] {
                 if beam.hasPrefix("ta_column_beam") { return ["ta_column_float", "ta_column_plaque_" + String(beam.suffix(1))] }
                 if beam.hasPrefix("ta_") { return [ArchiveProps.slitName] }
-                if beam.hasPrefix("gw_beam") { return ["gw_mirror_", "gw_crystal_"] }          // (the crystals are glass: light goes into and through them)
+                if beam.hasPrefix("gw_beam") { return ["gw_mirror_", "gw_crystal_0", "gw_crystal_1", "gw_crystal_2"] }          // (not their stone bases)          // (the crystals are glass: light goes into and through them)
                 return ["lighthouse_glass", "lighthouse_lens", "trees_", "needles_"]          // (pine needles are not stone: the wind beam passes a crown)
             }
             for beam in beams {
