@@ -169,7 +169,7 @@ enum ArchiveProps {
                 let yaw: Float = row == 1 ? -Float.pi / 2 : Float.pi / 2                    // row 1 faces west (toward row 2), rows 0 and 2 face east
                 let f = footing(scene, x: x, z: z, radius: 1.3, yaw: yaw, size: SIMD2(2.55, 0.62), surface: slate, kind: "ta_shelf")
                 shelves.append(f.mesh, transform: f.transform)
-                shelves.append(shelfUnit(seed: unitIndex), transform: f.transform * translation(SIMD3(0, 0.3, 0)))
+                shelves.append(shelfUnit(seed: unitIndex), transform: f.transform * translation(SIMD3(0, 0.12, 0)))          // on the plinth's top (F11 A3: it hung 18 cm above it)
                 scene.colliders.addCylinder(center: SIMD2(x, z - 0.9), radius: 0.7, minY: c.y - 4, maxY: c.y + 40)
                 scene.colliders.addCylinder(center: SIMD2(x, z + 0.9), radius: 0.7, minY: c.y - 4, maxY: c.y + 40)
             }

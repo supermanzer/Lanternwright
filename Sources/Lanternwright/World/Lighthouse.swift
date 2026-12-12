@@ -249,7 +249,7 @@ enum Lighthouse {
         b.lathe(profile: [SIMD2(0.45, topPt.y - 0.05), SIMD2(0.52, topPt.y + 0.12), SIMD2(0.38, topPt.y + 0.34), SIMD2(0.12, topPt.y + 0.46), SIMD2(0.0, topPt.y + 0.5)],
                 segments: 24, surface: copper)
         b.tube(points: [SIMD3(0, topPt.y + 0.4, 0), SIMD3(0, topPt.y + 1.5, 0)], radii: [0.03, 0.02], sides: 6, surface: iron)           // spindle / rod
-        b.tube(points: [SIMD3(0, topPt.y + 1.1, 0), SIMD3(0.55, topPt.y + 1.1, 0.1)], radii: [0.02, 0.015], sides: 5, surface: iron)       // vane arm
+        b.tube(points: [SIMD3(-0.16, topPt.y + 1.1, -0.029), SIMD3(0.55, topPt.y + 1.1, 0.1)], radii: [0.02, 0.015], sides: 5, surface: iron)       // vane arm, through the spindle to the tail
         b.box(size: SIMD3(0.22, 0.09, 0.012), surface: iron, transform: translation(SIMD3(0.62, topPt.y + 1.1, 0.12)) * rotationY(-0.18))   // arrow head
         b.box(size: SIMD3(0.18, 0.12, 0.012), surface: iron, transform: translation(SIMD3(-0.18, topPt.y + 1.1, -0.03)))                   // tail
         b.sphere(radius: 0.035, segments: 8, surface: iron, transform: translation(SIMD3(0, topPt.y + 1.52, 0)))

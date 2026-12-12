@@ -31,14 +31,19 @@ enum Vantage {
     }
     /// How many of station k's targets are in sight from the stand, and the farthest of them.
     static func seen(_ k: Int, terrain: Terrain) -> (visible: Int, total: Int, farthest: Float) {
-        let t = targets(k), e = eye(k)
+        var e = eye(k)
+        e.y = terrain.sampleHeight(x: e.x, z: e.z) + Player.eyeHeight
+        let t = targets(k)
         return (t.filter { clear(terrain, from: e, to: $0) }.count, t.count, t.map { simd_length($0 - e) }.max() ?? 0)
     }
 
     static func add(to scene: Scene, device: MTLDevice) {
         let stone = ArchiveProps.slateLight, brass = ArchiveProps.brass, iron = ArchiveProps.iron
         for k in 0..<count {
-            let post = ArchiveLayout.vantagePost(k), aim = ArchiveLayout.vantageAim[k]
+            // F11 A3 (#133, #135): on the ground AS BUILT (terraces and paths reshape the base noise `ArchiveLayout.point` reads), at its footprint's lowest corner.
+            var post = ArchiveLayout.vantagePost(k)
+            post.y = Placement.samples(terrain: scene.terrain, x: post.x, z: post.z, radius: 0.55).low
+            let aim = ArchiveLayout.vantageAim[k]
             var b = MeshBuilder()
             // A stepped stone pedestal a little under a metre and a half high, a brass cap plate and a dial ring.
             b.chamferBox(size: SIMD3(0.9, 0.2, 0.9), chamfer: 0.03, surface: stone, transform: translation(SIMD3(0, 0.1, 0)))

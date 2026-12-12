@@ -279,6 +279,7 @@ enum DormantViews {
         b.box(size: SIMD3(1.1, 0.07, 0.07), surface: brass, transform: translation(SIMD3(0, H + 1.3, 0)))
         let bellProfile: [SIMD2<Float>] = [SIMD2(0.0, -0.02), SIMD2(0.12, -0.08), SIMD2(0.22, -0.28), SIMD2(0.3, -0.52), SIMD2(0.4, -0.78), SIMD2(0.52, -0.95), SIMD2(0.47, -0.98), SIMD2(0.0, -0.8)]
         b.lathe(profile: bellProfile, segments: 20, smooth: true, surface: Surface(color: SIMD3(0.55, 0.40, 0.18), roughness: 0.4, material: .paleMetal), transform: translation(SIMD3(0, H + 1.28, 0)))
+        b.box(size: SIMD3(0.07, 0.2, 0.07), surface: brass, transform: translation(SIMD3(0, H + 1.4, 0)))          // the lantern's stem (F11 A3: it hung free)
         scene.add(mastName, mesh: b.build(device: device, label: "bell mast"), uniforms: ObjectUniforms(model: translation(m)))
         var l = MeshBuilder()
         l.sphere(radius: 0.28, segments: 14, smooth: true, surface: Surface(color: SIMD3(0.17, 0.14, 0.10), roughness: 0.25, material: .emissiveGlass), transform: translation(SIMD3(0, H + 1.7, 0)))

@@ -194,7 +194,7 @@ enum ArchiveStory {
             scene.add(name, mesh: b.build(device: device, label: name), uniforms: ObjectUniforms(model: up.transform))
         }
         stand(at: ArchiveLayout.findFork, build: { b in
-            let y: Float = 0.76
+            let y: Float = 0.70                      // the stand's top (F11 A3)
             b.cylinder(radiusTop: 0.012, radiusBottom: 0.014, height: 0.16, segments: 8, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, y, 0)))
             for sx: Float in [-1, 1] { b.cylinder(radiusTop: 0.011, radiusBottom: 0.011, height: 0.26, segments: 8, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(sx * 0.03, y + 0.16, 0))) }
             b.torus(major: 0.03, minor: 0.011, segments: 12, sides: 6, surface: ArchiveProps.brass, transform: translation(SIMD3(0, y + 0.16, 0)) * rotationZ(Float.pi / 2) * rotationX(Float.pi / 2))
