@@ -44,5 +44,18 @@ extension SelfTestRunner {
         let mid = (Layout.tideWaypoint + Layout.windWaypoint) * 0.5
         let m = sc.surfaceMix(x: mid.x, z: mid.z).mix
         check(m[StepMaterial.shingle.rawValue] > 0.4 && m[StepMaterial.earth.rawValue] == 0, "shingle: the lantern path's step mix is shingle, not earth (\(String(format: "%.2f", m[StepMaterial.shingle.rawValue])))")
+        // F11 A2 (#122): the stones stand off the path, each at the end of its own spur of trodden earth.
+        let route = Layout.route.map { SIMD2($0.x, $0.z) }
+        for (k, spur) in Layout.stoneSpurs.enumerated() {
+            let stone = SIMD2(StoneID.allCases[k].position.x, StoneID.allCases[k].position.z)
+            let off = (0..<(route.count - 1)).map { i -> Float in
+                let u = route[i], uv = route[i + 1] - u, t = min(max(simd_dot(stone - u, uv) / simd_dot(uv, uv), 0), 1)
+                return simd_length(stone - (u + uv * t))
+            }.min()!
+            let p = spur.junction + (spur.foot - spur.junction) * 0.75, step = sc.surfaceMix(x: p.x, z: p.y).mix
+            check(off >= 4 && off <= 7, "stone \(k): stands \(String(format: "%.1f", off)) m off the path (4 to 7)")
+            check(Layout.spurWeight(x: p.x, z: p.y) > 0.99 && step[StepMaterial.earth.rawValue] > 0.4 && step[StepMaterial.grass.rawValue] < 0.3, "stone \(k): three quarters along its spur the ground is trodden earth underfoot (earth \(String(format: "%.2f", step[StepMaterial.earth.rawValue])), grass \(String(format: "%.2f", step[StepMaterial.grass.rawValue])))")
+        }
+        check(Layout.spurWeight(x: 0, z: 0) == 0 && Layout.spurWeight(x: Layout.dockShore.x, z: Layout.dockShore.z) == 0, "stones: no spur earth away from the stones")
     }
 }

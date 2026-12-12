@@ -94,7 +94,7 @@ enum Approach {
         case "stone":
             return Target(name: name, world: .varrow, point: Layout.tideStone + SIMD3(0, 1.4, 0.5), dir: unit(Layout.tideStone, from: Layout.dockShore), start: 40, base: 0.2, rise: 0.0, crop: 48)
         case "path":
-            let a = Layout.dockShore, b = Layout.tideStone
+            let a = Layout.dockShore, b = Layout.tideWaypoint          // the path itself (F11 A2: the stone stands off it)
             var p = (a + b) / 2
             for k in 2...8 { let q = a + (b - a) * (Float(k) / 10); if v.pathWeight(x: q.x, z: q.z) > 0.9 { p = q; break } }
             p.y = v.sampleHeight(x: p.x, z: p.z)

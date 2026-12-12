@@ -12,7 +12,7 @@ enum Layout {
     // Landmarks
     static let dockEnd = SIMD3<Float>(175, 0.8, 205)        // spawn: walking surface at the dock's seaward end
     static let dockShore = SIMD3<Float>(150, 1.5, 172)      // where the dock meets the beach
-    /// F11 A2 (#122): the lantern path's corners (its waypoints, the pads and the plazas). The resonance stones stand OFF the path, a few metres to one side of each corner, on the same pad.
+    /// F11 A2 (#122): the lantern path's corners (its waypoints, the pads and the plazas). The resonance stones stand OFF the path, a few metres to one side of each corner, just past its edge, where the ground is still level.
     static let tideWaypoint = SIMD3<Float>(118, 3, 118)
     static let windWaypoint = SIMD3<Float>(40, 34, 55)
     static let summitWaypoint = SIMD3<Float>(-5, 66, -18)

@@ -23,14 +23,14 @@ enum PageArt {
 
     /// One station on the climb, as a fraction of its horizontal length (0 = the dock's landing, 1 = the lamp) and a height in metres.
     struct Station: Equatable { var along: Float; var altitude: Float }
-    /// The profile: the lantern path's points (dock landing, the three stones, the lighthouse), by their real positions in `Layout`.
+    /// The profile: the lantern path's points (dock landing, the three corners by the stones, the lighthouse), by their real positions in `Layout`.
     static let stations: [Station] = {
         let pts = Layout.lanternPath
         var dist: [Float] = [0]
         for i in 1..<pts.count { dist.append(dist[i - 1] + simd_length(SIMD2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z))) }
         return pts.indices.map { Station(along: dist[$0] / dist.last!, altitude: pts[$0].y) }
     }()
-    /// Where each stone's mark stands: the station of its own position (the lantern path passes through all three).
+    /// Where each stone's mark stands: the station of its own position (the lantern path passes a few metres from all three, F11 A2).
     static func mark(_ id: StoneID) -> Station { stations[1 + id.rawValue] }
     /// The stones from the lowest to the highest: the order the profile shows (and the old plates' order).
     static var stonesByAltitude: [StoneID] { StoneID.allCases.sorted { mark($0).altitude < mark($1).altitude } }
