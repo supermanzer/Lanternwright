@@ -188,10 +188,13 @@ enum ArchiveStory {
             var b = MeshBuilder()
             let d = up.depth + 0.3
             b.chamferBox(size: SIMD3(0.7, d + 0.7, 0.5), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, (0.7 - d) / 2, 0)))
-            build(&b)
-            scene.placed.append(Placement.record(kind: kind, mesh: b, transform: up.transform))
+            var tool = MeshBuilder()          // F11 A8 (#134): the tool is its own item, so taking it leaves the stand and nothing else
+            build(&tool)
+            var all = b; build(&all)
+            scene.placed.append(Placement.record(kind: kind, mesh: all, transform: up.transform))
             scene.colliders.addCylinder(center: SIMD2(p.x, p.z), radius: 0.4, minY: p.y - 2, maxY: p.y + 2)
-            scene.add(name, mesh: b.build(device: device, label: name), uniforms: ObjectUniforms(model: up.transform))
+            scene.add(name + "_stand", mesh: b.build(device: device, label: name + "_stand"), uniforms: ObjectUniforms(model: up.transform))
+            scene.add(name, mesh: tool.build(device: device, label: name), uniforms: ObjectUniforms(model: up.transform))
         }
         stand(at: ArchiveLayout.findFork, build: { b in
             let y: Float = 0.70                      // the stand's top (F11 A3)
@@ -200,9 +203,11 @@ enum ArchiveStory {
             b.torus(major: 0.03, minor: 0.011, segments: 12, sides: 6, surface: ArchiveProps.brass, transform: translation(SIMD3(0, y + 0.16, 0)) * rotationZ(Float.pi / 2) * rotationX(Float.pi / 2))
         }, name: "ti_find_fork", kind: "ta_find")
         stand(at: ArchiveLayout.findLens, build: { b in
-            b.torus(major: 0.2, minor: 0.025, segments: 24, sides: 6, surface: ArchiveProps.brass, transform: translation(SIMD3(0, 0.95, 0)) * rotationX(Float.pi / 2 - 0.25))
-            b.cylinder(radiusTop: 0.19, radiusBottom: 0.19, height: 0.02, segments: 24, smooth: false, surface: Surface(color: SIMD3(0.8, 0.92, 1.0), roughness: 0.05, material: .emissiveGlass), transform: translation(SIMD3(0, 0.95, 0)) * rotationX(-0.25))
-            b.cylinder(radiusTop: 0.03, radiusBottom: 0.04, height: 0.3, segments: 8, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, 0.7, 0)))
+            // A round glass standing IN its brass rim (it lay flat through an upright ring and read as a valve wheel: #134, #109), on a short brass foot.
+            let tilt = translation(SIMD3(0, 0.97, 0)) * rotationX(Float.pi / 2 - 0.25)
+            b.torus(major: 0.2, minor: 0.025, segments: 24, sides: 6, surface: ArchiveProps.brass, transform: tilt)
+            b.cylinder(radiusTop: 0.19, radiusBottom: 0.19, height: 0.02, segments: 24, smooth: false, surface: Surface(color: SIMD3(0.55, 0.8, 1.0), roughness: 0.05, material: .emissiveGlass), transform: tilt * translation(SIMD3(0, -0.01, 0)))
+            b.cylinder(radiusTop: 0.025, radiusBottom: 0.05, height: 0.06, segments: 8, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, 0.695, 0)))
         }, name: "ti_find_lens", kind: "ta_find")
     }
 
