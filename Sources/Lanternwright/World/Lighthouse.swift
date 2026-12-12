@@ -153,9 +153,16 @@ enum Lighthouse {
         b.arch(width: doorW + 0.06, height: doorH + 0.03, depth: 0.7, voussoirs: 11, blockHeight: 0.40, surface: dressed,
                transform: translation(SIMD3(0, baseY, rd + 0.05)))
         let spring = doorH - doorW / 2
-        leaf.box(size: SIMD3(doorW + 0.04, spring, 0.12), surface: wood, transform: translation(SIMD3(0, baseY + spring / 2, rd + 0.02)))
-        leaf.cylinder(radiusTop: doorW / 2 + 0.02, radiusBottom: doorW / 2 + 0.02, height: 0.12, segments: 24, smooth: true, surface: wood,
-                   transform: translation(SIMD3(0, baseY + spring, rd - 0.04)) * rotationX(.pi / 2) * translation(SIMD3(0, -0.12, 0)))
+        // F11 A5 (#125): ONE arched slab (a rectangle with a half disc on top is convex), so the planks run unbroken into the arch. It was a box and, 12 cm behind it, a whole disc.
+        let half = doorW / 2 + 0.02, zBack = rd - 0.04, zFront = rd + 0.08, segments = 24
+        var outline: [SIMD2<Float>] = [SIMD2(-half, 0), SIMD2(half, 0)]
+        for i in 0...segments { let a = Float(i) / Float(segments) * .pi; outline.append(SIMD2(half * cos(a), spring + half * sin(a))) }
+        var faces: [[SIMD3<Float>]] = [outline.map { SIMD3($0.x, baseY + $0.y, zFront) }, outline.map { SIMD3($0.x, baseY + $0.y, zBack) }]
+        for i in outline.indices {
+            let u = outline[i], v = outline[(i + 1) % outline.count]
+            faces.append([SIMD3(u.x, baseY + u.y, zBack), SIMD3(v.x, baseY + v.y, zBack), SIMD3(v.x, baseY + v.y, zFront), SIMD3(u.x, baseY + u.y, zFront)])
+        }
+        leaf.solid(faces: faces, inside: SIMD3(0, baseY + spring, (zBack + zFront) / 2), surface: wood)
         for yStrap: Float in [0.35, 1.05, 1.75] {
             leaf.box(size: SIMD3(doorW + 0.06, 0.13, 0.03), surface: iron, transform: translation(SIMD3(0, baseY + yStrap, rd + 0.095)))
             for sx: Float in [-0.42, -0.21, 0, 0.21, 0.42] {

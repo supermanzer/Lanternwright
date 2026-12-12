@@ -258,6 +258,10 @@ extension SelfTestRunner {
         let lo = leaf.mesh.boundsMin, hi = leaf.mesh.boundsMax
         check(lo.x > -0.7 && hi.x < 0.7 && lo.y >= Lighthouse.baseY - 0.01 && hi.y < Lighthouse.baseY + 2.6 && lo.z > rd - 0.3 && hi.z < rd + 0.3,
               "doorleaf: the leaf's mesh fills the door opening (x \(String(format: "%.2f", lo.x)) to \(String(format: "%.2f", hi.x)), up to \(String(format: "%.2f", hi.y - Lighthouse.baseY)) m, z \(String(format: "%.2f", lo.z)) to \(String(format: "%.2f", hi.z)))")
+        // F11 A5 (#125): one arched leaf, not a plank box with a disc set 12 cm behind it: nothing of it reaches behind the slab's back, and the slab's front carries on into the arch's crown.
+        let vn = leaf.mesh.vertexBuffer.length / MemoryLayout<Vertex>.stride, verts = leaf.mesh.vertexBuffer.contents().bindMemory(to: Vertex.self, capacity: vn)
+        let crown = (0..<vn).filter { verts[$0].position.y > Lighthouse.baseY + 2.35 }.map { verts[$0].position.z }
+        check(lo.z > rd - 0.05 && (crown.max() ?? 0) > rd + 0.07, "doorleaf: one slab from sill to crown (back \(String(format: "%.2f", lo.z - rd)) m, crown's front \(String(format: "%.2f", (crown.max() ?? 0) - rd)) m from the wall face)")
         // Swung 90 degrees the free edge is 1.1 m out from the face, the hinge edge has not moved.
         var open = leaf; open.uniforms.model = Lighthouse.doorLeafModel(open: .pi / 2)
         let b = open.worldBounds
