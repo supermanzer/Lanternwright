@@ -143,13 +143,15 @@ enum LedgerRoom {
         let hh = (h - base) / 2 + base
         wall(SIMD3(t, h - base, 2 * half.y + t), SIMD3(-half.x, hh, 0))                                    // west
         wall(SIMD3(t, h - base, 2 * half.y + t), SIMD3(half.x, hh, 0))                                     // east
-        wall(SIMD3(2 * half.x + t, h - base, t), SIMD3(0, hh, -half.y))                                    // north
-        let seg = half.x + t / 2 - dh                                                                       // the south wall's two pieces either side of the doorway
-        for sx: Float in [-1, 1] { wall(SIMD3(seg, h - base, t), SIMD3(sx * (dh + seg / 2), hh, half.y)) }
-        wall(SIMD3(2 * dh + 0.5, h - doorHeight - 0.05, t + 0.1), SIMD3(0, doorHeight + 0.05 + (h - doorHeight - 0.05) / 2, half.y), light: true)   // the lintel
-        for sx: Float in [-1, 1] { wall(SIMD3(0.4, doorHeight + 0.05 - base, t + 0.14), SIMD3(sx * (dh + 0.2), (doorHeight + 0.05 + base) / 2, half.y), light: true) }   // the dressed jambs
+        // F11 A4 (#118, #128): the pieces BUTT against each other and nothing shares a face (two faces in one plane flickered grey against brick as the player moved). The west and east
+        // walls own the corners; the north and south pieces end at their inner faces; the doorway's ends of the south pieces stop 2 cm inside the jambs.
+        wall(SIMD3(2 * half.x - t, h - base, t), SIMD3(0, hh, -half.y))                                    // north
+        let inner = dh + 0.02, seg = half.x - t / 2 - inner                                                 // the south wall's two pieces either side of the doorway
+        for sx: Float in [-1, 1] { wall(SIMD3(seg, h - base, t), SIMD3(sx * (inner + seg / 2), hh, half.y)) }
+        wall(SIMD3(2 * dh + 0.5, h - doorHeight - 0.07, t + 0.1), SIMD3(0, doorHeight + 0.05 + (h - doorHeight - 0.07) / 2, half.y), light: true)   // the lintel
+        for sx: Float in [-1, 1] { wall(SIMD3(0.4, doorHeight + 0.07 - base, t + 0.14), SIMD3(sx * (dh + 0.2), (doorHeight + 0.05 + base) / 2 - 0.01, half.y), light: true) }   // the dressed jambs
         for sx: Float in [-1, 1] { b.box(size: SIMD3(t + 0.2, 0.16, 2 * half.y + t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(sx * half.x, h + 0.08, 0))) }
-        for sz: Float in [-1, 1] { b.box(size: SIMD3(2 * half.x + t + 0.2, 0.16, t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, h + 0.08, sz * half.y))) }
+        for sz: Float in [-1, 1] { b.box(size: SIMD3(2 * half.x - t - 0.2, 0.16, t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, h + 0.08, sz * half.y))) }
         // The floor: a dressed slab; the page's desk (a slate block with a sloped brass-edged top) and the key's stand; ledger shelves along the two side walls.
         b.chamferBox(size: SIMD3(2 * half.x - 0.1, 0.14, 2 * half.y - 0.1), chamfer: 0.03, surface: Surface(color: SIMD3(1.0, 0.86, 0.66), roughness: 0.85, material: .slab), transform: translation(SIMD3(0, 0.0, 0)))
         b.chamferBox(size: SIMD3(1.1, 0.8, 0.7), chamfer: 0.03, surface: ArchiveProps.slate, transform: translation(SIMD3(0, 0.4, -1.2)))

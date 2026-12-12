@@ -216,8 +216,9 @@ enum DomeWindows {
             let b = ArchiveLayout.domeWindowBearing[k], r = ArchiveLayout.domeDrum - 0.02
             let m = translation(SIMD3(sin(b) * r, y, cos(b) * r)) * rotationY(b) * rotationX(.pi / 2)
             bz.torus(major: radius + 0.05, minor: 0.07, segments: 24, sides: 6, surface: ArchiveProps.brass, transform: m)
-            bz.box(size: SIMD3(0.12, radius * 2 + 0.16, 0.16), surface: ArchiveProps.iron, transform: translation(SIMD3(sin(b) * (r + 0.02), y, cos(b) * (r + 0.02))) * rotationY(b))
-            bz.box(size: SIMD3(radius * 2 + 0.16, 0.12, 0.16), surface: ArchiveProps.iron, transform: translation(SIMD3(sin(b) * (r + 0.02), y, cos(b) * (r + 0.02))) * rotationY(b))
+            // F11 A4 (#137): the two bars and the glass each have a face of their own (all three fronts lay in one plane, and flickered).
+            bz.box(size: SIMD3(0.12, radius * 2 + 0.16, 0.21), surface: ArchiveProps.iron, transform: translation(SIMD3(sin(b) * (r + 0.02), y, cos(b) * (r + 0.02))) * rotationY(b))
+            bz.box(size: SIMD3(radius * 2 + 0.14, 0.12, 0.185), surface: ArchiveProps.iron, transform: translation(SIMD3(sin(b) * (r + 0.02), y, cos(b) * (r + 0.02))) * rotationY(b))
         }
         scene.add(bezelsName, mesh: bz.build(device: device, label: "dome window bezels"), uniforms: ObjectUniforms(model: frame(scene)))
         var g = MeshBuilder()

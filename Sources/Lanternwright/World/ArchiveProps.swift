@@ -130,12 +130,12 @@ enum ArchiveProps {
         var b = MeshBuilder()
         let n = Island.noise
         for sx: Float in [-1, 1] { b.box(size: SIMD3(0.07, height, depth), surface: oak, transform: translation(SIMD3(sx * (width / 2 - 0.035), height / 2, 0))) }
-        b.box(size: SIMD3(width, height, 0.03), surface: oak, transform: translation(SIMD3(0, height / 2, -depth / 2 + 0.015)))                     // the back
+        b.box(size: SIMD3(width - 0.13, height - 0.02, 0.03), surface: oak, transform: translation(SIMD3(0, height / 2, -depth / 2 + 0.02)))           // the back, between the sides (F11 A4: flush faces flickered)
         let shelves = 5
         let gap = (height - 0.12) / Float(shelves)
         for s in 0...shelves {
             let y = 0.06 + Float(s) * gap
-            b.box(size: SIMD3(width, 0.04, depth), surface: oak, transform: translation(SIMD3(0, y, 0)))
+            b.box(size: SIMD3(width - 0.14, 0.04, depth - 0.02), surface: oak, transform: translation(SIMD3(0, y, 0)))
         }
         let leathers: [SIMD3<Float>] = [SIMD3(0.30, 0.16, 0.10), SIMD3(0.18, 0.26, 0.20), SIMD3(0.36, 0.12, 0.10), SIMD3(0.22, 0.20, 0.30), SIMD3(0.40, 0.30, 0.16), SIMD3(0.14, 0.14, 0.15)]
         for s in 0..<shelves {
@@ -150,7 +150,7 @@ enum ArchiveProps {
                 let lean = u(6) < 0.06 ? (u(7) - 0.5) * 0.35 : 0
                 let col = leathers[Int(u(8) * 5.99)] * (0.8 + 0.4 * u(9))
                 b.box(size: SIMD3(w, h, d), surface: Surface(color: col, roughness: 0.85, material: .paper),
-                      transform: translation(SIMD3(x + w / 2, base + h / 2, 0.04)) * rotationZ(lean))
+                      transform: translation(SIMD3(x + w / 2, base + h / 2, lean == 0 ? 0.04 : 0.047)) * rotationZ(lean))   // a leaning ledger crosses its neighbour: not in the same planes
                 x += w + 0.004 + (u(10) < 0.1 ? 0.03 : 0)
             }
         }
