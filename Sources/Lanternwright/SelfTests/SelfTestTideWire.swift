@@ -31,6 +31,19 @@ extension SelfTestRunner {
         check(ig.world == .tideArchive && og.world == .tideArchive && ig.routeWorld == .tideArchive, "tide wire: with the Archive built, both routes lead to it")
         check(simd_length(flat(ig.player.position) - flat(ArchiveLayout.lampEnd)) < 1 && simd_length(flat(og.player.position) - flat(ArchiveLayout.openEnd)) < 1, "tide wire: Ilse arrives at the lamp end, Oren at the open end")
         check(ig.tideArchive?.hasFork == true && ig.tideArchive?.hasLens == false && og.tideArchive?.hasLens == true && og.tideArchive?.hasFork == false, "tide wire: each route arrives holding its own tool")
+        // F11 A8 (#134): the lens in the world is seen until it is taken, then gone; its stand stays (both hidden once the columns retire them).
+        do {
+            var clock = 9000.0
+            func frame() { for _ in 0..<2 { clock += 0.05; ig.advance(now: clock, input: InputState()) } }          // visibility is synced per frame
+            func hidden(_ n: String) -> Bool { archive.items.first { $0.name == n }?.hidden ?? false }
+            frame()          // (the two games share one scene: Oren's holds the lens)
+            let before = hidden(TideArchivePuzzle.findLensName), stand = hidden(TideArchivePuzzle.findLensName + "_stand")
+            ig.state.set(TideArchivePuzzle.lensFlag); frame()
+            check(before == ArchiveRetired.live && hidden(TideArchivePuzzle.findLensName) && stand == ArchiveRetired.live, "tide wire: taking the lens removes it from its stand")
+            ig.state.set(TideArchivePuzzle.lensFlag, false)
+            frame()
+            check(hidden(TideArchivePuzzle.findLensName) == before, "tide wire: and a game without it shows it again")
+        }
         let ids = Set(ig.interactables.map(\.id))
         let want = Set(TideArchivePuzzle.sluiceNames + [TideArchivePuzzle.ringName, TideArchivePuzzle.findForkName, TideArchivePuzzle.findLensName, ChainMap.interactableName] + TideSpots.returnIDs + StoryPages.archiveIDs.map { "page_\($0)" })
         check(want.isSubset(of: ids), "tide wire: the Archive's interactables exist (missing: \(want.subtracting(ids)))")
