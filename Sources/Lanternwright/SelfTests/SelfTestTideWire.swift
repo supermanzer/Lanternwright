@@ -6,6 +6,7 @@ import simd
 extension SelfTestRunner {
     func runTideWire() {
         guard name == "all" || name == "tidewire" || name == "tidearchive" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let pipesWere = IlseRoute.pipesReplaceTouch; IlseRoute.pipesReplaceTouch = false; defer { IlseRoute.pipesReplaceTouch = pipesWere }
         let windowsWere = OrenRoute.windowsFeedRing; OrenRoute.windowsFeedRing = false; defer { OrenRoute.windowsFeedRing = windowsWere }          // these test the old held-tone machinery on its own
         let flagWas = Game.tideArchiveEnabled

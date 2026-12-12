@@ -34,6 +34,7 @@ extension SelfTestRunner {
 
     func runGuideGates() {
         guard name == "all" || name == "guidegates" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let clearance: Float = 0.4          // a lamp post's footing (0.3 m) plus a hand
         func say(_ w: (clearance: Float, at: SIMD2<Float>, gate: Int)?) -> String { w.map { String(format: "%.2f m from gate %d's collider at (%.1f, %.1f)", $0.clearance, $0.gate, $0.at.x, $0.at.y) } ?? "no points" }
         let net = Layout.Navigation.network(for: .tideArchive)

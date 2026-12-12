@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runVantage() {
         guard name == "all" || name == "vantage" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         guard let device = MTLCreateSystemDefaultDevice() else { check(false, "vantage: no Metal device"); return }
 
         // ---- The stations: every target in line of sight over the terrain, with a margin, from the walked spot; and the test can say no.

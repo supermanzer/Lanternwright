@@ -19,16 +19,17 @@ struct SaveData: Codable, Equatable {
     var playTime: Float
     var world: String? = nil            // absent in saves from before the second world: means Varrow
     var story: StoryState? = nil        // absent in saves from before S03.1: the defaults
+    var columns: [Float]? = nil         // F11 B6: the water held in the Archive's columns; absent in saves from before them
 
     /// Every saved flag, whichever bucket it is in.
     var flags: [String] { worldFlags.values.flatMap { $0 }.sorted() }
 
-    init(worldFlags: [String: [String]], pages: [Int], position: [Float], yaw: Float, pitch: Float, playTime: Float, world: String? = nil, story: StoryState? = nil) {
+    init(worldFlags: [String: [String]], pages: [Int], position: [Float], yaw: Float, pitch: Float, playTime: Float, world: String? = nil, story: StoryState? = nil, columns: [Float]? = nil) {
         self.worldFlags = worldFlags; self.pages = pages; self.position = position
-        self.yaw = yaw; self.pitch = pitch; self.playTime = playTime; self.world = world; self.story = story
+        self.yaw = yaw; self.pitch = pitch; self.playTime = playTime; self.world = world; self.story = story; self.columns = columns
     }
 
-    private enum CodingKeys: String, CodingKey { case version, worldFlags, flags, pages, position, yaw, pitch, playTime, world, story }
+    private enum CodingKeys: String, CodingKey { case version, worldFlags, flags, pages, position, yaw, pitch, playTime, world, story, columns }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -46,6 +47,7 @@ struct SaveData: Codable, Equatable {
         playTime = try c.decode(Float.self, forKey: .playTime)
         world = try c.decodeIfPresent(String.self, forKey: .world)
         story = try c.decodeIfPresent(StoryState.self, forKey: .story)
+        columns = try c.decodeIfPresent([Float].self, forKey: .columns)
         if v < SaveData.currentVersion { version = SaveData.currentVersion }      // migrated in memory; rewritten as v2 on the next save
     }
 
@@ -60,6 +62,7 @@ struct SaveData: Codable, Equatable {
         try c.encode(playTime, forKey: .playTime)
         try c.encodeIfPresent(world, forKey: .world)
         try c.encodeIfPresent(story, forKey: .story)
+        try c.encodeIfPresent(columns, forKey: .columns)
     }
 
     /// Sort a v1 flat flag list into worlds. This table is frozen history (v1 only ever had these flags), so it is the one
@@ -125,7 +128,7 @@ extension Game {
         SaveData(worldFlags: savedFlagsByWorld(),
                  pages: journal.collectedPages.map(\.number),
                  position: [player.position.x, player.position.y, player.position.z],
-                 yaw: player.yaw, pitch: player.pitch, playTime: time, world: world.rawValue, story: story)
+                 yaw: player.yaw, pitch: player.pitch, playTime: time, world: world.rawValue, story: story, columns: columns?.level)
     }
 
     /// Bring a freshly created game to the saved state.
@@ -136,7 +139,14 @@ extension Game {
         if state.has(Game.pathIlseFlag) && state.has(Game.pathOrenFlag) { state.set(Game.pathIlseFlag, false); state.set(Game.pathOrenFlag, false) }
         story = s.story ?? StoryState()
         syncInterior(snap: true)             // an open lighthouse door puts the walls and floors in place BEFORE the player is (a save made inside the tower)
-        for p in puzzles { p.restore(from: Set(s.worldFlags[p.world.rawValue] ?? [])) }
+        // F11 B6: a save from before the water columns keeps a drained Archive drained; a half opened one starts again (the gates that were open answered the old devices).
+        let oldArchive = columns != nil && s.columns == nil && !s.flags.contains(TideArchivePuzzle.drainedFlag) && !s.flags.contains(Game.routeSolvedFlag)
+        for p in puzzles {
+            var flags = Set(s.worldFlags[p.world.rawValue] ?? [])
+            if oldArchive { flags.subtract(TideArchivePuzzle.sluiceFlags) }
+            p.restore(from: flags)
+        }
+        columns?.load(s.columns ?? [])
         journal.route = chosenPath ?? .ilse; journal.archiveShown = chosenPath != nil
         for n in s.pages { restorePage(n) }
         if let w = s.world.flatMap(WorldKind.init(rawValue:)), w != world { travel(to: w) }

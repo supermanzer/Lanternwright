@@ -8,6 +8,7 @@ import simd
 extension SelfTestRunner {
     func runTideArchive() {
         guard name == "all" || name == "tidearchive" || name == "story" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let pipesWere = IlseRoute.pipesReplaceTouch; IlseRoute.pipesReplaceTouch = false; defer { IlseRoute.pipesReplaceTouch = pipesWere }
         let windowsWere = OrenRoute.windowsFeedRing; OrenRoute.windowsFeedRing = false; defer { OrenRoute.windowsFeedRing = windowsWere }          // these test the old held-tone machinery on its own
         typealias T = TideArchivePuzzle

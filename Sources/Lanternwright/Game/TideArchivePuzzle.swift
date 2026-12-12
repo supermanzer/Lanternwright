@@ -179,6 +179,16 @@ final class TideArchivePuzzle: WorldPuzzle {
         if opened == TideArchivePuzzle.sluiceFlags.count { complete() }
     }
 
+    /// F11 B6: a column has stood at gate k's line: the gate latches open, in any order; the third drains the gallery.
+    func unlatch(_ k: Int) {
+        guard !isSolved, !busy, !state.has(TideArchivePuzzle.sluiceFlags[k]) else { return }
+        state.set(TideArchivePuzzle.sluiceFlags[k])
+        emit(.sluice(k, true))
+        emit(.chime(.ignite))
+        syncVisuals(drain: nil)
+        if TideArchivePuzzle.sluiceFlags.allSatisfy({ state.has($0) }) { complete() }
+    }
+
     private func spinWheel(_ k: Int, to target: Float, duration: Float) {
         let from = wheelTurns[k]
         animator.tween(duration: duration, ease: .inOutCubic) { [weak self] t in

@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runIlseSite() {
         guard name == "all" || name == "ilsesite" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         typealias A = FootstepAnalysis
         guard let device = MTLCreateSystemDefaultDevice() else { check(false, "ilsesite: no Metal device"); return }
         let renderer = Renderer(device: device, options: LaunchOptions.parse(["lanternwright"]))

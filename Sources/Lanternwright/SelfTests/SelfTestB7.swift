@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runB7() {
         guard name == "all" || name == "b7" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let fade = Game.fadeOutSeconds + Game.holdSeconds + Game.fadeInSeconds + 0.8
         func arrive(_ route: PageAuthor) -> Game? {
             let g = Game(scenes: [.varrow: Scene.makeWorld(device: device), .glassWood: GlassWood.build(device: device), .tideArchive: TideArchive.build(device: device)])

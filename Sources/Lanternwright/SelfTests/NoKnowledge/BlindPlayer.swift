@@ -162,6 +162,12 @@ final class BlindPlayer {
             current!.seconds = eyes.clock - current!.started; records.append(current!); onRecord(current!); current = nil
             return
         }
+        if head.prompt.lowercased().contains("valve") {                                                  // a thing to be turned at a moment read off the world: no hand of this player can tell when
+            current?.note = "a valve: when to turn it is read by eye"
+            _ = reportStall(handles: handles, reason: current!.note)
+            current!.seconds = eyes.clock - current!.started; records.append(current!); onRecord(current!); current = nil
+            return
+        }
         switch hand {
         case "read": readOne(head)
         case "dial": dial(site)

@@ -1,9 +1,9 @@
 /// P03 section 3, "retired from the path" (A1): the old Archive's devices are not drawn and block nothing once `live` is on. Their code and item names stay until the user has played the water columns.
 ///
-/// `live` is OFF until builder B's column puzzle (B6) replaces the old one: the old rules, interaction boxes and bots still work the old devices, so hiding them sooner would leave a world that cannot be played.
-/// B6 turns it on (this one line). Frames and tests of the new Archive call `applyRetirement()` themselves.
+/// F11 B6: it follows `ColumnPuzzle.enabled`: on with the water columns, off only for the tests of the old devices.
+/// Frames and tests of the new Archive call `applyRetirement()` themselves.
 enum ArchiveRetired {
-    static let live = false
+    static var live: Bool { ColumnPuzzle.enabled }
 }
 
 extension Scene {

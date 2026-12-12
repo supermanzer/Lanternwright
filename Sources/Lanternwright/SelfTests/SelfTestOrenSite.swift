@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runOrenSite() {
         guard name == "all" || name == "orensite" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         guard let device = MTLCreateSystemDefaultDevice() else { check(false, "orensite: no Metal device"); return }
         let renderer = Renderer(device: device, options: LaunchOptions.parse(["lanternwright"]))
         renderer.fixedTime = 0; renderer.autoExposure = false; renderer.taaEnabled = false

@@ -34,7 +34,7 @@ extension SelfTestRunner {
         g.travel(to: .tideArchive)
         let bot = PlaythroughBot(g); bot.wait(1.0)
         let rows = InteractableAudit.audit(.tideArchive, scene: g.scene, interactables: g.interactables).rows
-        let order = ["ta_return_ilse", "page_10", ChainMap.interactableName == "" ? "" : "page_11", TideArchivePuzzle.findForkName, "page_12", "page_13", "page_14", ChainMap.interactableName, TideArchivePuzzle.findLensName]
+        let order = ["ta_return_ilse", "page_10", ChainMap.interactableName == "" ? "" : "page_11", ColumnPuzzle.seaNames[1], "page_12", "page_13", "page_14", ChainMap.interactableName, ColumnPuzzle.linkNames[0]]
         for id in order where !id.isEmpty {
             guard let row = rows.first(where: { $0.id == id }), let stand = row.stand, let it = bot.interactable(id) else { check(false, "interactables bot: \(id) exists in the Archive"); continue }
             let came = bot.walk(to: SIMD3(stand.x, 0, stand.y), within: 0.8, timeout: 400)
@@ -52,7 +52,7 @@ extension SelfTestRunner {
         game.travel(to: .tideArchive)
         let sc = scenes[.tideArchive]!
         let list = game.interactables
-        for id in [TideArchivePuzzle.findForkName, "page_11", ChainMap.interactableName, "ta_return_ilse"] {
+        for id in ["page_12", "page_11", ChainMap.interactableName, "ta_return_ilse"] {
             var moved = list
             guard let i = moved.firstIndex(where: { $0.id == id }) else { check(false, "interactables mutation: \(id) exists"); continue }
             moved[i].min.x += 3; moved[i].max.x += 3

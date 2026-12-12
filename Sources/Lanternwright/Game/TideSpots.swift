@@ -40,6 +40,10 @@ enum TideSpots {
             Interactable(id: id, min: c - SIMD3(half, half, half), max: c + SIMD3(half, half, half), prompt: prompt, reach: reach, enabled: enabled)
         }
         var list: [Interactable] = []
+        if ColumnPuzzle.enabled {                                                                    // F11 B6: the water columns' valves; the gates answer the water, not a touch
+            for (i, name) in ColumnPuzzle.seaNames.enumerated() { list.append(box(name, WaterColumns.seaValvePoint(i), "Turn the valve", half: 0.4)) }
+            for (k, name) in ColumnPuzzle.linkNames.enumerated() { list.append(box(name, WaterColumns.linkValvePoint(k), "Turn the valve", half: 0.4)) }
+        } else {
         for k in 0..<3 { list.append(box(TideArchivePuzzle.sluiceNames[k], gate(k), "Touch the gate", half: 0.9)) }
         list.append(box(TideArchivePuzzle.ringName, prismRing, "Turn the ring  \u{2039} \u{203A}", half: 0.9))
         list.append(box(TideArchivePuzzle.findForkName, fork, "Take the fork"))
@@ -48,6 +52,7 @@ enum TideSpots {
         list.append(box(IlseRoute.keyName, ArchiveLayout.ledgerKey, "Take the rod", half: 0.4, enabled: false))
         for k in 0..<3 { list.append(box(IlseRoute.pipeNames[k], BellPipes.holdPoint(k), "Hold the fork to the pipe", half: 0.55, reach: 3.6)) }
         list.append(box(OrenRoute.collarName, Orrery.collarPoint + SIMD3(0.45, 0, 0), "Turn the collar", half: 0.6, reach: 3.6))
+        }
         list.append(box(ChainMap.interactableName, chainMap, "Read the map"))
         for n in StoryPages.archiveIDs { list.append(box("page_\(n)", page(n), "Read the page", half: 0.5, enabled: n != 15)) }
         for side in [PageAuthor.ilse, .oren] { list.append(box(TideArchivePuzzle.tableauLightName(side), tableauLight(side), "Light the lantern", enabled: false)) }

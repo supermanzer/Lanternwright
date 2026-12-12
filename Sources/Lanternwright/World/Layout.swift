@@ -183,6 +183,8 @@ extension Layout {
                 NavNetwork.Trail("the terraces", p, halfWidth: w),
                 NavNetwork.Trail("the east quay", ArchiveLayout.eastApproach.map(xz), halfWidth: w),
                 NavNetwork.Trail("the sluice walk", ArchiveLayout.sluiceWalk.map(xz), halfWidth: 4.5),
+                // F11 B6 (#129): the dry way along the rims to the tide and wind columns, from the landing (beside the teaching column).
+                NavNetwork.Trail("the column rim", [xz(ArchiveLayout.column(1)) + SIMD2(0, -2), xz(ArchiveLayout.landing), xz(ArchiveLayout.column(2)) + SIMD2(0, -2)], halfWidth: 4),
             ]
             let plazas = [
                 NavNetwork.Plaza(name: "lamp end quay", center: xz(ArchiveLayout.lampEnd), radius: 16),

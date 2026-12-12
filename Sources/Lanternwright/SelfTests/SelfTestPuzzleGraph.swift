@@ -16,7 +16,7 @@ extension SelfTestRunner {
         "G7 lens-ring senses",
         "G8 stones clues", "G8 archive-marks clues",
         "G9 archive-gates+lens-ring", "G9 chime-pool+door-plates+stones",          // F11 B4: the door is answered by ear, a third hearing puzzle (the user asked for the ringing to be the clue)
-        "G10 archive-gates-beam page 13", "G10 archive-pipes page 13", "G10 stones page 3",
+        "G10 stones page 3",
     ].sorted()
 
     // MARK: Synthetic graphs
@@ -38,6 +38,7 @@ extension SelfTestRunner {
 
     func runPuzzleGraph() {
         guard name == "all" || name == "puzzlegraph" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
 
         // The rule's own text reader.
         typealias R = PuzzleRules
@@ -165,7 +166,7 @@ extension SelfTestRunner {
         check(g.node("stones")?.manipulations == 3 && g.node("door-plates")?.manipulations == 4 && g.node("chime-pool")?.manipulations == 3 && g.node("archive-pipes")?.manipulations == 3 && g.node("archive-catalogue")?.manipulations == 3 && g.node("archive-marks")?.manipulations == 3, "puzzlegraph: three strikes or touches each for the stones, chimes, pipes, bays and marks, four for the plates")
 
         // What the text says, and where the structure sits.
-        check(g.pages.filter(\.statesOrder).map(\.id) == [3, 5, 6, 13], "puzzlegraph: the pages that state the order in words are 3, 5, 6 and 13 (\(g.pages.filter(\.statesOrder).map(\.id)))")
+        check(g.pages.filter(\.statesOrder).map(\.id) == [3, 5, 6], "puzzlegraph: the pages that state the order in words are 3, 5 and 6 (\(g.pages.filter(\.statesOrder).map(\.id)))")
         check(g.pages.count == 15 && g.pages.allSatisfy { $0.position != nil }, "puzzlegraph: every one of the fifteen pages has a place in the world (an interactable box)")
         let today = R.timeline(g, route: .ilse), todayOren = R.timeline(g, route: .oren)
         check(today.map(\.id) == ["stones", "mirror-court", "chime-pool", "door-plates", "archive-marks", "archive-catalogue", "archive-pipes"] && today.map { $0.open.count } == [1, 2, 1, 1, 1, 1, 1], "puzzlegraph: on Ilse's route a player is offered 1, 2, 1, 1, 1, 1, 1 puzzles (\(today.map { $0.open.count }))")

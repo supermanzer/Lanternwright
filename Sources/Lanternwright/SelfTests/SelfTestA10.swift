@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runA10() {
         guard name == "all" || name == "a10" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let sr: Float = 44100
         func render(_ seconds: Float, _ events: [ArchiveAudio.Event]) -> [Float] {
             let a = ArchiveAudio(sampleRate: sr); a.wet = 0

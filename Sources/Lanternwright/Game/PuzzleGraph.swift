@@ -390,7 +390,7 @@ extension PuzzleGraph {
 
         // P02.5: the keys of plan section 3.2. Positions are the real ones (the stones' machine, the chime ring, the first dock lantern).
         let dockLantern: SIMD3<Float>? = game.scenes[.varrow]?.placed.first { $0.kind == "lantern" }.map { l in l.low.reduce(SIMD3<Float>.zero, +) / Float(max(l.low.count, 1)) }
-        let keys: [PuzzleKey] = [
+        var keys: [PuzzleKey] = [
             PuzzleKey(id: "stones-tones", title: "the stones' tones", channel: .hear, learnedAt: "stones", learnedWorld: .varrow, learnedPosition: centre("stone_tide", .varrow), usedAt: ["chime-pool"],
                       value: "tide D4, wind A4, stone D5: the three of the pool's five chimes that are not decoys"),
             PuzzleKey(id: "three-heights", title: "the three heights", channel: .see, learnedAt: "chime-pool", learnedWorld: .glassWood, learnedPosition: centre("gw_chime_0", .glassWood), usedAt: ["archive-pipes", "archive-gates-beam"], planted: true,
@@ -408,6 +408,12 @@ extension PuzzleGraph {
             PuzzleKey(id: "map-shape", title: "the map's empty last ring", channel: .see, learnedAt: "the chain map (Archive)", learnedWorld: .tideArchive, learnedPosition: nil, usedAt: [],
                       status: .planned("the Salt Flats' first lamp (not built)"), value: "the shape of the last ring"),
         ]
+        if game.columns != nil {                                      // F11 B6: what only the retired devices used is planted for a later puzzle
+            for i in keys.indices {
+                if ["three-heights", "lantern-count", "catalogue-diagram"].contains(keys[i].id) { keys[i].status = .planned("used only by a retired device (P03): waiting for a later puzzle") ; keys[i].usedAt = [] }
+                keys[i].usedAt.removeAll { $0 == "archive-orrery" }
+            }
+        }
         func keyClue(_ id: String) -> PuzzleClue {
             let k = keys.first { $0.id == id }
             return PuzzleClue(source: .key(id), world: k?.learnedWorld ?? .varrow, position: k?.learnedPosition, label: k?.title ?? id)
@@ -447,6 +453,14 @@ extension PuzzleGraph {
         nodes.append(PuzzleNode(id: "enter-archive", title: "take an exit from the lens room (Ilse touches the lens; Oren walks into the opened doorway)", world: .varrow, kind: .transit, verb: "touch", channel: .touch,
                                 requires: [Game.doorOpenFlag], sets: "route_begun", machine: centres([Game.lampLensName], .varrow), machineIDs: [Game.lampLensName]))
         // S05.0/S05.3: the Archive as two routes (docs/plans/S05-divergent-routes.md section 3): A0 shared, then Ilse's I1 and I2, Oren's O1 and O2 (the two end in the same gates, so they share a group and an answer), F shared.
+        if game.columns != nil {                                      // F11 B6 (P03 section 3): one law, one machine, both siblings
+            let valves = ColumnPuzzle.seaNames.dropFirst() + ColumnPuzzle.linkNames
+            nodes.append(PuzzleNode(
+                id: "water-columns", title: "the water columns (Archive, both routes)", world: .tideArchive, verb: "shut and join", channel: .watch,
+                answer: (1...3).map { String(format: "level%d:%.2f", $0, WaterColumns.targets[$0]) }, manipulations: 3, requires: ["route_begun"], sets: Game.routeSolvedFlag,
+                machine: centres(Array(valves), .tideArchive), machineIDs: Array(valves),
+                feedback: [sight(.progress, 0.0, "the water stands or moves at once; the gate's carving carries the line and the float's light; on the line the gate lifts"), sound(.progress, 0.0, "the column sings the air above its water against the gate's reed: the beats slow as it nears")]))
+        } else {
         let marksQuay: [SIMD3<Float>] = [ArchiveLayout.lampEnd, ArchiveLayout.openEnd]
         nodes.append(PuzzleNode(
             id: "archive-marks", title: "A0: the tide marks (Archive, both routes)", world: .tideArchive, verb: "count", channel: .count, answer: IlseRoute.markLevels.map { String(format: "level:%.2f", $0) }, manipulations: IlseRoute.markFlags.count,
@@ -473,6 +487,7 @@ extension PuzzleGraph {
             manipulations: beamSteps, requires: [OrenRoute.windowsFlag], sets: Game.routeSolvedFlag, machine: centres([TideArchivePuzzle.ringName], .tideArchive), machineIDs: [TideArchivePuzzle.ringName],
             clues: [pageClue(13), keyClue("lantern-count")],
             feedback: [sight(.progress, 0.0, "the component brightens on its mark and the matching room's lamp lights"), sound(.progress, 0.0, "the held drone")]))
+        }
         nodes.append(PuzzleNode(
             id: "gallery-chain", title: "F: the gallery and the chain map (Archive, both routes)", world: .tideArchive, kind: .story, verb: "read", channel: .see, manipulations: 1,
             requires: [Game.routeSolvedFlag], machine: centres([ChainMap.interactableName], .tideArchive), machineIDs: [ChainMap.interactableName]))

@@ -6,6 +6,7 @@ import simd
 extension SelfTestRunner {
     func runPlantedClues() {
         guard name == "all" || name == "planted" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: the keys' consumers are the retired devices'
         // 1. The lantern count: the lit ones of the first eight stand in the world at their base glow, the unlit ones dim; two unlit = two ring steps to the prism ring's first mark (B7).
         let varrow = Scene.make(.varrow, device: device)
         let cores = (0..<PlantedClues.lanternSpan).map { k in varrow.items.first { $0.name == "\(LanternChain.coreName)\(k)" } }

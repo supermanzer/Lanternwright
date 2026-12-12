@@ -56,6 +56,7 @@ extension SelfTestRunner {
     }
     func runOrenRoute() {
         guard name == "all" || name == "orenroute" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         typealias R = OrenRoute
         let fade = Game.fadeOutSeconds + Game.holdSeconds + Game.fadeInSeconds + 0.8
 

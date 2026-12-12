@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runTideMarks() {
         guard name == "all" || name == "tidemarks" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         guard let device = MTLCreateSystemDefaultDevice() else { check(false, "tidemarks: no Metal device"); return }
         let terrain = Terrain(spec: .tideArchive)
         let P = Tide.period

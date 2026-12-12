@@ -82,6 +82,8 @@ enum Screenshot {
             let shut = s.hasPrefix("colshut")
             let pct = Float(s.dropFirst(shut ? 7 : 3)).map { $0 / 100 } ?? 0.5
             scenesForState[.tideArchive]?.applyRetirement()
+            // F11 B6: the game's own columns would put the tide's water back on the next tick: hold them (every sea valve shut) at the asked level.
+            if let c = g.columns { for f in ColumnPuzzle.seaFlags { g.state.set(f) }; if shut { g.state.set(ColumnPuzzle.linkFlags[0]) }; c.load([pct, pct, pct, pct]) }
             for sc in scenesForState.values { for k in 0..<WaterColumns.count { WaterColumns.set(sc, k, level: pct, shut: shut, agree: k > 0 && abs(pct - WaterColumns.targets[k]) <= WaterColumns.tolerance ? 1 : 0) }; WaterColumns.setLink(sc, 0, open: shut) }
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)

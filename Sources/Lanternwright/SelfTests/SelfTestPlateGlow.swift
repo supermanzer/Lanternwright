@@ -7,6 +7,7 @@ import simd
 extension SelfTestRunner {
     func runPlateGlow() {
         guard name == "all" || name == "plateglow" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         let g = Game(scenes: [.varrow: Scene.makeWorld(device: device), .glassWood: GlassWood.build(device: device)])
         for n in [1, 2, 3, 5, 6, 7] { g.restorePage(n) }
         var clock = 6000.0

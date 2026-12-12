@@ -75,6 +75,12 @@ extension SelfTestRunner {
                 hands.wait(LensPortalProps.holdSeconds + 0.6)
                 return g.state.has(Game.portalOpenFlag)
             }
+            if handles.contains(where: { ColumnPuzzle.seaNames.contains($0) || ColumnPuzzle.linkNames.contains($0) }) {          // F11 B6: the gate's line against the water is read by eye, which this bot cannot do
+                help("works the water columns (each gate's line read)", node: "water-columns")
+                var ok = true
+                for k in 0..<3 where !g.state.has(TideArchivePuzzle.sluiceFlags[k]) { ok = self.columnGate(k, g, eyes.harnessHands) && ok }
+                return ok
+            }
             if route == .oren, handles.contains("ti_orrery_collar") {                                                    // the collar one notch before each arm's, the last turn as its bead brightens
                 help("catches the three orrery arms (notch and moment known)", node: "archive-orrery")
                 return self.orenPrerequisites(g, eyes.harnessHands)
@@ -214,12 +220,12 @@ extension SelfTestRunner {
     /// B6 (3): per-route metrics, pinned. What the blind player solved without help, what needed help, how many presses the blind solves took, and what the graph says about choice and feedback. A change in any of them
     /// is a change in how the game plays for someone who knows nothing, so it fails here until the pin is moved on purpose (and `P02-acceptance-report.md` regenerated).
     static let pinnedBlindSolved: [PageAuthor: [String]] = [
-        .ilse: ["altar", "archive-catalogue", "archive-marks", "archive-pipes", "chime-pool", "door-plates", "stones"],
-        .oren: ["altar", "archive-marks", "chime-pool", "door-plates", "stones"],          // F11 B2, B4 (Q144): the orrery and the beam ring depend on the tide phase the bot arrives at; B6 retires both
+        .ilse: ["altar", "chime-pool", "door-plates", "stones"],
+        .oren: ["altar", "chime-pool", "door-plates", "stones"],          // F11 B6: the water columns are read by eye, so the blind bot is helped at them on both routes
     ]
     static let pinnedHelped: [PageAuthor: [String]] = [
-        .ilse: ["mirror-court"],
-        .oren: ["archive-gates-beam", "archive-orrery", "lens-ring", "mirror-court"],
+        .ilse: ["mirror-court", "water-columns"],
+        .oren: ["lens-ring", "mirror-court", "water-columns"],
     ]
     /// The most presses a puzzle the blind player solved may have taken (its designed least is 3 to 6): a row of three to five things found by trial costs a few dozen, not a few hundred.
     static let blindPressBudget = 40

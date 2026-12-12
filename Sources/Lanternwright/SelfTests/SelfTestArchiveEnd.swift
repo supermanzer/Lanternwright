@@ -5,6 +5,25 @@ import simd
 /// the doorway -> the Archive's quay -> walking the real world to the gates (Ilse: the fork's held tone at each gate's water; Oren: the ring turned in the prism chamber) -> the drain -> page 15 on the gallery floor ->
 /// the quay's ring back to Varrow -> the next lens dim on the collar; and a save taken after the first gate, loaded, and finished.
 extension SelfTestRunner {
+    /// F11 B6: answer gate k (0 tide, 1 wind, 2 stone) as a player who knows the law would: walk the dry rim to its valve, wait for the water to reach the line, turn it (the stone gate: join the dry column to the
+    /// full one, which halves it). Real walking and real clicks; false when the walk or the click fails.
+    func columnGate(_ k: Int, _ g: Game, _ bot: PlaythroughBot) -> Bool {
+        let id = k < 2 ? ColumnPuzzle.seaNames[k + 1] : ColumnPuzzle.linkNames[0]
+        guard let box = bot.interactable(id), let columns = g.columns else { return false }
+        let c = (box.min + box.max) * 0.5
+        var walked = false
+        for _ in 0..<6 where !walked { walked = bot.walk(to: SIMD3(c.x, 0, c.z - 1.6), within: 0.8, timeout: 400); if !walked { bot.wait(5) } }
+        guard walked else { print("columnGate \(k): could not walk to \(id): ended at \(bot.feet) for \(c)"); return false }
+        if k < 2 {
+            if columns.isShut(k + 1) { _ = bot.click(id); bot.wait(3) }          // open it first: a column held at the wrong height rejoins the sea
+            let want = WaterColumns.targets[k + 1]
+            var t: Float = 0
+            while abs(Tide.level(g.time) - want) > 0.015 && t < Tide.period * 1.5 { bot.wait(0.1); t += 0.1 }
+        }
+        _ = bot.click(id); bot.wait(4)
+        return g.state.has(TideArchivePuzzle.sluiceFlags[k])
+    }
+
     func archiveEndToEnd(atLens: SaveData, label: String) {
         typealias T = TideArchivePuzzle
         func world3() -> Game { Game(scenes: [.varrow: Scene.makeWorld(device: device), .glassWood: GlassWood.build(device: device), .tideArchive: TideArchive.build(device: device)]) }
@@ -42,13 +61,14 @@ extension SelfTestRunner {
             // Ilse's gates by the held tone, each when the water is at its level; Oren's by the ring in the prism chamber, each at its window. Walk the real world to each place.
             var game = g, gbot = bot, gp = puzzle
             func answer(_ k: Int) -> Bool {
+                if game.columns != nil { return columnGate(k, game, gbot) && gp.opened > k }          // F11 B6: either sibling, by the valves
                 if route == .ilse { return ilsePipe(k, game, gbot) }                              // S05.3: Ilse's gates answer to the bell pipes: walked to, no teleport
                 _ = orenRing(k, game, gbot)                                                           // B6: the ring by the arrow keys under the crosshair (the real input path), not `turn()`
                 if gp.opened <= k { print("\(label): gate \(k) did not answer: feet \(gbot.feet), tide \(Tide.level(game.time)), window \(Tide.inWindow(k, level: Tide.level(game.time))), hovered \(game.hovered?.id ?? "-")") }
                 return gp.opened > k
             }
-            if route == .ilse { check(ilsePrerequisites(game, gbot), "\(label): Ilse counts the marks, rings the catalogue and takes the rod, by walking from the quay") }
-            if route == .oren { check(orenPrerequisites(game, gbot), "\(label): Oren counts the marks and catches the three arms at the orrery, by walking from the quay") }
+            if game.columns == nil && route == .ilse { check(ilsePrerequisites(game, gbot), "\(label): Ilse counts the marks, rings the catalogue and takes the rod, by walking from the quay") }
+            if game.columns == nil && route == .oren { check(orenPrerequisites(game, gbot), "\(label): Oren counts the marks and catches the three arms at the orrery, by walking from the quay") }
             check(answer(0) && gp.opened == 1, "\(label): the first gate (the tide's) answers")
             // A save taken here, loaded, and the rest played from it.
             let saved = game.makeSave()

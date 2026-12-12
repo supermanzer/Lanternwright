@@ -91,7 +91,13 @@ final class Game {
             t.componentLit = { [weak self] k in !(OrenRoute.windowsFeedRing && self?.chosenPath == .oren) || (self?.orenRoute?.lit(k) ?? true) }
             t.touchHolds = { [weak self] in !(IlseRoute.pipesReplaceTouch && self?.chosenPath == .ilse) }
             t.ringWorks = { [weak self] in !(IlseRoute.pipesReplaceTouch && self?.chosenPath == .ilse) }
-            puzzles.append(r); puzzles.append(o)
+            if ColumnPuzzle.enabled && scenes[.tideArchive] != nil {                        // F11 B6: the water columns replace the fork, the pipes, the orrery and the ring
+                ilseRoute = nil; orenRoute = nil
+                let c = ColumnPuzzle(state: state, emit: { [weak self] in self?.pending.append($0) }, scene: { [weak self] in self?.scenes[.tideArchive] }, tide: t,
+                                     sea: { [weak self] in Tide.level(self?.time ?? 0) }, clock: { [weak self] in self?.time ?? 0 })
+                c.load([])
+                columns = c; puzzles.append(c)
+            } else { puzzles.append(r); puzzles.append(o) }
         }
         if tideArchive != nil, scenes[.tideArchive] == nil { scenes[.glassWood]?.update(ChainMap.interactableName) { $0.hidden = false } }          // S04.9: with no Archive built the Glass Wood's own chain map stands in
         buildInteractables()
@@ -100,6 +106,8 @@ final class Game {
     /// S04.6/S04.9: the Tide Archive's key puzzle. ON by default since S04.9; `LW_TIDE_ARCHIVE=0` is the dev switch back to the old placeholder (the route leads to the Glass Wood and nothing is solved there). Without the Archive's scene in `Game(scenes:)` the Glass Wood stands in for it.
     nonisolated(unsafe) static var tideArchiveEnabled = ProcessInfo.processInfo.environment["LW_TIDE_ARCHIVE"] != "0"
     private(set) var tideArchive: TideArchivePuzzle?
+    /// F11 B6: the Archive's water columns; nil without the Archive's scene (or with them switched off for the old devices' tests).
+    private(set) var columns: ColumnPuzzle?
     /// S05.3: Ilse's site (A0 marks, I1 catalogue, I2 pipes); nil with the Archive switched off.
     private(set) var ilseRoute: IlseRoute?
     /// S05.3 (B5): Oren's site (O1 the orrery; O2 is the ring, fed by its windows); nil with the Archive switched off.
@@ -576,6 +584,10 @@ final class Game {
     /// What the guide light points at now (Archive): Ilse's way, the first sluice not yet open; once the gallery has drained, its door, then (page 15 taken) the quay's lens back. Oren's way has Ilse's lamps until then.
     private func guideObjective(_ route: PageAuthor) -> (key: String, at: SIMD2<Float>)? {
         guard routeWorld == .tideArchive, let t = tideArchive else { return nil }
+        if columns != nil {                                                             // F11 B6 (P03 rule 3; #131, #132): no light leads through the puzzle; only, once the water is down, to the gallery's door
+            guard routeSolved, !state.has("page_15") else { return nil }
+            let d = TideSpots.galleryDoor; return ("gallery", SIMD2(d.x, d.y))
+        }
         if !routeSolved {
             guard route == .ilse else { return nil }
             if let r = ilseRoute {                                                           // S05.3: the marks, the stacks, the ledger room, then the pipes
@@ -616,7 +628,7 @@ final class Game {
                 guideLight?.step(dt: dt, player: me)
                 guideLantern = guideLight?.position
             } else { guideLight = nil; guideKey = nil; guideWaiting = false }
-            if on, let path, let route = chosenPath, route == .oren, path.length > 1 {
+            if columns == nil, on, let path, let route = chosenPath, route == .oren, path.length > 1 {
                 let prog = path.progress(of: me)
                 guideLamps = (0..<GuideLanterns.lampCount(pathLength: path.length)).map { k in (path.point(at: GuideLanterns.lampDistance(k)), GuideLanterns.lampLit(k, playerProgress: prog)) }
             }
@@ -918,7 +930,7 @@ final class Game {
         Player.sea = world == .tideArchive ? Tide.metres(time) : 0           // S04.2: the sea's height where the player wades
         if world == .tideArchive, let push = ArchiveProps.floodPush(position: player.position, sea: Player.sea, suspended: scene.archive.gatesDone) { player.position.x += push.x * 1.6 * Game.tick; player.position.z += push.y * 1.6 * Game.tick }       // Q32: walked out of a room the tide has flooded
         if world == .tideArchive { ArchiveProps.update(scene, time: time, ringAngle: tideArchive?.ringAngle, tableau: tableauShown) }          // S04.3: gates, prism, tableau (builder A's items)
-        if world == .tideArchive {                                              // A5 (Q92): a brass tick as each orrery arm passes its window, as loud as the player is near it
+        if world == .tideArchive && columns == nil {                            // A5 (Q92): a brass tick as each orrery arm passes its window, as loud as the player is near it
             let ticking = Orrery.ticks(scene, from: time - Game.tick, to: time)
             if !ticking.isEmpty {
                 let o = ArchiveLayout.orrery, g = Orrery.tickGain(distance: simd_length(SIMD2(player.position.x - o.x, player.position.z - o.z)))

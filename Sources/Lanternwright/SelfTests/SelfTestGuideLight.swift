@@ -5,6 +5,7 @@ import simd
 extension SelfTestRunner {
     func runGuideLight() {
         guard name == "all" || name == "guidelight" else { return }
+        let columnsWere = ColumnPuzzle.enabled; ColumnPuzzle.enabled = false; defer { ColumnPuzzle.enabled = columnsWere }          // F11 B6: this tests the retired devices
         typealias L = GuideLight
         // The rule on a straight path of 100 m (pure).
         let path = GuidePath([SIMD2(0, 0), SIMD2(100, 0)])
