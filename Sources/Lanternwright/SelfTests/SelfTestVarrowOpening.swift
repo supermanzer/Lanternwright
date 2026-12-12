@@ -80,14 +80,49 @@ extension SelfTestRunner {
         let kept = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); kept.restore(fresh.makeSave()); adv(kept, 0.2)
         check(kept.state.has(Game.quaySeenFlag), "varrow opening: a save keeps that the quay has been seen")
 
+        // F11 B2 (#121): one or two stones struck early light nothing; the same stone struck again and again lights nothing; the third DIFFERENT stone does.
+        let rg = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(rg, 0.2)
+        for _ in 0..<3 { rg.activate("stone_\(LighthousePuzzle.order[0].name)"); adv(rg, 0.3) }
+        check(rg.varrowGuide == nil && rg.guideFlare == 1, "guide restraint: one stone struck three times lights nothing")
+        rg.activate("stone_\(LighthousePuzzle.order[1].name)"); adv(rg, 0.3)
+        check(rg.varrowGuide == nil && rg.guideFlare == 1, "guide restraint: the second stone lights nothing")
+        rg.activate("stone_\(LighthousePuzzle.order[2].name)"); adv(rg, 0.3)
+        check(rg.varrowGuide != nil && rg.banner == Story.earlyStrikeLightLine, "guide restraint: the third stone lights the way, and the line says so")
+        // ...and neither the light's 60 s nor any other clock runs while the journal, the feedback box or a menu is open.
+        for (what, stop) in [("journal", { (g: Game, on: Bool) in g.journal.isOpen = on }), ("feedback box or menu", { (g: Game, on: Bool) in g.uiPaused = on })] {
+            let pg = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(pg, 0.2)
+            for id in LighthousePuzzle.order { pg.activate("stone_\(id.name)"); adv(pg, 0.3) }
+            var t = 9000.0
+            func frames(_ seconds: Float) { for _ in 0..<Int(seconds * 20) { t += 0.05; pg.advance(now: t, input: InputState()) } }
+            frames(0.2)
+            let clock = pg.time, banner = pg.banner, light = pg.varrowGuide
+            stop(pg, true); frames(Game.quayHintSeconds + 10)
+            check(pg.time == clock && pg.banner == banner && light != nil && pg.varrowGuide == light, "clocks stopped (\(what)): \(Int(Game.quayHintSeconds) + 10) s pass and the game time, the banner and the guide light are as they were")
+            stop(pg, false); frames(2)
+            check(pg.time > clock + 1.5 && pg.varrowGuide != nil, "clocks stopped (\(what)): closed again, time runs on and the light is still there")
+        }
+
+        // ...but a lens crossing under way when a panel opens still finishes (a frozen fade would leave a white screen over the panel).
+        for (what, stop) in [("journal", { (g: Game, on: Bool) in g.journal.isOpen = on }), ("feedback box or menu", { (g: Game, on: Bool) in g.uiPaused = on })] {
+            let fg = Game(scenes: [.varrow: Scene.makeWorld(device: device), .glassWood: GlassWood.build(device: device)]); adv(fg, 0.2)
+            var t = 12000.0
+            func frames(_ seconds: Float) { for _ in 0..<Int(seconds * 20) { t += 0.05; fg.advance(now: t, input: InputState()) } }
+            frames(0.1); fg.fadeThrough(to: .glassWood); frames(Game.fadeOutSeconds - 0.1)
+            let white = fg.whiteout
+            stop(fg, true); frames(Game.fadeOutSeconds + Game.holdSeconds + Game.fadeInSeconds + 1)
+            check(white > 0.8 && fg.whiteout == 0 && !fg.isTraveling && fg.world == .glassWood, "clocks stopped (\(what)) mid-crossing: the fade from white \(white) finishes and the player arrives (whiteout \(fg.whiteout))")
+            let after = fg.time; frames(2)
+            check(fg.time == after, "clocks stopped (\(what)): once arrived, the clocks are stopped")
+        }
+
         // B7 (Q106): a stone struck before the quay was seen lights a guide light toward the quay (and flares it); it keeps ahead of the player, parks at the quay's start and is gone once the quay is seen.
         let qh = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(qh, 0.2)
         let hill = SIMD2(Layout.lighthouse.x, Layout.lighthouse.z + 8)
         qh.player = Player(position: SIMD3(hill.x, qh.scene.groundHeight(x: hill.x, z: hill.y), hill.y), yaw: 0); adv(qh, 0.3)
         let quayXZ = SIMD2(Layout.causewayStart.x, Layout.causewayStart.z)
         check(qh.varrowGuide == nil, "quay hint: with no stone struck there is no light on Varrow")
-        qh.activate("stone_\(LighthousePuzzle.order[0].name)"); adv(qh, 0.3)
-        check(qh.varrowGuide != nil && qh.guideFlare > 1 && !qh.state.has(Game.quaySeenFlag), "quay hint: a stone struck before the quay lights a guide light and flares it")
+        for id in LighthousePuzzle.order { qh.activate("stone_\(id.name)") }; adv(qh, 0.3)
+        check(qh.varrowGuide != nil && qh.guideFlare > 1 && !qh.state.has(Game.quaySeenFlag), "quay hint: all three stones struck before the quay light a guide light and flare it")
         let qnet = Layout.Navigation.active(for: .varrow)!, qwalk = qnet.route(from: hill, to: quayXZ), qpath = GuidePath(qwalk + [quayXZ])
         var qprev: Float = 0, qok = true
         for q in qwalk { qh.player.position = SIMD3(q.x, qh.scene.groundHeight(x: q.x, z: q.y), q.y); adv(qh, 0.6); if let v = qh.varrowGuide { let s2 = qpath.progress(of: v); qok = qok && s2 >= qprev - 0.05; qprev = s2 } else if !qh.state.has(Game.quaySeenFlag) { qok = false } }
@@ -98,15 +133,18 @@ extension SelfTestRunner {
         // B8 (Q132, Q133): a stone struck too early says so once (first strike, third strike, and after a long gap), in words that name neither the quay nor a stone; the lamp holds an ember that is above dark and below lit;
         // the shore's edge counts as having seen the quay; the lamp's prompt shows from where the guide light parks.
         let eh = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(eh, 0.2)
-        let lineWords = Story.earlyStrikeLine.lowercased()
-        check(!lineWords.contains("quay") && StoneID.allCases.allSatisfy { !lineWords.contains("\($0)") } && lineWords.contains("light") && Story.earlyStrikeLine.count < 200, "quay hint: the early-strike line names neither the quay nor a stone, says a light is there, and is short")
+        for line in [Story.earlyStrikeLine, Story.earlyStrikeLightLine] {
+            let w = line.lowercased()
+            check(!w.contains("quay") && StoneID.allCases.allSatisfy { !w.contains("\($0)") } && line.count < 200, "quay hint: an early-strike line names neither the quay nor a stone and is short (\(line))")
+        }
+        check(!Story.earlyStrikeLine.lowercased().contains("a light") && Story.earlyStrikeLightLine.lowercased().contains("a light"), "quay hint: only the line said with the light up speaks of a light")
         let order = LighthousePuzzle.order.map { "stone_\($0.name)" }
         eh.activate(order[0]); check(eh.banner == Story.earlyStrikeLine, "quay hint: the first early strike says it rang and did not take")
         adv(eh, 13); eh.activate(order[1])
         check(eh.banner == nil, "quay hint: the second early strike, soon after, is quiet")
-        eh.activate(order[2]); check(eh.banner == Story.earlyStrikeLine && eh.earlyStrikes == 3, "quay hint: the third early strike in a row says it again (all three in order was not the problem)")
+        eh.activate(order[2]); check(eh.banner == Story.earlyStrikeLightLine && eh.earlyStrikes == 3, "quay hint: the third stone says it again, now with the light")
         adv(eh, 13); eh.activate(order[0]); check(eh.banner == nil, "quay hint: a fourth strike within the gap is quiet")
-        adv(eh, Game.earlyLineGap + 1); eh.activate(order[0]); check(eh.banner == Story.earlyStrikeLine, "quay hint: after a long gap the line is said again")
+        adv(eh, Game.earlyLineGap + 1); eh.activate(order[0]); check(eh.banner == Story.earlyStrikeLightLine, "quay hint: after a long gap the line is said again")
         func lampGlow(_ g: Game) -> Float { g.scene.items.first { $0.name == QuayMarker.lampName }?.uniforms.emissive.w ?? -1 }
         var lo2: Float = 99, hi2: Float = -99
         for _ in 0..<(8 * 60) { adv(eh, 1.0 / 60); let w = lampGlow(eh); lo2 = min(lo2, w); hi2 = max(hi2, w) }
@@ -178,7 +216,7 @@ extension SelfTestRunner {
         check(piles.filter { $0.mooring }.count == 1 && item(eh, QuayMarker.pilesName) != nil && (item(eh, QuayMarker.postLampName)?.uniforms.emissive.w ?? 0) > 0.5 && (item(eh, QuayMarker.postLampName)?.uniforms.emissive.w ?? 9) < QuayMarker.lit, "quay marker: one mooring post carries a caged lantern that burns below the lit lamp, beside the piles")
         check(QuayMarker.interactable(scene: eh.scene).id == "quay_lamp" && QuayMarker.interactable(scene: eh.scene).prompt == "The quay is not raised", "quay marker: the lamp keeps its interactable and its prompt")
         let early = Screenshot.applyState("earlystrike", scenes: [.varrow: Scene.makeWorld(device: device)])!
-        check(early.earlyStrikes == 1 && early.varrowGuide != nil && !early.state.has(Game.quaySeenFlag) && early.banner != nil, "screenshot state earlystrike: one stone struck, the game's own sync has the guide light up, the quay still unseen and the banner showing")
+        check(early.earlyStrikes == 3 && early.varrowGuide != nil && !early.state.has(Game.quaySeenFlag) && early.banner != nil, "screenshot state earlystrike: all three stones struck, the game's own sync has the guide light up, the quay still unseen and the banner showing")
         let earlyLamp = early.scene.items.first { $0.name == QuayMarker.lampName }!.uniforms.emissive.w
         check(earlyLamp > 0.3 && earlyLamp < QuayMarker.lit * 0.75, "screenshot state earlystrike: the lamp is on its ember (\(earlyLamp))")
         let laterG = Screenshot.applyState("earlystrikelater", scenes: [.varrow: Scene.makeWorld(device: device)])!

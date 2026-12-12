@@ -7,9 +7,11 @@ enum Story {
     static let lampWaitingLine = "The lamp is waiting."
     /// F06 B2b: the locked door's line once the player is back with the altar solved: one short line pointing at the plates without naming them.
     static let doorLockedReturned = "Locked. The stones beside it are listening."
-    /// B8 (Q132): said when a stone is struck before it can answer (the first time, on the third early strike, and after a long gap). It is TRUE of the game: the strike was heard, it did not take, the order is not the
-    /// problem, something else comes first, and a light (the guide light) is there. It names neither the quay nor a stone. Wording for the user to edit.
-    static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
+    /// B8 (Q132): said when a stone is struck before it can answer (the first time and after a long gap). It is TRUE of the game: the strike was heard, it did not take, the order is not the
+    /// problem and something else comes first. It names neither the quay nor a stone. Wording for the user to edit.
+    static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first."
+    /// F11 B2 (#121): the same once all three stones have been struck early, when the guide light appears.
+    static let earlyStrikeLightLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
     /// B9 (Q135): said once when the quay is first seen by walking up to it (not when its lamp is touched: that has its own line; not when a save is restored). It is TRUE of the game: the water cannot be crossed here,
     /// the quay does not rise by itself, and what raises it is elsewhere. It names neither the stones nor the order. Wording for the user to edit.
     static let quaySeenLine = "The water is too deep to cross here. Whatever raises this quay is somewhere on the island."

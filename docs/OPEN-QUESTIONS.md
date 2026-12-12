@@ -677,3 +677,7 @@ The columns stand on the dry rims above the three existing sluice gates (column 
 ### Q143 (2026-12-12, builder B, F11 B1, #120): page 2 calls the stones stones
 Old: "The old standing things on this island remember the sea best. ..." New: "The stones on this island remember the sea best. ..." (the rest is unchanged). This reverses F09.8's choice to hint at the stones without naming them, at the user's request. No other player-facing text used the phrase (checked `Sources/`).
 *Status:* done.
+
+### Q144 (2026-12-12, builder B, F11 B2, #121): the guide light waits for all three stones; clocks stop in the journal and menus
+Defaults taken. (1) "All three stones have been struck" means three different stones (the Notebook's struck flags, so it survives a save); the same stone three times lights nothing. (2) The first early strike still says it rang and did not take, without mentioning a light; the line that does is said when the light appears. (3) While the journal, the feedback box, the pause menu or the controls screen is up, the whole simulation stops (tide, tweens, banners, guide lights), not only the named timers. The title screen does not stop it. (4) The blind bot's Oren pins moved: `archive-orrery` is now solved blind and `archive-gates-beam` needs a helper. Three variants of the early-strike timing gave three different results, so this is tide phase, not knowledge; B6 retires both puzzles. `P02-acceptance-report.md` was not regenerated for the same reason.
+*Status:* open until the user plays it.

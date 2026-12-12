@@ -132,6 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate {
         if titleActive || overlay.introOpen { sampled = InputState() }    // the world waits behind the title and the controls screen
         // Esc while the pause menu is showing resumes (the Esc that opened the menu never reaches here: see GameView).
         if sampled.escapePressed && overlay.menuOpen { resumePlaying() }
+        game.uiPaused = !titleActive && (overlay.feedbackOpen || overlay.menuOpen || overlay.introOpen)          // F11 B2 (#121): nothing times out while the player is typing or in a menu
         game.advance(now: now, input: sampled)
         renderer.world = game.world                                        // draw the world the player is in
         renderer.mistScale = game.mistScale; renderer.beamIntensity = game.beamAmount; renderer.marginPressure = game.player.marginPressure; renderer.beamSignal = game.lighthouseSignal; renderer.interiorOpen = game.interiorApplied; renderer.worldTime = Renderer.windClock(game: game)

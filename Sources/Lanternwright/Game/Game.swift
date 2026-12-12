@@ -355,10 +355,12 @@ final class Game {
             return
         }
         if Game.stonesWaitForQuay, id.hasPrefix("stone_"), !state.has(Game.quaySeenFlag), !puzzle.isSolved, let stone = StoneID.allCases.first(where: { "stone_\($0.name)" == id }) {
+            let knewAll = allStonesStruck
             puzzle.hear(stone)                                                                 // F09.8: the stone rings and goes into the Notebook; it does not wake yet
             earlyStrikes += 1
-            if earlyStrikes == 1 || earlyStrikes == 3 || time - lastEarlyLine >= Game.earlyLineGap { lastEarlyLine = time; showBanner(Story.earlyStrikeLine) }          // B8 (Q132): say that it rang and did not take (first, third, and after a long gap), without naming the quay
-            quayHintUntil = time + Game.quayHintSeconds; nudgeGuide()                          // B7 (Q106): and a light shows the way to the quay, as the Archive's does for a puzzle asked too early (Q86)
+            let lit = allStonesStruck                                                          // F11 B2 (#121): the light is for a player who has tried all three stones before seeing the quay, not for the first or second
+            if earlyStrikes == 1 || (lit && !knewAll) || time - lastEarlyLine >= Game.earlyLineGap { lastEarlyLine = time; showBanner(lit ? Story.earlyStrikeLightLine : Story.earlyStrikeLine) }          // B8 (Q132): say that it rang and did not take (first, when the light appears, and after a long gap), without naming the quay
+            if lit { quayHintUntil = time + Game.quayHintSeconds; nudgeGuide() }                // B7 (Q106): a light shows the way to the quay, as the Archive's does for a puzzle asked too early (Q86)
             return
         }
         if let owner = puzzles.first(where: { $0.handles(id) }) {
@@ -687,6 +689,8 @@ final class Game {
     private(set) var earlyStrikes = 0
     private var lastEarlyLine: Float = -10_000
     static let earlyLineGap: Float = 90
+    /// F11 B2: all three stones have been struck (the Notebook's struck flags, so a save keeps it).
+    private var allStonesStruck: Bool { StoneID.allCases.allSatisfy { state.has(Notebook.struckFlag($0)) } }
     /// B8 (Q132): the quay's lamp is never fully dark before the quay is up: an ember (slow pulse, period about 7 s) that reads against daylight and dusk, well below `QuayMarker.lit`.
     static let quayEmber: Float = 0.9, quayEmberSwing: Float = 0.25
     static func quayEmberGlow(time: Float) -> Float { quayEmber + quayEmberSwing * sin(time * 0.9) }
@@ -875,6 +879,11 @@ final class Game {
 
     // MARK: Simulation
 
+    /// F11 B2 (#121): set by the app while the feedback box, the pause menu or the controls screen is up. With the journal open it stops the clocks: no game time, no tweens or timers, no tide, no guide light.
+    /// A lens crossing is the exception: its fade runs on under a panel (frozen part way it would leave the white drawn over the panel).
+    var uiPaused = false
+    var clocksStopped: Bool { !isTraveling && (uiPaused || journal.isOpen) }
+
     /// One fixed 1/120 s step of everything that moves.
     func fixedStep(input: InputState) {
         if player.step(dt: Game.tick, input: isTraveling ? InputState() : input, scene: scene, nav: Layout.Navigation.active(for: world), interior: world == .varrow && interiorApplied ? interior : nil) { footfalls += 1; lastFootWasRun = player.lastStepWasRun }
@@ -937,7 +946,9 @@ final class Game {
         else if !journal.isOpen && input.pageFlip != 0 && hovered?.id == "lens_ring" { lensPortal.turn(input.pageFlip) }
         else if !journal.isOpen && input.pageFlip != 0 && hovered?.id == TideArchivePuzzle.ringName { tideArchive?.turn(input.pageFlip) }       // the arrow keys turn the ring while it is under the crosshair
         journal.markShown()
-        syncDoorNote(dt: dt)
+        let stopped = clocksStopped
+        let running = stopped ? 0 : dt
+        syncDoorNote(dt: running)
         syncLanternChain()
         syncReturnCue()
         syncPlateGlint()
@@ -945,7 +956,7 @@ final class Game {
         setInteractable(Game.portalStepName, enabled: exitLightsOn && lensPortal.isOpen)
         syncNextLens()
         syncTideInteractables()
-        syncGuides(dt: dt)
+        syncGuides(dt: running)
         journal.route = chosenPath ?? .ilse; journal.archiveShown = chosenPath != nil          // S04.7: the voice of pages 10-15, and the Archive's slots
         syncInterior()
         syncSeals()
@@ -953,7 +964,7 @@ final class Game {
         updateAnswerPhrase()
 
         player.applyLook(input.look * LookCloser.lookScale(zoom: zoomAmount), dt: dt, nav: journal.isOpen || isTraveling ? nil : Layout.Navigation.active(for: world), assistScale: LookCloser.lookScale(zoom: zoomAmount))     // slower aim when zoomed, so it stays controllable
-        accumulator += dt
+        accumulator += running
         while accumulator >= Game.tick {
             fixedStep(input: input)
             accumulator -= Game.tick

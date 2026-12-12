@@ -74,8 +74,8 @@ enum Screenshot {
         case "platesheld", "platesheld1":          // B6 (G7): the door plates after two (or one) right strikes held: the whole set glows a step brighter for each
             for k in TonePlatePuzzle.order.prefix(name == "platesheld1" ? 1 : 2) { g.tonePlates.strike(k) }
             g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())          // one tick: the glow is applied by the game's own sync
-        case "earlystrike", "earlystrikelater":          // A12: the tide stone struck before the quay was seen: the game's own sync is running (the lamp's ember, the guide light that leads to the quay, the banner). `earlystrikelater`: 6 s on, the guide light's 3 s flare over (its steady look)
-            g.activate("stone_tide")
+        case "earlystrike", "earlystrikelater":          // A12, F11 B2: all three stones struck before the quay was seen: the game's own sync is running (the lamp's ember, the guide light that leads to the quay, the banner). `earlystrikelater`: 6 s on, the guide light's 3 s flare over (its steady look)
+            for id in LighthousePuzzle.order { g.activate("stone_\(id.name)") }
             g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())
             if name == "earlystrikelater" { g.simulate(seconds: 6) }
         case let s where s.hasPrefix("col"):          // P03 A1: every water column at a level (`col` = 50 %, `col20`, `col90`, ...); `colshut90`: the sea valves shut, link valve 1 open
