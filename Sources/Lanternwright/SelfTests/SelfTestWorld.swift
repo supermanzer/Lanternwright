@@ -750,7 +750,7 @@ extension SelfTestRunner {
                 l.withUnsafeMutableBufferPointer { lp in r.withUnsafeMutableBufferPointer { rp in
                     var d = 0; while d < Int(sr) { let c = min(512, Int(sr) - d); synth.render(frames: c, left: lp.baseAddress! + d, right: rp.baseAddress! + d); d += c }
                 } }
-                return l
+                return zip(l, r).map { ($0 + $1) / 2 }          // both ears: the pillars are panned across the field
             }
             func energy(_ x: [Float], hz: Float) -> Float {
                 let w = 2 * Float.pi * hz / sr, c = 2 * cos(w); var s1: Float = 0, s2: Float = 0
@@ -759,11 +759,21 @@ extension SelfTestRunner {
             }
             for (glassKind, hz, name) in [(ChimeKind.glass0, Float(293.66), "D4"), (.glass1, 369.99, "F#4"), (.glass2, 440.0, "A4"), (.glass3, 523.25, "C5"), (.glass4, 587.33, "D5")] {
                 let x = render(glassKind)
-                check(energy(x, hz: hz) > 15 * energy(x, hz: hz * 1.12), "glass chime \(name) rings at its pitch")
+                check(energy(x, hz: hz / 2) > 15 * energy(x, hz: hz / 2 * 1.12) && energy(x, hz: hz / 2) > 2 * energy(x, hz: hz), "glass chime \(name) rings at its pitch, an octave down (\(hz / 2) Hz; it was \(hz) Hz)")
             }
             let a = render(.glass0), b = render(.tide)
-            check(energy(a, hz: 293.66) > 15 * energy(a, hz: 440) && energy(b, hz: 293.66) > 15 * energy(b, hz: 440), "chime 0 and Varrow's tide stone share the pitch D4 (so the player's memory of the stone is the key)")
-            check(energy(render(.glass2), hz: 440) > 15 * energy(render(.wind), hz: 440 * 1.12) && energy(render(.wind), hz: 440) > 15 * energy(render(.wind), hz: 440 * 1.12), "chime 2 and the wind stone share A4")
+            check(energy(a, hz: 146.83) > 15 * energy(a, hz: 220) && energy(b, hz: 293.66) > 15 * energy(b, hz: 440), "chime 0 and Varrow's tide stone share the note D, an octave apart (so the player's memory of the stone is the key)")
+            check(energy(render(.glass2), hz: 220) > 15 * energy(render(.glass2), hz: 220 * 1.12) && energy(render(.wind), hz: 440) > 15 * energy(render(.wind), hz: 440 * 1.12), "chime 2 and the wind stone share the note A")
+            // F11 A7 (#124): soft. No glass sound has its weight high up, none is struck hard.
+            var soft: [String] = []
+            for kind in [ChimeKind.glass0, .glass1, .glass2, .glass3, .glass4, .lens] {
+                let x = render(kind), head = Array(x[0..<Int(sr * 0.8)])
+                var all: Float = 0, weighted: Float = 0, high: Float = 0
+                for hz in stride(from: Float(60), through: 6000, by: 10) { let e = max(energy(head, hz: hz), 0); all += e; weighted += e * hz; if hz > 1200 { high += e } }
+                let centroid = weighted / all, onset = x[0..<Int(sr * 0.004)].map { abs($0) }.max() ?? 1, peak = x.map { abs($0) }.max() ?? 0
+                soft.append("\(kind) \(Int(centroid)) Hz, \(String(format: "%.3f", high / all)) above 1.2 kHz, peak \(String(format: "%.2f", peak))")
+                check(centroid < 500 && high / all < 0.02 && onset < peak * 0.25 && peak > 0.05 && peak < 0.8, "glass sound \(kind) is low and soft: centroid \(Int(centroid)) Hz (< 500), share above 1.2 kHz \(String(format: "%.3f", high / all)) (< 0.02), first 4 ms \(String(format: "%.2f", onset / max(peak, 1e-6))) of the peak (< 0.25), peak \(String(format: "%.2f", peak))")
+            }
             let tick = render(.glassTick)
             // The chime bus is an 8-line FDN reverb: no discrete echo, a faint wash from ~25 ms. The tick must leave only that.
             let early = tick[0..<4000].map { abs($0) }.max() ?? 0, dryLate = tick[Int(sr * 0.26)..<Int(sr * 0.35)].map { abs($0) }.max() ?? 1

@@ -6,6 +6,11 @@ enum ToneTable {
     static let stoneHz: [Float] = [293.66, 440.00, 587.33]
     /// The five Glass Wood pillars, low to high: D4, F#4, A4, C5, D5. Pillars 0, 2, 4 are the stones' tones.
     static let glassHz: [Float] = [293.66, 369.99, 440.00, 523.25, 587.33]
+    /// F11 A7 (#124, "the tones are very unpleasant ... take all these tones for this island down in frequency and softer"): what the pillars actually sound, an OCTAVE below `glassHz`: the same
+    /// note names in the same order (so they still are the stones' notes and still rank low to high), nothing piercing.
+    static let glassRingHz: [Float] = glassHz.map { $0 / 2 }
+    /// The altar's two lenses (and the lamp's answer to the lens): a soft rising D major, A3 D4 F#4 A4. It was A5 E6 A6 C#7 as struck bells.
+    static let lensHz: [Float] = [220.00, 293.66, 369.99, 440.00]
     /// The bell buoy's note: G4, the fourth above the stones' D, so it sounds like a different, further thing.
     static let buoyHz: Float = 392.00
     /// F11 B4 (#126): the lamp's phrase IS the door's answer: the plates (0 tide, 1 wind, 2 stone) in the order they are struck. The notes, the beam's flashes (`BeamSignal`) and the plate puzzle all read this.

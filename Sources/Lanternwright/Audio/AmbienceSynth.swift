@@ -81,6 +81,7 @@ final class AmbienceSynth {
         var gain: Float
         var partials: [Partial]
         var pan: Float            // -1 left ... 1 right
+        var attack: Float = 0     // seconds of linear swell from silence (0: struck)
         var positional = false    // F07 A-buoy: a source in the world (the buoy): panned, delayed, shadowed and levelled LIVE from the listener's place and yaw, not at the moment it was struck
     }
     private var chimes: [ChimeVoice] = []
@@ -226,24 +227,26 @@ final class AmbienceSynth {
         ], pan: pan)
     }
 
-    /// Glass rings higher and thinner than a bell: partial ratios 1, 2.32, 4.25, 6.63 and a shorter decay.
+    /// The Glass Wood's voice: soft and round. F11 A7 (#124): HARMONIC partials (1, 2, 3: nothing beats against anything) and a 30 ms swell instead of a strike (it had inharmonic glass partials 2.32, 4.25, 6.63).
     private func glassVoice(_ f: Float, gain: Float, decayScale: Float = 1, delay: Float = 0, pan: Float = 0) -> ChimeVoice {
-        ChimeVoice(delay: delay, f0: f, gain: gain, partials: [
-            Partial(ratio: 1.0, gain: 1.0, decay: 2.6 * decayScale), Partial(ratio: 2.32, gain: 0.38, decay: 1.5 * decayScale),
-            Partial(ratio: 4.25, gain: 0.16, decay: 0.8 * decayScale), Partial(ratio: 6.63, gain: 0.06, decay: 0.4 * decayScale),
+        var v = ChimeVoice(delay: delay, f0: f, gain: gain, partials: [
+            Partial(ratio: 1.0, gain: 1.0, decay: 2.6 * decayScale), Partial(ratio: 2.0, gain: 0.35, decay: 1.5 * decayScale),
+            Partial(ratio: 3.0, gain: 0.08, decay: 0.8 * decayScale),
         ], pan: pan)
+        v.attack = min(0.03, 0.25 * decayScale)          // the mirror's tick stays short
+        return v
     }
 
-    private static let glassPitches = ToneTable.glassHz
+    private static let glassPitches = ToneTable.glassRingHz
 
     private func startChime(_ kind: ChimeKind) {
         switch kind {
         case .glass0, .glass1, .glass2, .glass3, .glass4:
             let i = kind.rawValue - ChimeKind.glass0.rawValue
             chimes.append(glassVoice(AmbienceSynth.glassPitches[i], gain: 0.28, pan: Float(i) * 0.3 - 0.6))
-        case .glassTick: chimes.append(glassVoice(1174.66, gain: 0.12, decayScale: 0.04))
+        case .glassTick: chimes.append(glassVoice(587.33, gain: 0.12, decayScale: 0.03))
         case .glassAmbient:
-            let pitches: [Float] = [587.33, 739.99, 880.0, 1174.66]
+            let pitches: [Float] = [293.66, 369.99, 440.0, 587.33]
             chimes.append(glassVoice(pitches[Int(stepRandom() * 3.999)], gain: 0.05, decayScale: 2.2, pan: stepRandom() * 2 - 1))
         case .tide:  chimes.append(bell(ToneTable.stoneHz[0], gain: 0.30, pan: -0.2))
         case .wind:  chimes.append(bell(ToneTable.stoneHz[1], gain: 0.28, pan: 0.0))
@@ -256,9 +259,7 @@ final class AmbienceSynth {
                 chimes.append(bell(f, gain: 0.17, decayScale: 1.8, delay: Float(i) * 0.14, pan: Float(i % 3) * 0.4 - 0.4))
             }
         case .lens:
-            for (i, f) in [Float(880.0), 1318.5, 1760.0, 2217.5].enumerated() {
-                chimes.append(bell(f, gain: 0.12, decayScale: 2.2, delay: Float(i) * 0.09, pan: Float(i) * 0.3 - 0.45))
-            }
+            for (i, f) in ToneTable.lensHz.enumerated() { chimes.append(glassVoice(f, gain: 0.14, decayScale: 1.4, delay: Float(i) * 0.16, pan: Float(i) * 0.3 - 0.45)) }
         case .doorLocked:
             // F03 A2 (#44): the door shifts and hits the stone reveal (a dull thunk and a short transient), the planks and ironwork rattle loose (2-4 quick damped impacts),
             // and THEN the iron pull ring clanks, a moment later (F05 A1: all of it is `Foley.doorLocked`, noise-built and toneless). How hard the attempt was (`doorStrength`) scales all of it.
@@ -493,6 +494,7 @@ final class AmbienceSynth {
                     if e > 0.001 { sum += sin(2 * .pi * v.f0 * p.ratio * v.age) * p.gain * e }
                 }
                 sum *= v.gain
+                if v.attack > 0 { sum *= min(1, v.age / v.attack) }
                 if v.positional { buoySum += sum } else { bellL += sum * (0.5 - 0.5 * v.pan); bellR += sum * (0.5 + 0.5 * v.pan) }
                 v.age += dt
                 chimes[k] = v
