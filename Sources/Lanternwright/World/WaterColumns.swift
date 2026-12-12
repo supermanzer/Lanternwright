@@ -134,14 +134,21 @@ enum WaterColumns {
         scene.add(leverName(i), mesh: leverMesh(device: device, leverName(i)))
     }
 
-    /// The pipe's course from link valve k to its column: points every 2 m, half a metre above the ground.
+    /// The pipe's course from link valve k to its column: points every metre, the brass bedded flush in a stone gutter (it crosses the quays' paths, so nothing of it stands higher than a boot steps over).
     static func pipeCourse(_ scene: Scene, _ k: Int) -> [SIMD3<Float>] {
         let a = linkValvePoint(k), end = foot(scene, k + 1).at
         let from = SIMD2(a.x, a.z), to = SIMD2(end.x + (k == 0 ? 0.3 : -0.3), end.z + 0.2)
-        let n = max(Int(simd_length(to - from) / 2), 2)
+        let n = max(Int(simd_length(to - from)), 2)
         return (0...n).map { j in let q = from + (to - from) * (Float(j) / Float(n)); return SIMD3(q.x, ground(scene, q.x, q.y) + pipeLift, q.y) }
     }
-    static let pipeLift: Float = 0.5, pipeRadius: Float = 0.11
+    /// Ground distance (m) from (x, z) to pipe k's run (the straight line its course follows): the grass is kept off it.
+    static func pipeDistance(_ k: Int, x: Float, z: Float) -> Float {
+        let a = linkValvePoint(k), end = ArchiveLayout.column(k + 1)
+        let from = SIMD2(a.x, a.z), ab = SIMD2(end.x, end.z) - from, p = SIMD2(x, z)
+        let t = min(max(simd_dot(p - from, ab) / simd_dot(ab, ab), 0), 1)
+        return simd_length(p - (from + ab * t))
+    }
+    static let pipeLift: Float = 0.05, pipeRadius: Float = 0.11
 
     private static func addLink(_ scene: Scene, device: MTLDevice, _ k: Int) {
         let p = lifted(scene, linkValvePoint(k)), f = foot(scene, 3).at
@@ -153,13 +160,14 @@ enum WaterColumns {
         course[0] = SIMD3(p.x, p.y - 0.1, p.z)
         course.append(SIMD3(end.x, end.y + 0.55, end.z))
         b.tube(points: course, radii: [Float](repeating: pipeRadius, count: course.count), sides: 10, caps: false, surface: ArchiveProps.brass)
-        // A collar at every joint and a stone block under every other one.
-        for (j, q) in course.enumerated() where j > 0 && j < course.count - 1 {
-            b.sphere(radius: pipeRadius * 1.25, segments: 10, surface: ArchiveProps.brass, transform: translation(q))
-            if j % 2 == 0 {
-                let low = ground(scene, q.x, q.z) - 0.35
-                b.chamferBox(size: SIMD3(0.34, q.y - low - 0.06, 0.34), chamfer: 0.02, surface: ArchiveProps.slateLight, transform: translation(SIMD3(q.x, (q.y - 0.06 + low) / 2, q.z)))
-            }
+        // The gutter: a stone bed under every metre of the run, and a brass collar every fourth joint.
+        for j in 1..<(course.count - 2) {
+            let a = course[j], c = course[j + 1], d = c - a, len = simd_length(d)
+            let dir = d / len, side = simd_normalize(simd_cross(SIMD3(0, 1, 0), dir)), up = simd_cross(dir, side)
+            let mid = (a + c) / 2 - SIMD3(0, pipeLift + 0.09, 0)
+            let m = float4x4(columns: (SIMD4(side, 0), SIMD4(up, 0), SIMD4(dir, 0), SIMD4(mid, 1)))
+            b.box(size: SIMD3(0.56, 0.2, len + 0.04), surface: ArchiveProps.slateLight, transform: m)
+            if j % 4 == 0 { b.sphere(radius: pipeRadius * 1.25, segments: 10, surface: ArchiveProps.brass, transform: translation(a)) }
         }
         scene.add(pipeName(k), mesh: b.build(device: device, label: "column pipe \(k)"))
         scene.add(linkName(k), mesh: leverMesh(device: device, linkName(k)))
@@ -242,14 +250,5 @@ enum WaterColumns {
         guard let b = best else { return nil }
         let t = min(max((earshot - b.d) / (earshot - fullWithin), 0), 1)
         return (b.column, t * t * (3 - 2 * t))
-    }
-}
-
-extension ArchiveLayout {
-    /// P03: column 0 teaching (the landing), 1 tide, 2 wind, 3 stone (on the north rim of its sluice room, aside from the line of sight to its gate).
-    static func column(_ i: Int) -> SIMD3<Float> {
-        let xz: [SIMD2<Float>] = [SIMD2(4.0, 89.0), SIMD2(sluiceSites[0].x + 3.8, sluiceSites[0].y - 16.5), SIMD2(sluiceSites[1].x - 3.8, sluiceSites[1].y - 16.5), SIMD2(sluiceSites[2].x - 4.0, sluiceSites[2].y - 16.5)]
-        let p = xz[min(max(i, 0), 3)]
-        return point(p.x, p.y)
     }
 }

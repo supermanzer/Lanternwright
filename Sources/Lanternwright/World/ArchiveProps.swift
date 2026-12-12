@@ -19,6 +19,7 @@ enum ArchiveProps {
     static func sluiceName(_ k: Int) -> String { "ta_sluice_\(k)" }
     static func gateName(_ k: Int) -> String { "ti_sluice_\(k)" }                 // builder B drives it (emissive = open); `update` lifts it
     static func wheelName(_ k: Int) -> String { "ta_sluice_wheel_\(k)" }
+    static func oldFittingsName(_ k: Int) -> String { "ta_sluice_old_\(k)" }
     static let prismName = "ta_prism", beamInName = "ta_beam_in"
     static func beamOutName(_ k: Int) -> String { "ti_prism_beam_\(k)" }
     static func markName(_ k: Int) -> String { "ta_prism_mark_\(k)" }
@@ -247,7 +248,6 @@ enum ArchiveProps {
         // Guide slots (dark), the winding gear above: a brass spindle across the lintel top, and a pedestal with the wheel beside the gap. (P03: the wheel goes when B6 drops its interaction box; the gate's column is what opens it.)
         for sx: Float in [-1, 1] { b.box(size: SIMD3(0.1, 3.0, 0.14), surface: iron, transform: translation(SIMD3(sx * gapHalf, 1.5, 0.3))) }
         b.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 3.0, segments: 8, smooth: true, surface: brass, transform: translation(SIMD3(0, 3.95, 0)) * rotationZ(.pi / 2) * translation(SIMD3(0, -1.5, 0)))
-        b.chamferBox(size: SIMD3(0.6, 1.0, 0.6), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(gapHalf + 2.4, 0.5, 1.2)))
         scene.colliders.addCylinder(center: SIMD2(c.x - 2.6, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
         scene.colliders.addCylinder(center: SIMD2(c.x - 3.9, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
         scene.colliders.addCylinder(center: SIMD2(c.x + 2.6, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
@@ -255,6 +255,18 @@ enum ArchiveProps {
         let gc = gateCollider(k)
         scene.colliders.addCylinder(center: gc.center, radius: gc.radius, minY: c.y - 1, maxY: c.y + 4)                          // the closed gate (`update` takes it out when it is open)
         scene.add(sluiceName(k), mesh: b.build(device: device, label: "sluice \(k)"), uniforms: ObjectUniforms(model: place))
+        // The OLD puzzle's fittings, retired with it (P03): the wheel's pedestal and, on both piers, the painted band of the room's water window (tide blue, wind green, stone orange).
+        var old = MeshBuilder()
+        old.chamferBox(size: SIMD3(0.6, 1.0, 0.6), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(gapHalf + 2.4, 0.5, 1.2)))
+        let win = Tide.windows[k], floorY = ArchiveLayout.sluiceFloors[k]
+        let lo = max(Tide.metres(level: win.lowerBound), floorY + 0.04), hi = Tide.metres(level: win.upperBound)
+        if hi > lo {
+            for sx: Float in [-1, 1] {
+                old.box(size: SIMD3(0.7, hi - lo, 0.1), surface: Surface(color: beamColours[k] * 1.3, roughness: 0.5, material: .paint), transform: translation(SIMD3(sx * (gapHalf + 0.45), (lo + hi) / 2 - floorY, 0.47)))
+                old.box(size: SIMD3(0.8, 0.09, 0.14), surface: brass, transform: translation(SIMD3(sx * (gapHalf + 0.45), hi - floorY, 0.47)))
+            }
+        }
+        scene.retired { scene.add(oldFittingsName(k), mesh: old.build(device: device, label: "sluice \(k) old fittings"), uniforms: ObjectUniforms(model: place)) }
         // The gate plate (oak with iron straps), closed: it fills the gap from the floor; open it is lifted `gateLift` m.
         var g = MeshBuilder()
         g.box(size: SIMD3(2.0, 3.0, 0.16), surface: oak, transform: translation(SIMD3(0, 1.5, 0)))

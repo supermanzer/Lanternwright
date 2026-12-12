@@ -13,7 +13,7 @@ enum IlseSite {
         ShelfBays.add(to: scene, device: device)
         LedgerRoom.add(to: scene, device: device)
         // P03: the catalogue, the rod and the bell pipes are retired; the stacks and the ledger room stay as places.
-        scene.archive.retiredNames += (0..<ShelfBays.count).flatMap({ [ShelfBays.glyphName($0), ShelfBays.bellName($0)] }) + [LedgerRoom.keyName]
+        scene.archive.retiredNames += [ShelfBays.framesName] + (0..<ShelfBays.count).flatMap({ [ShelfBays.glyphName($0), ShelfBays.bellName($0)] }) + [LedgerRoom.keyName]
         scene.retired { BellPipes.add(to: scene, device: device) }
     }
 }

@@ -53,9 +53,20 @@ extension SelfTestRunner {
               "columns: the beat against the reed slows as the water nears the line, and higher water sings higher")
         check((0..<4).allSatisfy { i in let p = ArchiveLayout.column(i) + SIMD3(0, 0, -1.5); return WaterColumns.heard(at: p)?.column == i && WaterColumns.heard(at: p)!.gain > 0.99 } && WaterColumns.heard(at: ArchiveLayout.dome) == nil,
               "columns: standing at a column you hear that column, full; far off, none")
+        // The pipes cross the quays' paths: away from their two ends, nothing of them stands higher than a boot steps over.
+        var tallest: Float = 0
+        for k in 0..<2 {
+            let c = WaterColumns.pipeCourse(sc, k), ends = (c.first!, c.last!)
+            for j in 0..<(c.count - 1) { for u: Float in [0, 0.25, 0.5, 0.75] {
+                let q = c[j] + (c[j + 1] - c[j]) * u
+                guard simd_length(SIMD2(q.x - ends.0.x, q.z - ends.0.z)) > 2.5, simd_length(SIMD2(q.x - ends.1.x, q.z - ends.1.z)) > 2.5 else { continue }
+                tallest = max(tallest, q.y + WaterColumns.pipeRadius - sc.terrain.sampleHeight(x: q.x, z: q.z))
+            } }
+        }
+        check(tallest < 0.25, "columns: the pipe runs are bedded flush: nowhere along them (past 2.5 m from their ends) does the brass stand more than \(String(format: "%.2f", tallest)) m above the ground (limit 0.25)")
         // Retired (P03 section 3): not drawn, and nothing of theirs blocks.
         sc.applyRetirement()
-        let retired = ["ta_bay_glyph", "ta_bay_bell", "ta_sluice_wheel", "ta_pipe_", "ta_orrery_", "ta_dome_window", "ta_tidemark_", "ta_tidegauge_", "ta_wade_lamp", "ta_sluice_line", "ta_sluice_lamp", "ti_prism_", "ta_prism", "ta_beam_in", "ta_vantage", "ta_ledger_key", "ti_find_", "ta_chamber_marks"]
+        let retired = ["ta_bay_", "ta_sluice_old", "ta_sluice_wheel", "ta_pipe_", "ta_orrery_", "ta_dome_window", "ta_tidemark_", "ta_tidegauge_", "ta_wade_lamp", "ta_sluice_line", "ta_sluice_lamp", "ti_prism_", "ta_prism", "ta_beam_in", "ta_vantage", "ta_ledger_key", "ti_find_", "ta_chamber_marks"]
         let drawn = sc.items.filter { it in !it.hidden && retired.contains { it.name.hasPrefix($0) } }.map(\.name)
         check(drawn.isEmpty, "columns: none of the retired devices is drawn (\(drawn.prefix(6)))")
         let ghosts = sc.archive.retiredColliders.filter { c in sc.colliders.cylinders.contains { $0.center == c.center && $0.radius == c.radius } }
