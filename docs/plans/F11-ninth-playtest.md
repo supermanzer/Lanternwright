@@ -44,3 +44,5 @@ Selftest 0 FAIL on main; frames at every note's camera; the **stranger test** (P
 
 ## Not in this batch
 #117 (Glass Wood folded note unreadable before its puzzle): intended since F07, unchanged, user to confirm.
+
+- [ ] **A10 (found in the A9 review).** Oren's tableau lantern (about 49.6, -42) appears to stand under water in the gallery court, so an Oren player may not be able to light it before solving. Accept: check reach at every water state; move it to dry ground if needed.

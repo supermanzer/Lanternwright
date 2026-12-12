@@ -7,9 +7,11 @@ import Foundation
 /// This file is the STATE and the DATA (builder B). The cut-out meshes, the light and the wall are builder A's: they read `Game.tableauShown` and `ShadowTableaux.archive.figures(version)` and the item names
 /// below (posted on the board topic `story`). Nothing here gates anything; both versions seen is recorded (`ti_tableau_ilse`, `ti_tableau_oren`) for the optional third ending (S02 section 8).
 /// F11 A9 (#140, "curious but do not offer much in the way of clues"): each figure is caught in an ACT that shows the water columns' law (P03).
+/// F11 A9 (#140, "curious but do not offer much in the way of clues"): each figure is caught in an ACT that shows the water columns' law (P03). The act is the person's own in both accounts
+/// (so are the outlines: her long skirt and lamp, the lens slung on his back); the stance differs between them (S02 section 3).
 enum TableauPosture: String, Equatable, CaseIterable {
-    case shuttingValve          // a hand on a valve's wheel beside a column whose water stands at a marked line: shut the valve and the level holds
-    case joiningColumns         // a pipe taken in both hands between two columns: joined, the waters stand level
+    case shuttingValve, shuttingValveKneeling          // Ilse: a hand on a valve's lever, turned across the pipe, beside a column whose water stands at its line
+    case joiningColumns, joiningColumnsKneeling        // Oren: a hand on the link valve of the pipe between a full column and a low one
 }
 
 /// One silhouette: who it is, where along the wall (0 left ... 1 right), how tall against the wall (fraction of the wall's height), its posture, and what it carries.
@@ -44,10 +46,10 @@ enum ShadowTableaux {
         // The two acts are the same in both accounts; who stands near and large, and how wide the gap between them, is what differs.
         // From Ilse's side: she is large at her work, he is far off and small.
         ilseSide: [TableauFigure(who: .ilse, x: 0.20, height: 0.66, posture: .shuttingValve, carries: nil),
-                   TableauFigure(who: .oren, x: 0.80, height: 0.50, posture: .joiningColumns, carries: nil)],
+                   TableauFigure(who: .oren, x: 0.80, height: 0.50, posture: .joiningColumnsKneeling, carries: nil)],
         // From Oren's side: he is large and nearer the middle; she is small, beyond him.
         orenSide: [TableauFigure(who: .oren, x: 0.36, height: 0.66, posture: .joiningColumns, carries: nil),
-                   TableauFigure(who: .ilse, x: 0.76, height: 0.50, posture: .shuttingValve, carries: nil)])
+                   TableauFigure(who: .ilse, x: 0.76, height: 0.50, posture: .shuttingValveKneeling, carries: nil)])
     /// The slow shift of the whole picture, -1...1 of a small drift (builder A scales it): a pure function of the game clock, so frames are reproducible.
     static func shift(_ t: Float) -> Float { sin(2 * .pi * t / 40) }
 }

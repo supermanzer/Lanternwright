@@ -704,4 +704,6 @@ Defaults taken. (1) Gates latch in any order; a gate opens only when its column 
 
 - **Q161 (F11 A9, default taken).** Does each tableau version show both acts, or one act each? Default: both figures act in both versions (Ilse shuts a valve beside a column at its line, Oren joins two columns); the versions differ in who is near and large and in the gap. So either lantern alone shows the whole law.
 
+- **Q161 (F11 A9, default taken).** Does each tableau version show both acts, or one act each? Default: both figures act in both versions (Ilse shuts a valve beside a column at its line, Oren joins two columns); the versions differ in who is near and large and in the gap. So either lantern alone shows the whole law. Stances differ between versions (S02 section 3): the near figure stands, the far one kneels.
+
 - **Q162 (F11 A7, needs your ear).** The pillars now ring an octave below the stones (D3 F#3 A3 C4 D4). So the pillar for "stone" (D4) has exactly the pitch of Varrow's tide stone. Matching by contour (low, middle, high) still works, and the mirror receivers on the island ring those same three pitches, but a player with a good pitch memory could be misled. Default: keep the octave drop you asked for. Alternative: pillars back at the old pitches with only the soft voice.

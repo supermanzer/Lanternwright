@@ -131,27 +131,44 @@ enum ArchiveStory {
             bar(SIMD2(x - 0.12, 0.02), SIMD2(x + 0.12, 0.02), 0.05)
             m.box(size: SIMD3(0.17, water, 0.018), surface: ink, transform: translation(SIMD3(x, water / 2, 0)))
         }
+        // The world's own valve (`WaterColumns.addSeaValve`): a standpipe and a lever with a thick grip.
+        func valve(_ x: Float, foot: Float, top: Float, grip: Float) {
+            bar(SIMD2(x, foot), SIMD2(x, top), 0.035)
+            disc(SIMD2(x, top), 0.032)
+            bar(SIMD2(x, top), SIMD2(grip, top), 0.028)
+            bar(SIMD2(grip, top), SIMD2(grip + (grip < x ? 0.09 : -0.09), top), 0.062)
+        }
+        let kneels = p == .shuttingValveKneeling || p == .joiningColumnsKneeling
+        let hip: Float = kneels ? 0.27 : 0.45, shoulder: Float = kneels ? 0.60 : 0.78
         func person(_ x: Float, hands: [SIMD2<Float>]) {
-            disc(SIMD2(x, 0.91), 0.075)
-            bar(SIMD2(x, 0.45), SIMD2(x, 0.78), 0.14)
-            for (sx, hand) in zip([Float(-1), 1], hands) {
-                bar(SIMD2(x + sx * 0.05, 0.45), SIMD2(x + sx * 0.07, 0.0), 0.08)
-                bar(SIMD2(x + sx * 0.06, 0.76), hand, 0.055)
-            }
+            disc(SIMD2(x, shoulder + 0.13), 0.075)
+            bar(SIMD2(x, hip), SIMD2(x, shoulder), 0.13)
+            for (sx, hand) in zip([Float(-1), 1], hands) { bar(SIMD2(x + sx * 0.06, shoulder - 0.02), hand, 0.055) }
+        }
+        func legs(_ x: Float) {
+            if kneels { bar(SIMD2(x, hip), SIMD2(x + 0.16, 0.14), 0.09); bar(SIMD2(x + 0.16, 0.14), SIMD2(x + 0.14, 0.02), 0.07); bar(SIMD2(x, hip), SIMD2(x - 0.12, 0.03), 0.09) }
+            else { for sx: Float in [-1, 1] { bar(SIMD2(x + sx * 0.04, hip), SIMD2(x + sx * 0.08, 0), 0.08) } }
         }
         switch p {
-        case .shuttingValve:
-            person(0, hands: [SIMD2(-0.13, 0.40), SIMD2(0.27, 0.62)])
-            column(0.60, water: 0.68)
-            bar(SIMD2(0.40, 0.68), SIMD2(0.80, 0.68), 0.022)                                                 // the line the water stands at
-            bar(SIMD2(0.30, 0), SIMD2(0.30, 0.56), 0.035)                                                    // the valve's standpipe
-            bar(SIMD2(0.30, 0.10), SIMD2(0.53, 0.10), 0.045)                                                 // and its pipe into the column
-            m.torus(major: 0.085, minor: 0.018, segments: 18, sides: 5, surface: ink, transform: translation(SIMD3(0.30, 0.62, 0)) * rotationX(Float.pi / 2))
-            for a: Float in [0, .pi / 2] { let d = SIMD2(cos(a), sin(a)) * 0.08; bar(SIMD2(0.30, 0.62) - d, SIMD2(0.30, 0.62) + d, 0.018) }          // spokes
-        case .joiningColumns:
-            person(0, hands: [SIMD2(-0.22, 0.38), SIMD2(0.22, 0.38)])
-            column(-0.50, water: 0.55); column(0.50, water: 0.55)
-            bar(SIMD2(-0.42, 0.36), SIMD2(0.42, 0.36), 0.07)                                                  // the pipe from one to the other
+        case .shuttingValve, .shuttingValveKneeling:          // Ilse: long skirt, her lamp in the free hand
+            let lamp = SIMD2<Float>(-0.24, hip - 0.03)
+            person(0, hands: [lamp + SIMD2(0, 0.09), SIMD2(0.19, 0.55)])
+            for k in 0..<5 { let t = Float(k) / 5, h = (hip + 0.02) / 5
+                m.box(size: SIMD3(0.29 - 0.16 * t, h + 0.004, 0.02), surface: ink, transform: translation(SIMD3(0, (Float(k) + 0.5) * h, 0))) }
+            bar(lamp + SIMD2(0, 0.10), lamp + SIMD2(0, 0.04), 0.016)
+            m.box(size: SIMD3(0.09, 0.11, 0.022), surface: ink, transform: translation(SIMD3(lamp.x, lamp.y - 0.015, 0)))
+            column(0.62, water: 0.68)
+            bar(SIMD2(0.42, 0.68), SIMD2(0.82, 0.68), 0.022)                                                 // the line the water stands at
+            bar(SIMD2(0.34, 0.10), SIMD2(0.55, 0.10), 0.05)                                                  // the pipe into the column
+            valve(0.34, foot: 0, top: 0.55, grip: 0.16)
+        case .joiningColumns, .joiningColumnsKneeling:          // Oren: the lens slung on his back
+            legs(-0.20)
+            person(-0.20, hands: [SIMD2(-0.36, hip + 0.02), SIMD2(-0.03, 0.46)])
+            m.torus(major: 0.11, minor: 0.024, segments: 20, sides: 5, surface: ink, transform: translation(SIMD3(-0.36, shoulder - 0.02, 0)) * rotationX(Float.pi / 2))
+            bar(SIMD2(-0.30, shoulder - 0.07), SIMD2(-0.22, shoulder - 0.13), 0.022)
+            column(-0.66, water: 0.80); column(0.52, water: 0.30)
+            bar(SIMD2(-0.57, 0.12), SIMD2(0.43, 0.12), 0.06)                                                 // one unbroken pipe, foot to foot
+            valve(0.14, foot: 0.12, top: 0.46, grip: -0.05)
         }
         return m
     }
