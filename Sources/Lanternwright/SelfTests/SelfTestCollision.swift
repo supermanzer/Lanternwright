@@ -127,7 +127,7 @@ extension SelfTestRunner {
         }
         check(trapped.isEmpty, "a random-walk bot never gets trapped within 16 and 45 m of the lighthouse (\(trapped.count) trapped, \(stalls) harmless stalls; first at \(trapped.first.map { "(\($0.x), \($0.y))" } ?? "none"))")
         // The final approach as a player takes it: from the summit stone up the lantern path to the door, then onto the steps in front of it.
-        bot.game.player.position = SIMD3(Layout.summitStone.x, scene.groundHeight(x: Layout.summitStone.x, z: Layout.summitStone.z), Layout.summitStone.z)
+        bot.game.player.position = SIMD3(Layout.summitWaypoint.x, scene.groundHeight(x: Layout.summitWaypoint.x, z: Layout.summitWaypoint.z), Layout.summitWaypoint.z)
         bot.wait(0.3)
         let door = SIMD3(Layout.lighthouse.x, Layout.lighthouse.y, Layout.lighthouse.z + Lighthouse.colliderRadius + Player.radius + 0.4)
         let reached = bot.walk(to: door, within: 1.0, timeout: 180, straight: true)          // M10.6: this is a physics check of the final approach to the steps, so it keeps the straight line (the network route arrives at the 1 m circle from the side)

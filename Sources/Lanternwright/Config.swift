@@ -482,6 +482,11 @@ enum Viewpoints {
         case "ta-quay":     return Self.lookFrom(ArchiveLayout.lampEnd + SIMD3(5, Player.eyeHeight, 8), at: ArchiveLayout.landing + SIMD3(0, 2.5, 0))
         case "ta-terraces": return Self.lookFrom(ArchiveLayout.landing + SIMD3(26, 3.2, 26), at: ArchiveLayout.stacks + SIMD3(0, 4, 0))
         // S05.1: Ilse's site at walking distance: the shelf bays from the route, one bay and its bell close, the ledger room's door from the route and its desk from inside, a sluice room's pipe.
+        case "stone-tide", "stone-wind", "stone-summit":          // F11 A2: each Varrow stone and its spur as seen coming along the path
+            let k = ["stone-tide", "stone-wind", "stone-summit"].firstIndex(of: name)!
+            let corner = [Layout.tideWaypoint, Layout.windWaypoint, Layout.summitWaypoint][k], stone = StoneID.allCases[k].position
+            let back = simd_normalize(Layout.stoneApproach(k) - corner)
+            return Self.lookFrom(corner + back * 10 + SIMD3(0, k == 0 ? 3.6 : 7.0, 0), at: (corner + stone) * 0.5 + SIMD3(0, 0.3, 0))
         case "ta-col0", "ta-col1", "ta-col2", "ta-col3":          // P03: each column as the player meets it, from the north, the gate beyond
             let i = Int(name.suffix(1))!, c = ArchiveLayout.column(i)
             let at = i == 0 ? c + SIMD3(0, 1.7, 0) : c + (ArchiveLayout.sluices[i - 1] + SIMD3(0, 3.0, 0) - c) * 0.3

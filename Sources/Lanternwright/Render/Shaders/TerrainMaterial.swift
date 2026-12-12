@@ -1,8 +1,13 @@
 // G10.1.4: the ground material of the lit shader (grass, rock, sand, earth, path), split out of Lit.swift unchanged.
 enum TerrainShaders {
-    static let source = #"""
+    static var source: String { #"""
 // Terrain material: grass (lush/parched patches), rock (steep or high, with horizontal strata),
 // sand (shore, darker where wet), packed earth on the path. Also perturbs the normal for close-up detail.
+static float spur_segment(float2 p, float2 a, float2 b) {
+    float2 ab = b - a;
+    float t = saturate(dot(p - a, ab) / dot(ab, ab));
+    return length(p - a - ab * t);
+}
 float3 terrain_surface(float3 P, float3 Ng, float pathW, float wet, float duff, float palette, float fpix, float clock, float archiveFlag, float tide, thread float3& N, thread float& rough) {
     bool glass = palette > 0.5;                       // the Glass Wood: teal and violet instead of green and gold
     bool arch = archiveFlag > 0.5;                    // S04.3: the Tide Archive: wet slate, damp moss and pale dry stone (frame.worldB.z); `tide` is the sea's height (frame.worldB.y)
@@ -103,6 +108,19 @@ float3 terrain_surface(float3 P, float3 Ng, float pathW, float wet, float duff, 
     float3 earth = mix(gapCol, stoneCol, cob.y) * (0.9 + 0.2 * meso);
     albedo = mix(albedo, earth, pm);
 
+    // F11 A2 (#122): the worn spurs to Varrow's stones: trodden bare earth (not the lantern path's cobbles), ragged at the edges, from `Layout.stoneSpurs`.
+    float spur = 0.0;
+    if (!glass && !arch) {
+        float d = 1e5;
+        d = min(d, spur_segment(P.xz, float2(\#(Layout.stoneSpurs[0].junction.x), \#(Layout.stoneSpurs[0].junction.y)), float2(\#(Layout.stoneSpurs[0].foot.x), \#(Layout.stoneSpurs[0].foot.y))));
+        d = min(d, spur_segment(P.xz, float2(\#(Layout.stoneSpurs[1].junction.x), \#(Layout.stoneSpurs[1].junction.y)), float2(\#(Layout.stoneSpurs[1].foot.x), \#(Layout.stoneSpurs[1].foot.y))));
+        d = min(d, spur_segment(P.xz, float2(\#(Layout.stoneSpurs[2].junction.x), \#(Layout.stoneSpurs[2].junction.y)), float2(\#(Layout.stoneSpurs[2].foot.x), \#(Layout.stoneSpurs[2].foot.y))));
+        d += (vnoiseV(P * 1.7) - 0.5) * 0.7 * featVis(0.6, fpix);
+        spur = (1.0 - smoothstep(\#(Layout.spurHalfWidth), \#(Layout.spurHalfWidth + Layout.spurFade), d)) * (1.0 - pm);
+        float3 trod = mix(float3(0.34, 0.235, 0.13), float3(0.52, 0.39, 0.23), smoothstep(0.35, 0.75, meso)) * (0.82 + 0.36 * micro);
+        albedo = mix(albedo, trod, spur * 0.94);
+    }
+
     // Forest floor under conifers: warm brown needle litter and duff, finer-grained and darker than the meadow, with lighter fallen
     // needles lying in streaks. Band-limited like the rest.
     float duffW = duff * (1.0 - pm) * (1.0 - 0.6 * smoothstep(0.55, 0.9, rockMask));
@@ -160,5 +178,5 @@ float3 terrain_surface(float3 P, float3 Ng, float pathW, float wet, float duff, 
     rough = clamp(rough, mix(0.62, 0.28, max(damp, sandMask)), 0.98);       // dry ground never turns glossy (it would mirror the sky on flats)
     return albedo;
 }
-"""#
+"""# }
 }

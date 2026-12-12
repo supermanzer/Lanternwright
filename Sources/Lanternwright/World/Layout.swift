@@ -12,9 +12,37 @@ enum Layout {
     // Landmarks
     static let dockEnd = SIMD3<Float>(175, 0.8, 205)        // spawn: walking surface at the dock's seaward end
     static let dockShore = SIMD3<Float>(150, 1.5, 172)      // where the dock meets the beach
-    static let tideStone = SIMD3<Float>(118, 3, 118)
-    static let windStone = SIMD3<Float>(40, 34, 55)
-    static let summitStone = SIMD3<Float>(-5, 66, -18)
+    /// F11 A2 (#122): the lantern path's corners (its waypoints, the pads and the plazas). The resonance stones stand OFF the path, a few metres to one side of each corner, on the same pad.
+    static let tideWaypoint = SIMD3<Float>(118, 3, 118)
+    static let windWaypoint = SIMD3<Float>(40, 34, 55)
+    static let summitWaypoint = SIMD3<Float>(-5, 66, -18)
+    static let tideStone = SIMD3<Float>(123.0, 3, 113.75)
+    static let windStone = SIMD3<Float>(35.0, 34, 59.25)
+    static let summitStone = SIMD3<Float>(0.4, 66, -21.6)
+
+    /// The worn earth spurs, one to each stone (tide, wind, stone): from the path (`junction`, on the leg coming in) to the stone's foot, as if keepers walked to the stones before the path to the lighthouse was laid.
+    static let stoneSpurs: [(junction: SIMD2<Float>, foot: SIMD2<Float>)] = [(dockShore, tideWaypoint, tideStone), (tideWaypoint, windWaypoint, windStone), (windWaypoint, summitWaypoint, summitStone)].map { from, corner, stone in
+        let c = SIMD2(corner.x, corner.z), u = simd_normalize(c - SIMD2(from.x, from.z)), junction = c - u * 9
+        let s = SIMD2(stone.x, stone.z)
+        return (junction, s + simd_normalize(junction - s) * 0.9)
+    }
+    /// Where the player comes from to stone k along the path: the point its glyph faces (10 m back along the incoming leg).
+    static func stoneApproach(_ k: Int) -> SIMD3<Float> {
+        let from = [dockShore, tideWaypoint, windWaypoint][k], corner = [tideWaypoint, windWaypoint, summitWaypoint][k]
+        return corner + simd_normalize(from - corner) * 10
+    }
+    /// The half width of a spur's trodden earth (m), where its edge has faded out.
+    static let spurHalfWidth: Float = 0.7, spurFade: Float = 0.55
+    /// 1 on a spur's trodden earth, easing to 0 over `spurFade` m beyond `spurHalfWidth` (the terrain shader draws the same from these numbers).
+    static func spurWeight(x: Float, z: Float, half: Float = spurHalfWidth, fade: Float = spurFade) -> Float {
+        let p = SIMD2(x, z)
+        var best: Float = .infinity
+        for s in stoneSpurs {
+            let ab = s.foot - s.junction, t = min(max(simd_dot(p - s.junction, ab) / simd_dot(ab, ab), 0), 1)
+            best = min(best, simd_length(p - (s.junction + ab * t)))
+        }
+        return 1 - smoothstep(half, half + fade, best)
+    }
     static let lighthouse = SIMD3<Float>(-30, 68, -48)
     static let causewayStart = SIMD3<Float>(-35, 1.5, -225)
     static let isletCenter = SIMD3<Float>(-40, 5, -320)
@@ -26,9 +54,9 @@ enum Layout {
 
     static let pads: [Pad] = [
         Pad(center: dockShore, radius: 5, blend: 8),       // short ramp: the beach must end near here so the dock reaches water
-        Pad(center: tideStone, radius: 6),
-        Pad(center: windStone, radius: 6),
-        Pad(center: summitStone, radius: 6),
+        Pad(center: tideWaypoint, radius: 6),
+        Pad(center: windWaypoint, radius: 6),
+        Pad(center: summitWaypoint, radius: 6),
         Pad(center: lighthouse, radius: 14),
         Pad(center: causewayStart, radius: 8),
         Pad(center: isletCenter, radius: 30),
@@ -44,7 +72,7 @@ enum Layout {
     }
 
     /// Lantern path, in walking order.
-    static let lanternPath: [SIMD3<Float>] = [dockShore, tideStone, windStone, summitStone, lighthouse]
+    static let lanternPath: [SIMD3<Float>] = [dockShore, tideWaypoint, windWaypoint, summitWaypoint, lighthouse]
     /// The lit route the player is led along (F01 W5): the stones' path plus a graded descent from the lighthouse to the causeway's start on the north shore, whose
     /// hillside is a cliff (a 1.0 grade) that the 40 degree walking limit no longer lets anyone climb. The terrain cuts a graded bench along it and lanterns follow it.
     static let route: [SIMD3<Float>] = lanternPath + [causewayStart]
@@ -121,7 +149,7 @@ extension Layout {
                 NavNetwork.Trail("summit route", [r[2], r[3], r[4]], halfWidth: w),
                 NavNetwork.Trail("north descent", [r[4], r[5]], halfWidth: w),
                 NavNetwork.Trail("causeway", [r[5], xz(isletCenter)], halfWidth: 5),
-            ]
+            ] + zip(["tide", "wind", "summit"], Layout.stoneSpurs).map { name, s in NavNetwork.Trail("\(name) stone spur", [s.junction, s.foot], halfWidth: 3.5) }
             let plazas = [
                 NavNetwork.Plaza(name: "beach landing", center: r[0], radius: 14),
                 NavNetwork.Plaza(name: "tide stone plaza", center: r[1], radius: 20),
@@ -137,8 +165,8 @@ extension Layout {
                 // The stones pilot (M10.5; see docs/plans/M10-puzzle-notes.md). The hill is convex, so only the DOWNHILL direction shows more than one stone:
                 // the climb station stands 14 m before the tide stone and frames the stone, the lantern path and the lighthouse above it; the descent station stands 10 m
                 // past the summit stone and frames the wind stone and, beyond it on the beach, the tide stone (the target is halfway between their capstones).
-                NavNetwork.Vantage(name: "the climb: the tide stone and the way up", position: xz(tideStone) - normalize(xz(tideStone) - xz(dockShore)) * 14, target: lighthouse + SIMD3(0, 24, 0), tolerance: 4),
-                NavNetwork.Vantage(name: "the descent: the wind and tide stones, then the sea", position: xz(summitStone) + normalize(xz(windStone) - xz(summitStone)) * 10,
+                NavNetwork.Vantage(name: "the climb: the tide stone and the way up", position: xz(tideWaypoint) - normalize(xz(tideWaypoint) - xz(dockShore)) * 14, target: lighthouse + SIMD3(0, 24, 0), tolerance: 4),
+                NavNetwork.Vantage(name: "the descent: the wind and tide stones, then the sea", position: xz(summitWaypoint) + normalize(xz(windWaypoint) - xz(summitWaypoint)) * 10,
                                    target: (windStone + tideStone) / 2 + SIMD3(0, 3, 0), tolerance: 4),
             ]
             // The player arrives from the Glass Wood beside the lens (Game.travel).

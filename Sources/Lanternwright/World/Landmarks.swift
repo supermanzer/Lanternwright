@@ -9,7 +9,7 @@ enum StoneID: Int, CaseIterable {
     /// Glyph/capstone colour: tide = cyan, wind = pale green, stone = amber.
     var color: SIMD3<Float> { [SIMD3(0.3, 0.8, 1.0), SIMD3(0.7, 1.0, 0.8), SIMD3(1.0, 0.7, 0.3)][rawValue] }
     /// Where the player arrives from, so the stone can face them.
-    var approachFrom: SIMD3<Float> { [Layout.dockShore, Layout.tideStone, Layout.windStone][rawValue] }
+    var approachFrom: SIMD3<Float> { Layout.stoneApproach(rawValue) }
     static let height: Float = 3.0
 }
 

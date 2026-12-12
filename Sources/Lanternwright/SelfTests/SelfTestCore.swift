@@ -195,7 +195,7 @@ extension SelfTestRunner {
             let g = Game(scene: Scene.makeWorld(device: device))
             check(!g.hoveredFinished, "nothing hovered is not finished")
             let bot = PlaythroughBot(g)
-            _ = bot.walk(to: Layout.lanternPath[1], within: 2.2)
+            _ = bot.walk(to: Layout.tideStone, within: 2.2)
             let tide = g.interactables.first { $0.id == "stone_tide" }!
             bot.aim(at: (tide.min + tide.max) * 0.5); bot.tick()
             check(g.hovered?.id == "stone_tide" && !g.hoveredFinished, "an unsolved stone looks fresh")

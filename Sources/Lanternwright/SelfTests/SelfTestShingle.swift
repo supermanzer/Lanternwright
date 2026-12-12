@@ -41,7 +41,7 @@ extension SelfTestRunner {
         let run = A.render(mix: A.pure(.shingle), count: 8, run: true, seconds: 0.4)
         check(run.allSatisfy { $0.map { abs($0) }.max()! > 0.02 } && A.mean(run.map(rms)) > A.mean(steps.map(rms)) * 0.5, "shingle: a run is one harder, shorter contact, not silent")
         let sc = Scene.makeWorld(device: device)
-        let mid = (Layout.tideStone + Layout.windStone) * 0.5
+        let mid = (Layout.tideWaypoint + Layout.windWaypoint) * 0.5
         let m = sc.surfaceMix(x: mid.x, z: mid.z).mix
         check(m[StepMaterial.shingle.rawValue] > 0.4 && m[StepMaterial.earth.rawValue] == 0, "shingle: the lantern path's step mix is shingle, not earth (\(String(format: "%.2f", m[StepMaterial.shingle.rawValue])))")
     }

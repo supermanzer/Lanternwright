@@ -23,7 +23,7 @@ extension SelfTestRunner {
         g.state.set(Game.quaySeenFlag)                                  // F09.8: the stones wake once the quay has been seen; this bot starts after that (the quay-first order is tested in `varrow-opening`)
         var struck = true
         for (i, id) in LighthousePuzzle.order.enumerated() {
-            struck = struck && bot.walk(to: path[i + 1], within: 2.2)
+            struck = struck && bot.walk(to: id.position, within: 2.2)
             struck = struck && bot.click("stone_\(id.name)")
             bot.wait(0.9)
             if i < 2 {                                                      // F02 P0: the page beside the stone (2 by the tide stone, 3 by the wind stone)
@@ -50,7 +50,7 @@ extension SelfTestRunner {
         // A wrong order from a fresh game must not solve it (the bot clicking in the wrong order fails and resets).
         let bad = Game(scenes: scenes); let badBot = PlaythroughBot(bad)
         _ = badBot.walk(to: path[0], within: 2.5)
-        for id in [StoneID.wind, .tide, .summit] { _ = badBot.walk(to: path[id.rawValue + 1], within: 2.2); _ = badBot.click("stone_\(id.name)"); badBot.wait(1) }
+        for id in [StoneID.wind, .tide, .summit] { _ = badBot.walk(to: id.position, within: 2.2); _ = badBot.click("stone_\(id.name)"); badBot.wait(1) }
         check(!bad.state.has("solved"), "bot: striking the stones in the wrong order does not solve it")
 
         // --- The causeway and the lens: walk north from its start to the islet, touch the lens, arrive in the Glass Wood.

@@ -121,7 +121,7 @@ final class Scene {
         let terrainY = terrain.sampleHeight(x: x, z: z)
         for w in walkables { if let h = w.height(at: p), h > terrainY - 0.05 { return w.surface } }
         if platforms.contains(where: { $0.contains(p) && $0.top > terrainY + 0.02 }) || stoneZones.contains(where: { simd_length(p - $0.center) < $0.radius }) { return .stone }
-        if terrain.pathWeight(x: x, z: z) > 0.5 { return .earth }
+        if terrain.pathWeight(x: x, z: z) > 0.5 || (kind == .varrow && Layout.spurWeight(x: x, z: z) > 0.5) { return .earth }
         if terrainY < 2.2 { return .sand }
         if terrain.normal(x: x, z: z).y < 0.8 || terrainY > 55 { return .rock }
         return .grass
@@ -181,6 +181,9 @@ final class Scene {
         grass *= 1 - r; sand *= 1 - r; rock = r
         let e = smoothstep(0.2, 0.8, terrain.pathWeight(x: x, z: z))
         grass *= 1 - e; sand *= 1 - e; rock *= 1 - e; earth = e
+        // F11 A2: the trodden spurs to the stones are packed earth underfoot.
+        let spur = kind == .varrow ? Layout.spurWeight(x: x, z: z) * (1 - e) : 0
+        grass *= 1 - spur; sand *= 1 - spur; rock *= 1 - spur
         // Paved stone: the lighthouse plinth and steps, the inlaid plate. Hard edges: a boot meets stone at once.
         if platforms.contains(where: { $0.contains(p) && $0.top > y + 0.02 }) { stone = 1 }
         for z in stoneZones { stone = max(stone, 1 - smoothstep(z.radius - 0.4, z.radius, simd_length(p - z.center))) }
@@ -200,6 +203,7 @@ final class Scene {
         mix[StepMaterial.wetSand.rawValue] = sand * wet * keep
         mix[StepMaterial.shingle.rawValue] = earth * keep                      // F09.4 (#90): the lantern path is shingle underfoot (the `earth` voice stays for the ground under planks)
         mix[StepMaterial.rock.rawValue] = rock * keep
+        mix[StepMaterial.earth.rawValue] = spur * keep
         mix[StepMaterial.stone.rawValue] = stone
         mix[StepMaterial.wood.rawValue] = wood
         let pebble = smoothstep(0.62, 0.8, Island.noise.value(x * 6, z * 6)) * e

@@ -279,6 +279,7 @@ final class Renderer {
                         bare = max(bare, 1 - smoothstep(r - 1.5, r + 1.5, d))
                     }
                     if kind == .tideArchive { for k in 0..<2 { bare = max(bare, 1 - smoothstep(0.8, 1.6, WaterColumns.pipeDistance(k, x: x, z: z))) } }          // F11 A1: no grass over the pipes' gutters
+                    if kind == .varrow { bare = max(bare, Layout.spurWeight(x: x, z: z, half: 0.8, fade: 1.0)) }          // F11 A2: no grass on the trodden spurs
                     if kind == .tideArchive { for disc in ArchiveLayout.bareDiscs { bare = max(bare, 1 - smoothstep(disc.radius - 0.8, disc.radius + 0.8, length(SIMD2(x - disc.center.x, z - disc.center.y)))) } }          // S05.2: the ledger room's floor
                     texels[(j * n + i) * 4 + 2] = bare
                     texels[(j * n + i) * 4 + 3] = sc.terrain.duffAt(x: x, z: z)

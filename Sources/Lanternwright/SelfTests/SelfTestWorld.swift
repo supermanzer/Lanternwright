@@ -371,7 +371,7 @@ extension SelfTestRunner {
             if let w = wetPt, let d = dryPt {
                 check(dominant(mixAt(w.x, w.y)) == .wetSand && dominant(mixAt(d.x, d.y)) == .drySand, "surface mix: wet sand at the waterline, dry sand above it")
             } else { check(false, "surface mix: found wet and dry sand sample points") }
-            let pathMid = (Layout.tideStone + Layout.windStone) * 0.5
+            let pathMid = (Layout.tideWaypoint + Layout.windWaypoint) * 0.5
             check(dominant(mixAt(pathMid.x, pathMid.z)) == .shingle || mixAt(pathMid.x, pathMid.z)[StepMaterial.shingle.rawValue] > 0.4, "surface mix: the lantern path is shingle (F09.4)")
             check(dominant(mixAt(Layout.summitStone.x + 12, Layout.summitStone.z + 30)) != .wood, "surface mix: the hillside is not planks")
             // Stone: the lighthouse plinth and doorstep, and the Glass Wood's inlaid plate.
