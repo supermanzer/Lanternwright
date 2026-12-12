@@ -99,7 +99,7 @@ enum ArchiveProps {
         addDome(scene, device: device)
         for k in 0..<3 { addSluice(scene, device: device, k) }
         addPrismChamber(scene, device: device)
-        scene.archive.retiredNames += [prismName, beamInName, ringName] + (0..<3).flatMap({ [beamOutName($0), markName($0)] }) + (0..<3).map(wheelName)       // P03: the prism and the gates' wheels are retired, the chamber and the gates stay
+        scene.archive.retiredNames += [prismName, beamInName, slitName, ringName] + (0..<3).flatMap({ [beamOutName($0), markName($0)] }) + (0..<3).map(wheelName)       // P03: the prism and the gates' wheels are retired, the chamber and the gates stay
         addLanterns(scene, device: device)
         ArchiveStory.populate(scene, device: device)
         IlseSite.populate(scene, device: device)                                     // S05.1: the shelf bays, the ledger room, the bell pipes
@@ -352,7 +352,13 @@ enum ArchiveProps {
             u.emissive = SIMD4(colour, strength)
             scene.add(name, mesh: m.build(device: device, label: name), uniforms: u)
         }
-        let inFrom = prismPosition + SIMD3(-r + wall + 0.4, 1.2, -2.2)
+        // F11 A6 (#139): the white beam comes OUT OF A SLIT on the wall's inner face (it began 2 cm inside the stone, with no opening).
+        let face = chamberFace, inAngle = atan2(Float(-2.2), Float(-5.7)), inDir = SIMD3(cos(inAngle), 0, sin(inAngle))
+        let inFrom = prismPosition + inDir * (face - 0.09) + SIMD3(0, 1.2, 0)
+        var slit = MeshBuilder()
+        slit.chamferBox(size: SIMD3(0.46, 0.46, 0.08), chamfer: 0.02, surface: brass, transform: .init(diagonal: SIMD4(1, 1, 1, 1)))
+        slit.box(size: SIMD3(0.26, 0.26, 0.02), surface: Surface(color: SIMD3(0.02, 0.02, 0.025), roughness: 1), transform: translation(SIMD3(0, 0, 0.045)))
+        scene.add(slitName, mesh: slit.build(device: device, label: "prism slit"), uniforms: ObjectUniforms(model: translation(SIMD3(c.x, inFrom.y, c.z) + inDir * (face - 0.04)) * rotationY(atan2(-inDir.x, -inDir.z))))
         beam(beamInName, from: inFrom, to: prismPosition, colour: SIMD3(1.0, 0.97, 0.9), width: 0.07, strength: 5)
         for k in 0..<3 { beam(beamOutName(k), from: prismPosition, to: prismPosition + SIMD3(cos(beamAngle(k, ring: TideArchivePuzzle.initialRing)), -0.02, sin(beamAngle(k, ring: TideArchivePuzzle.initialRing))) * componentLength, colour: beamColours[k], width: 0.06, strength: 5) }
         for k in 0..<3 {
@@ -373,7 +379,10 @@ enum ArchiveProps {
         scene.add(ringName, mesh: ring.build(device: device, label: "prism ring"), uniforms: ObjectUniforms(model: translation(c + SIMD3(0, 0.55, 0)) * rotationY(-TideArchivePuzzle.initialRing)))
     }
 
-    static let componentLength: Float = 5.5, componentSpread: Float = 0.21
+    /// The distance from the chamber's centre to the middle of a face of its 48-sided inner wall; a component ends just short of it, on the mark's lit panel (F11 A6: it stopped 0.6 m short, in mid-air).
+    static let chamberFace: Float = (chamberRadius - 0.9) * cos(Float.pi / 48)
+    static let componentLength: Float = chamberFace - 0.11, componentSpread: Float = 0.21
+    static let slitName = "ta_prism_slit"
     /// The world direction (radians about the vertical, x east / z south) of component `k` when the ring stands at `ring`: the fan is centred on the ring's angle.
     static func beamAngle(_ k: Int, ring: Float) -> Float { ring + (Float(k) - 1) * componentSpread }
     /// Where gate `k`'s mark stands on the wall: the direction its component takes when the ring is on that gate's target angle (`TideArchivePuzzle.beamTargets`).
