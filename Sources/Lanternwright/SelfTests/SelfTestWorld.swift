@@ -744,8 +744,8 @@ extension SelfTestRunner {
 
             // The three solution chimes really are the Varrow stones' pitches.
             let sr: Float = 44100
-            func render(_ kind: ChimeKind) -> [Float] {
-                let synth = AmbienceSynth(sampleRate: sr); synth.windGain = 0; synth.surfGain = 0; synth.master = 1; synth.play(kind)
+            func render(_ kind: ChimeKind, island: Bool = false) -> [Float] {
+                let synth = AmbienceSynth(sampleRate: sr); synth.softIsland = island; synth.windGain = 0; synth.surfGain = 0; synth.master = 1; synth.play(kind)
                 var l = [Float](repeating: 0, count: Int(sr)), r = l
                 l.withUnsafeMutableBufferPointer { lp in r.withUnsafeMutableBufferPointer { rp in
                     var d = 0; while d < Int(sr) { let c = min(512, Int(sr) - d); synth.render(frames: c, left: lp.baseAddress! + d, right: rp.baseAddress! + d); d += c }
@@ -774,6 +774,15 @@ extension SelfTestRunner {
                 soft.append("\(kind) \(Int(centroid)) Hz, \(String(format: "%.3f", high / all)) above 1.2 kHz, peak \(String(format: "%.2f", peak))")
                 check(centroid < 500 && high / all < 0.02 && onset < peak * 0.25 && peak > 0.05 && peak < 0.8, "glass sound \(kind) is low and soft: centroid \(Int(centroid)) Hz (< 500), share above 1.2 kHz \(String(format: "%.3f", high / all)) (< 0.02), first 4 ms \(String(format: "%.2f", onset / max(peak, 1e-6))) of the peak (< 0.25), peak \(String(format: "%.2f", peak))")
             }
+            // The island's other sounds (receivers, wrong note, lamp catching) are low and soft there, and Varrow's stones are untouched.
+            for kind in [ChimeKind.tide, .wind, .stone, .fail, .ignite] {
+                let x = render(kind, island: true), head = Array(x[0..<Int(sr * 0.8)])
+                var all: Float = 0, weighted: Float = 0, high: Float = 0
+                for hz in stride(from: Float(60), through: 6000, by: 10) { let e = max(energy(head, hz: hz), 0); all += e; weighted += e * hz; if hz > 1200 { high += e } }
+                let centroid = weighted / all, onset = x[0..<Int(sr * 0.004)].map { abs($0) }.max() ?? 1, peak = x.map { abs($0) }.max() ?? 0
+                check(centroid < 500 && high / all < 0.02 && onset < peak * 0.25 && peak > 0.05 && peak < 0.8, "glass island \(kind) is low and soft: centroid \(Int(centroid)) Hz, share above 1.2 kHz \(String(format: "%.3f", high / all)), first 4 ms \(String(format: "%.2f", onset / max(peak, 1e-6))), peak \(String(format: "%.2f", peak))")
+            }
+            check(energy(render(.tide, island: true), hz: 146.83) > 15 * energy(render(.tide, island: true), hz: 220) && energy(render(.tide), hz: 293.66) > 15 * energy(render(.tide), hz: 146.83), "the island's tide receiver rings pillar 0's pitch; Varrow's tide stone is unchanged")
             let tick = render(.glassTick)
             // The chime bus is an 8-line FDN reverb: no discrete echo, a faint wash from ~25 ms. The tick must leave only that.
             let early = tick[0..<4000].map { abs($0) }.max() ?? 0, dryLate = tick[Int(sr * 0.26)..<Int(sr * 0.35)].map { abs($0) }.max() ?? 1

@@ -5,7 +5,7 @@ import Foundation
 /// Nothing here has been HEARD: it is judged by numbers (`SelfTestIlseSite`).
 ///
 /// The two things B plays:
-///   - a BELL strike: `ArchiveAudio.handle(.bell(k, sour: Bool))`. Bell k is the Glass Wood pillar k's pitch (`ToneTable.glassHz[k]`, so bays 0, 2 and 4 ring the stones' own tones: that is how "the stones'
+///   - a BELL strike: `ArchiveAudio.handle(.bell(k, sour: Bool))`. Bell k is the Glass Wood pillar k's pitch (`ToneTable.glassHz[k]`, an octave above what the pillars now sound, so bays 0, 2 and 4 ring the stones' own tones: that is how "the stones'
 ///     tones identify the bells" works), a struck-bell spectrum (hum, prime, tierce, nominal) that dies in about 2 s. SOUR is the same bell cracked: 45 cents flat, stretched partials, a detuned twin
 ///     beating at 5.5 Hz, and gone in half the time.
 ///   - the PIPE: `ArchiveAudio.Inputs.pipe = .init(hz:, gain:)` while the fork is held at a pipe (hz from `IlseTones.pipeHz`, gain from `IlseTones.pipeGain(distance:)`). The pipe sounds as a plain pipe's

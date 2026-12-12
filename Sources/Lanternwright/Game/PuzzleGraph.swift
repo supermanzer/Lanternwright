@@ -392,7 +392,7 @@ extension PuzzleGraph {
         let dockLantern: SIMD3<Float>? = game.scenes[.varrow]?.placed.first { $0.kind == "lantern" }.map { l in l.low.reduce(SIMD3<Float>.zero, +) / Float(max(l.low.count, 1)) }
         var keys: [PuzzleKey] = [
             PuzzleKey(id: "stones-tones", title: "the stones' tones", channel: .hear, learnedAt: "stones", learnedWorld: .varrow, learnedPosition: centre("stone_tide", .varrow), usedAt: ["chime-pool"],
-                      value: "tide D4, wind A4, stone D5: the three of the pool's five chimes that are not decoys"),
+                      value: "tide D4, wind A4, stone D5, ringing an octave lower at the pool (D3, A3, D4): the three of the five chimes that are not decoys"),
             PuzzleKey(id: "three-heights", title: "the three heights", channel: .see, learnedAt: "chime-pool", learnedWorld: .glassWood, learnedPosition: centre("gw_chime_0", .glassWood), usedAt: ["archive-pipes", "archive-gates-beam"], planted: true,
                       status: .planned("the gates' water marks (builder A, Q76): until they exist nothing at the gates uses it, so the gates do not list it as a clue"),
                       value: "the non-decoy chimes hang in the order of the sluice rooms' floors (tide highest): an ORDER today, not a scale, and the gates carry no mark for it yet (Q76)"),

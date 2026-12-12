@@ -128,6 +128,7 @@ final class AudioEngine {
         // inland it is a slow low swell (AudioSpace.surfField).
         synth.surfGain = amb.surfGain
         synth.padScore = PadScore.score(for: game.world)
+        synth.softIsland = game.world == .glassWood
         synth.padGain = AudioSpace.padLevel(shoreDistance: amb.shoreDistance)
         synth.surfFar = amb.surfFar; synth.surfAirCutoff = amb.surfAirCutoff
         // Sonic landmarks: where each source is relative to the listener.

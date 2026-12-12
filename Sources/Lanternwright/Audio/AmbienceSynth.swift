@@ -15,7 +15,7 @@ import Foundation
 /// The sounds the puzzle makes. Pitches are tuned to D: tide D4, wind A4, stone D5 (a rising open fifth/octave).
 enum ChimeKind: Int, Equatable {
     case tide, wind, stone, fail, ignite, rumble, lens
-    /// The five glass chimes at the Glass Wood's pool: D4, F#4, A4, C5, D5. Three of them (D4, A4, D5) are the Varrow stones' tones.
+    /// The five glass chimes at the Glass Wood's pool: D3, F#3, A3, C4, D4 (`ToneTable.glassRingHz`). Three of them (D, A, D) are the Varrow stones' notes, an octave down.
     case glass0, glass1, glass2, glass3, glass4
     case glassTick       // a small bright click for turning a mirror or changing a pane
     case glassAmbient    // a quiet random shimmer, as if the wind brushed the crystal trees
@@ -29,6 +29,7 @@ final class AmbienceSynth {
     /// F07 A-steps (#75: "the footsteps are too loud relative to the other sounds"): the footsteps' level in the mix, 4 dB lower than before (1.4 x 0.631). The ONE constant: every surface keeps its character and its level
     /// relative to the other surfaces; only the footsteps as a whole sit lower against the wind, the surf, the chimes and the rest. (Reverb send follows it.)
     static let stepMix: Float = 1.4 * 0.631
+    var softIsland = false          // F11 A7: the listener is on the Glass Wood, whose every chime takes the soft, low voice (#124)
     var windGain: Float = 0.3
     var surfGain: Float = 0.0
     var master: Float = 0.5
@@ -239,7 +240,26 @@ final class AmbienceSynth {
 
     private static let glassPitches = ToneTable.glassRingHz
 
+    /// F11 A7 (#124, "that island's tones"): on the Glass Wood the receivers, the wrong note and the lamp-catching are the island's soft voice too, at the pillars' pitches
+    /// (a receiver's tide, wind or stone rings exactly pillar 0, 2 or 4, so the island itself states which pillar is which stone). Varrow's own stones keep their bells.
+    private func startIslandChime(_ kind: ChimeKind) -> Bool {
+        let ring = ToneTable.glassRingHz
+        switch kind {
+        case .tide:  chimes.append(glassVoice(ring[0], gain: 0.24, pan: -0.2))
+        case .wind:  chimes.append(glassVoice(ring[2], gain: 0.22))
+        case .stone: chimes.append(glassVoice(ring[4], gain: 0.20, pan: 0.2))
+        case .fail:          // a soft falling step, D3 under it: B3 to A3
+            chimes.append(glassVoice(246.94, gain: 0.12, decayScale: 0.35))
+            chimes.append(glassVoice(220.00, gain: 0.12, decayScale: 0.4, delay: 0.22))
+        case .ignite:        // the D major of the lens, rolled upward
+            for (i, f) in [ring[0], ring[2], ring[4], ring[1] * 2, ring[2] * 2].enumerated() { chimes.append(glassVoice(f, gain: 0.11, decayScale: 1.5, delay: Float(i) * 0.18, pan: Float(i % 3) * 0.4 - 0.4)) }
+        default: return false
+        }
+        return true
+    }
+
     private func startChime(_ kind: ChimeKind) {
+        if softIsland && startIslandChime(kind) { if chimes.count > 14 { chimes.removeFirst(chimes.count - 14) }; return }
         switch kind {
         case .glass0, .glass1, .glass2, .glass3, .glass4:
             let i = kind.rawValue - ChimeKind.glass0.rawValue
