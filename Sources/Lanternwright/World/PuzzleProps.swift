@@ -59,7 +59,8 @@ enum PuzzleProps {
     /// A beam from a stone's capstone to the lens, grown to `growth` (0...1) of its length.
     static func beamModel(_ id: StoneID, capRise: Float, growth: Float) -> float4x4 {
         let start = Landmarks.capstoneBase(id) + SIMD3(0, capRise, 0)
-        let d = Landmarks.lensPosition - start
+        // F11 A6: to the TOP of the lens (0.74 above its centre): a line to the centre from below ran into the gallery's deck and rails.
+        let d = Landmarks.lensPosition + SIMD3(0, 0.74, 0) - start
         return translation(start) * rotation(aligningYTo: d) * scaling(SIMD3(1, max(length(d) * growth, 1e-3), 1))
     }
 

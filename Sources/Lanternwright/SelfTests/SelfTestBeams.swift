@@ -32,8 +32,20 @@ enum BeamCast {
 extension SelfTestRunner {
     func runBeams(device: MTLDevice) {
         guard name == "all" || name == "beams" else { return }
-        let worlds: [(String, Scene)] = [("Varrow", Scene.makeWorld(device: device)), ("Glass Wood", GlassWood.build(device: device)), ("Archive", TideArchive.build(device: device))]
-        for (world, scene) in worlds {
+        // Every beam is cast AS POSED in play (the rest poses are unit or zero-length bars, which prove nothing): Varrow's three stone beams full-grown, the mirror court's trace at its start
+        // and solved arrangements, the water columns' shafts over the whole tide.
+        let varrow = Scene.makeWorld(device: device)
+        for id in StoneID.allCases { varrow.update("beam_\(id.name)") { $0.hidden = false; $0.uniforms.model = PuzzleProps.beamModel(id, capRise: 0.3, growth: 1) } }
+        let glass = Game(scenes: [.varrow: Scene.makeWorld(device: device), .glassWood: GlassWood.build(device: device)])
+        glass.travel(to: .glassWood)
+        let wood = glass.scenes[.glassWood]!
+        let archive = TideArchive.build(device: device)
+        var worlds: [(String, Scene, () -> Void)] = [("Varrow", varrow, {}), ("Glass Wood (as found)", wood, {}), ("Glass Wood (solved)", wood, { glass.glass!.forceMirrorsSolved() })]
+        for l: Float in [0, 0.2, 0.25, 0.45, 0.5, 0.6, 0.75, 0.9, 1] {
+            worlds.append(("Archive", archive, { for i in 0..<WaterColumns.count { WaterColumns.set(archive, i, level: l, shut: false, agree: 1) } }))
+        }
+        for (world, scene, pose) in worlds {
+            pose()
             if world == "Archive" {          // and the chamber's beams reach the wall: the incoming one starts on it, the three components end on it
                 let c = ArchiveLayout.prismChamber
                 let radii = ["ta_beam_in", ArchiveProps.beamOutName(0), ArchiveProps.beamOutName(1), ArchiveProps.beamOutName(2)].compactMap { n -> Float? in
@@ -48,16 +60,22 @@ extension SelfTestRunner {
                 let w = item.worldBounds
                 return (item.name, w.min, w.max, Coplanar.triangles(item))
             }
-            let beams = scene.items.filter { isBeam($0.name) }
-            var bad: [String] = []
-            // The column shafts land on their floats' mirrors and the white beam leaves its slit: a beam's own end is not something in its way.
-            let others = solids.filter { !$0.name.hasPrefix("ta_column_float") && $0.name != ArchiveProps.slitName }
+            let beams = scene.items.filter { isBeam($0.name) && !$0.hidden }
+            var bad: [String] = [], cast = 0
+            // What a beam ends or turns on is not in its way: the float's mirror, the gate's own carving, the chamber's slit, the court's mirrors, the lantern and its lens.
+            func ownEnds(_ beam: String) -> [String] {
+                if beam.hasPrefix("ta_column_beam") { return ["ta_column_float", "ta_column_plaque_" + String(beam.suffix(1))] }
+                if beam.hasPrefix("ta_") { return [ArchiveProps.slitName] }
+                if beam.hasPrefix("gw_beam") { return ["gw_mirror_", "gw_crystal_"] }          // (the crystals are glass: light goes into and through them)
+                return ["lighthouse_glass", "lighthouse_lens", "trees_", "needles_"]          // (pine needles are not stone: the wind beam passes a crown)
+            }
             for beam in beams {
                 let (a, b) = BeamCast.ends(beam)
                 if simd_length(b - a) < 0.3 { continue }
-                if let (what, at) = BeamCast.blocker(a, b, trim: 0.004, solids: beam.name.hasPrefix("ta_") ? others : solids) { bad.append("\(beam.name) meets \(what) at \(String(format: "%.1f, %.1f, %.1f", at.x, at.y, at.z))") }
+                cast += 1
+                if let (what, at) = BeamCast.blocker(a, b, trim: 0.004, solids: solids.filter { s in !ownEnds(beam.name).contains { s.name.hasPrefix($0) } }) { bad.append("\(beam.name) meets \(what) at \(String(format: "%.1f, %.1f, %.1f", at.x, at.y, at.z))") }
             }
-            check(bad.isEmpty, "beams: \(world): none of the \(beams.count) beams runs into or through anything solid (\(bad.joined(separator: "; ")))")
+            check(cast > 0 && bad.isEmpty, "beams: \(world): none of the \(cast) posed beams runs into or through anything solid (\(bad.joined(separator: "; ")))")
         }
     }
 }

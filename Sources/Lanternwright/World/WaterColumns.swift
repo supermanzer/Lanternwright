@@ -32,7 +32,7 @@ enum WaterColumns {
 
     // The column's own frame (y from its footing): the plinth's top, the water's floor and its full height, the cap.
     static let plinthTop: Float = 0.45, waterFloor: Float = 0.55, waterHeight: Float = 2.3
-    static let glassRadius: Float = 0.36, waterRadius: Float = 0.30, capY: Float = 3.0
+    static let glassRadius: Float = 0.36, waterRadius: Float = 0.30, capY: Float = 3.5          // the cap stands clear of the float at full tide, with room for the light (F11 A6)
     static func waterTop(level: Float) -> Float { waterFloor + 0.05 + waterHeight * min(max(level, 0), 1) }
 
     // The gate's carving, in the sluice room's frame (origin at the gate's foot): the carved column's foot and height, and how far north (-Z, towards the player at the column) it stands off the lintel.
@@ -75,12 +75,12 @@ enum WaterColumns {
             b.chamferBox(size: SIMD3(1.1, drop + plinthTop - 0.06, 1.1), chamfer: 0.04, surface: stone, transform: translation(SIMD3(0, (plinthTop - 0.06 - drop) / 2, 0)))
             scene.placed.append(Placement.record(kind: "ta_column", mesh: b, transform: translation(f.at)))
             b.cylinder(radiusTop: 0.44, radiusBottom: 0.50, height: 0.16, segments: 24, smooth: true, surface: brass, transform: translation(SIMD3(0, plinthTop - 0.06, 0)))
-            // Four brass rods, three hoops, the cap, and on the cap the short organ pipe it sings from.
+            // Four brass rods, two hoops (a middle one stood in the light's way), the cap, and on the cap the short organ pipe it sings from.
             for a in 0..<4 {
                 let ang = Float(a) / 4 * 2 * .pi + .pi / 4
                 b.cylinder(radiusTop: 0.022, radiusBottom: 0.022, height: capY - plinthTop, segments: 6, smooth: true, surface: brass, transform: translation(SIMD3(cos(ang) * 0.39, plinthTop, sin(ang) * 0.39)))
             }
-            for y in [waterFloor, (waterFloor + capY) / 2, capY] { b.torus(major: 0.39, minor: 0.028, segments: 28, sides: 6, surface: brass, transform: translation(SIMD3(0, y, 0))) }
+            for y in [waterFloor, capY] { b.torus(major: 0.39, minor: 0.028, segments: 28, sides: 6, surface: brass, transform: translation(SIMD3(0, y, 0))) }
             b.cylinder(radiusTop: 0.30, radiusBottom: 0.42, height: 0.16, segments: 24, smooth: true, surface: brass, transform: translation(SIMD3(0, capY, 0)))
             b.cylinder(radiusTop: 0.09, radiusBottom: 0.09, height: 0.5, segments: 12, smooth: true, surface: brass, transform: translation(SIMD3(0, capY + 0.14, 0)))
             b.torus(major: 0.11, minor: 0.025, segments: 16, sides: 6, surface: brass, transform: translation(SIMD3(0, capY + 0.64, 0)))
@@ -223,7 +223,7 @@ enum WaterColumns {
         if i > 0 {
             let spot = spotPoint(i, level: l), mirror = floatAt + SIMD3(0, 0.1, 0)
             scene.update(spotName(i)) { $0.uniforms.model = translation(spot); $0.uniforms.emissive = SIMD4(light, 2.5 + 3.5 * a) }
-            span(scene, beamInName(i), mirror + SIMD3(-1.3, 3.6, -1.0), mirror)
+            span(scene, beamInName(i), mirror + SIMD3(-2.9, 2.3, -1.7), mirror)          // low enough to pass under the cap, between the rods
             span(scene, beamOutName(i), mirror, spot)
         }
     }
