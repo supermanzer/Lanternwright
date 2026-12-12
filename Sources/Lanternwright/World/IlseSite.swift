@@ -148,8 +148,9 @@ enum LedgerRoom {
         wall(SIMD3(2 * half.x - t, h - base, t), SIMD3(0, hh, -half.y))                                    // north
         let inner = dh + 0.02, seg = half.x - t / 2 - inner                                                 // the south wall's two pieces either side of the doorway
         for sx: Float in [-1, 1] { wall(SIMD3(seg, h - base, t), SIMD3(sx * (inner + seg / 2), hh, half.y)) }
-        wall(SIMD3(2 * dh + 0.5, h - doorHeight - 0.07, t + 0.1), SIMD3(0, doorHeight + 0.05 + (h - doorHeight - 0.07) / 2, half.y), light: true)   // the lintel
-        for sx: Float in [-1, 1] { wall(SIMD3(0.4, doorHeight + 0.07 - base, t + 0.14), SIMD3(sx * (dh + 0.2), (doorHeight + 0.05 + base) / 2 - 0.01, half.y), light: true) }   // the dressed jambs
+        wall(SIMD3(2 * dh + 0.5, h - doorHeight - 0.03, t + 0.1), SIMD3(0, doorHeight + 0.05 + (h - doorHeight - 0.03) / 2, half.y), light: true)   // the lintel, its top 2 cm up inside the cap band (no slot, no shared plane)
+        let jambFoot = base - 0.02, jambHead = doorHeight + 0.1          // their heads run up INTO the lintel, so the chamfered corner leaves no tunnel at the joint
+        for sx: Float in [-1, 1] { wall(SIMD3(0.4, jambHead - jambFoot, t + 0.14), SIMD3(sx * (dh + 0.2), (jambHead + jambFoot) / 2, half.y), light: true) }   // the dressed jambs
         for sx: Float in [-1, 1] { b.box(size: SIMD3(t + 0.2, 0.16, 2 * half.y + t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(sx * half.x, h + 0.08, 0))) }
         for sz: Float in [-1, 1] { b.box(size: SIMD3(2 * half.x - t - 0.2, 0.16, t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, h + 0.08, sz * half.y))) }
         // The floor: a dressed slab; the page's desk (a slate block with a sloped brass-edged top) and the key's stand; ledger shelves along the two side walls.
@@ -165,7 +166,7 @@ enum LedgerRoom {
         scene.add(roomName, mesh: b.build(device: device, label: "ledger room"), uniforms: ObjectUniforms(model: translation(rm)))
         // The door: oak with iron straps, in the doorway's plane; it sinks.
         var d = MeshBuilder()
-        d.box(size: SIMD3(2 * dh, doorHeight, 0.18), surface: ArchiveProps.oak, transform: translation(SIMD3(0, doorHeight / 2, 0)))
+        d.box(size: SIMD3(2 * dh, doorHeight + 0.07, 0.18), surface: ArchiveProps.oak, transform: translation(SIMD3(0, (doorHeight + 0.07) / 2, 0)))          // its head up behind the lintel (no daylight over it)
         for y: Float in [0.5, 1.3, 2.1] { d.box(size: SIMD3(2 * dh + 0.06, 0.1, 0.22), surface: ArchiveProps.iron, transform: translation(SIMD3(0, y, 0))) }
         d.torus(major: 0.12, minor: 0.02, segments: 14, sides: 5, surface: ArchiveProps.brass, transform: translation(SIMD3(0.5, 1.2, 0.12)) * rotationX(.pi / 2))
         scene.add(doorName, mesh: d.build(device: device, label: "ledger door"), uniforms: ObjectUniforms(model: doorModel(open: 0)))

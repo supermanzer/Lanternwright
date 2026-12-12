@@ -61,6 +61,23 @@ extension SelfTestRunner {
     func runCoplanar(device: MTLDevice) {
         guard name == "all" || name == "coplanar" else { return }
         let scene = TideArchive.build(device: device)
+        // Closing flush faces must not open gaps: from outside, every line through the south wall's doorway (shut) meets something, sill to cap band.
+        let shell = scene.items.filter { $0.name == LedgerRoom.roomName || $0.name == LedgerRoom.doorName }.flatMap(Coplanar.triangles)
+        let room = ArchiveLayout.ledgerRoom, wallZ = room.z + ArchiveLayout.ledgerHalf.y, dh = ArchiveLayout.ledgerDoorHalf
+        var holes: [SIMD2<Float>] = []
+        for x in [-dh - 0.01, -dh + 0.01, -0.3, 0.4, dh - 0.01, dh + 0.01] {
+            for i in 0...640 {
+                let y = 0.2 + Float(i) * 0.005, o = SIMD3(room.x + x, room.y + y, wallZ + 1), dir = SIMD3<Float>(0, 0, -1)
+                let hit = shell.contains { t in
+                    let e1 = t.p[1] - t.p[0], e2 = t.p[2] - t.p[0], q = simd_cross(dir, e2), det = simd_dot(e1, q)
+                    if abs(det) < 1e-8 { return false }
+                    let s = o - t.p[0], u = simd_dot(s, q) / det, r = simd_cross(s, e1), v = simd_dot(dir, r) / det, d = simd_dot(e2, r) / det
+                    return u >= -1e-4 && v >= -1e-4 && u + v <= 1.0001 && d > 0 && d < 2
+                }
+                if !hit { holes.append(SIMD2(x, y)) }
+            }
+        }
+        check(holes.isEmpty, "coplanar: the ledger room's doorway wall is closed, sill to cap (\(holes.count) lines of sight go through\(holes.first.map { String(format: ", first at x %.2f height %.3f", $0.x, $0.y) } ?? ""))")
         for (what, names) in [("the ledger room and its door", [LedgerRoom.roomName, LedgerRoom.doorName]), ("the dome's round windows", [DomeWindows.bezelsName] + (0..<DomeWindows.count).map { DomeWindows.name($0) })] {
             let items = scene.items.filter { names.contains($0.name) }
             let f = Coplanar.fighting(items)
