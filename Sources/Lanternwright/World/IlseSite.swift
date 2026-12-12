@@ -140,14 +140,14 @@ enum LedgerRoom {
         func wall(_ size: SIMD3<Float>, _ at: SIMD3<Float>, light: Bool = false) {
             b.chamferBox(size: size, chamfer: 0.04, surface: light ? ArchiveProps.slateLight : ArchiveProps.slate, transform: translation(at))
         }
-        let hh = (h - base) / 2 + base
-        wall(SIMD3(t, h - base, 2 * half.y + t), SIMD3(-half.x, hh, 0))                                    // west
-        wall(SIMD3(t, h - base, 2 * half.y + t), SIMD3(half.x, hh, 0))                                     // east
+        let tall = h - base + 0.05, mid = base + tall / 2          // the walls' chamfered tops end inside the cap band (they left a tunnel at each corner)
+        wall(SIMD3(t, tall, 2 * half.y + t), SIMD3(-half.x, mid, 0))                                    // west
+        wall(SIMD3(t, tall, 2 * half.y + t), SIMD3(half.x, mid, 0))                                     // east
         // F11 A4 (#118, #128): the pieces BUTT against each other and nothing shares a face (two faces in one plane flickered grey against brick as the player moved). The west and east
         // walls own the corners; the north and south pieces end at their inner faces; the doorway's ends of the south pieces stop 2 cm inside the jambs.
-        wall(SIMD3(2 * half.x - t, h - base, t), SIMD3(0, hh, -half.y))                                    // north
+        wall(SIMD3(2 * half.x - t, tall, t), SIMD3(0, mid, -half.y))                                    // north
         let inner = dh + 0.02, seg = half.x - t / 2 - inner                                                 // the south wall's two pieces either side of the doorway
-        for sx: Float in [-1, 1] { wall(SIMD3(seg, h - base, t), SIMD3(sx * (inner + seg / 2), hh, half.y)) }
+        for sx: Float in [-1, 1] { wall(SIMD3(seg, tall, t), SIMD3(sx * (inner + seg / 2), mid, half.y)) }
         wall(SIMD3(2 * dh + 0.5, h - doorHeight - 0.03, t + 0.1), SIMD3(0, doorHeight + 0.05 + (h - doorHeight - 0.03) / 2, half.y), light: true)   // the lintel, its top 2 cm up inside the cap band (no slot, no shared plane)
         let jambFoot = base - 0.02, jambHead = doorHeight + 0.1          // their heads run up INTO the lintel, so the chamfered corner leaves no tunnel at the joint
         for sx: Float in [-1, 1] { wall(SIMD3(0.4, jambHead - jambFoot, t + 0.14), SIMD3(sx * (dh + 0.2), (jambHead + jambFoot) / 2, half.y), light: true) }   // the dressed jambs
