@@ -124,6 +124,7 @@ final class TideArchivePuzzle: WorldPuzzle {
         while a <= -.pi { a += 2 * .pi }
         ringAngle = a
         ringSerial += 1
+        emit(.chime(.ringTurn))                                                        // F11 B5 (#138): every turn answers
         syncVisuals(drain: nil)
         guard !busy, let k = aimedSluice else { return }
         let serial = ringSerial

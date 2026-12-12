@@ -38,11 +38,11 @@ extension SelfTestRunner {
         r.simulate(seconds: LensPortalProps.holdSeconds + 0.6); step(r)
         let dp = prompt(r, at: doorway)
         check(r.lensPortal.isOpen && dp == "Oren\u{2019}s way: step into the light", "fork prompts: with the portal open, its doorway says Oren's way: step into the light (\(dp ?? "-"), open \(r.lensPortal.isOpen))")
-        check(prompt(r, at: lens) == "Ilse\u{2019}s way: touch the lens" && prompt(r, at: ring)?.hasPrefix("Oren\u{2019}s way:") == true, "fork prompts: and the open doorway's hint does not steal the lens or the ring")
+        check(prompt(r, at: lens) == "Ilse\u{2019}s way: touch the lens" && prompt(r, at: ring) == nil, "fork prompts: and the open doorway does not steal the lens; the ring, which no longer turns, has no words (F11 B5)")
         // Gate not ready: the plain words, nothing named.
         let n = lensGame(ready: false)
         let nl = prompt(n, at: lens), nr = prompt(n, at: ring)
-        check(!n.exitLightsOn && nl == "Touch the lens" && nr == "Turn the ring  \u{2039} \u{203A}", "fork prompts: with the gate not ready the plain words show (\(nl ?? "-"), \(nr ?? "-"))")
+        check(!n.exitLightsOn && nl == nil && nr == "Turn the ring  \u{2039} \u{203A}", "fork prompts: with the gate not ready the ring shows its plain words and the dead lens none (\(nl ?? "-"), \(nr ?? "-"))")
         // After the choice: no sibling name anywhere on the exits.
         let c = lensGame(ready: true)
         check(PlaythroughBot(c).click(Game.lampLensName) && c.chosenPath == .ilse, "fork prompts: touching the lens begins Ilse's route")

@@ -324,7 +324,7 @@ final class Game {
     var hoverPrompt: String? { hovered.flatMap { displayPrompt(for: $0) } }
     /// The words the crosshair shows on `h` (B6: also what a player reads of a thing in sight).
     func displayPrompt(for h: Interactable) -> String? {
-        if h.id == TideArchivePuzzle.ringName, tideArchive?.hasLens != true { return "The ring is empty" }        // F09.1 (#96): the prism's ring is in plain view; say why it does not turn yet
+        guard offers(h.id) else { return nil }                                  // F11 B5: no words for what cannot happen
         guard exitLightsOn else { return h.id == Game.portalStepName ? nil : h.prompt }
         switch h.id {
         case Game.lampLensName: return "Ilse\u{2019}s way: touch the lens"
@@ -345,14 +345,13 @@ final class Game {
 
     /// What the crosshair is on right now (nil while reading or fading out).
     func updateHover() {
-        hovered = (journal.isOpen || whiteout > 0 || isTraveling) ? nil : Interaction.pick(origin: camera.position, dir: camera.forward, in: interactables)
+        hovered = (journal.isOpen || whiteout > 0 || isTraveling) ? nil : Interaction.pick(origin: camera.position, dir: camera.forward, in: interactables.filter { offers($0.id) })
     }
 
     func activate(_ id: String) {
         if id == "lens_ring" { lensPortal.turn(ringClickSteps()); return }              // before the puzzle's own handler, which would always turn it one way
         if id == TideArchivePuzzle.ringName {
-            if tideArchive?.hasLens == true { tideArchive?.turn(ringClickSteps(for: id)) }
-            else { showBanner("The ring is empty. Something like a lens belongs in its cradle.") }
+            tideArchive?.turn(ringClickSteps(for: id))                                 // (the puzzle itself refuses without a lens)
             return
         }
         if Game.stonesWaitForQuay, id.hasPrefix("stone_"), !state.has(Game.quaySeenFlag), !puzzle.isSolved, let stone = StoneID.allCases.first(where: { "stone_\($0.name)" == id }) {
@@ -529,9 +528,12 @@ final class Game {
     /// The ring answers once the lens is in hand; a tool lying in the world is there until it is taken.
     private func syncTideInteractables() {
         guard let t = tideArchive else { return }
-        setInteractable(TideArchivePuzzle.ringName, enabled: true)          // F09.1 (#96): always touchable; without a lens it says it is empty (`hoverPrompt`)
+        setInteractable(TideArchivePuzzle.ringName, enabled: true)          // offered only with the lens in hand (`offers`)
         setInteractable(TideArchivePuzzle.findForkName, enabled: !t.hasFork)
         setInteractable(TideArchivePuzzle.findLensName, enabled: !t.hasLens)
+        for (name, held) in [(TideArchivePuzzle.findForkName, t.hasFork), (TideArchivePuzzle.findLensName, t.hasLens)] {          // F11 B5 (#134): what is held no longer lies in the world
+            scenes[.tideArchive]?.update(name) { $0.hidden = held || ArchiveRetired.live }
+        }
         if let r = ilseRoute { setInteractable(IlseRoute.keyName, enabled: r.catalogueDone && !r.hasRod) }
         for side in [PageAuthor.ilse, .oren] { setInteractable(TideArchivePuzzle.tableauLightName(side), enabled: t.tableauSideAvailable(side, route: chosenPath)) }       // S04 optional: the tableau's two lanterns
     }

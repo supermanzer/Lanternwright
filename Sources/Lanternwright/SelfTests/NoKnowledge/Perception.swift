@@ -47,7 +47,7 @@ final class Perception {
     func visible(range: Float = 250) -> [Seen] {
         let cam = game.camera, f = cam.forward
         var out: [Seen] = []
-        for it in game.interactables where it.enabled {
+        for it in game.interactables where it.enabled && game.offers(it.id) {          // a player sees only what is offered
             let c = (it.min + it.max) * 0.5, d = c - cam.position, dist = simd_length(d)
             guard dist < range, dist < 5 || simd_dot(simd_normalize(d), f) > 0.34 else { continue }
             out.append(Seen(handle: it.id, prompt: game.displayPrompt(for: it) ?? it.prompt, at: c, distance: dist))
