@@ -26,6 +26,16 @@ Native Swift + Metal. No engine, no external assets. Everything (terrain, sky, w
 4. **Unhurried.** No death, no timers, no inventory juggling.
 5. **One internal logic.** One culture, one glyph language, one set of engineering rules.
 
+## 2a. Puzzle rules (from the ninth playtest; detail in `docs/plans/P03-one-law-per-world.md`)
+
+1. **One world, one law.** Show it harmlessly first, then use it, then use it in a way that needs thought.
+2. **Never offer what cannot happen.** Prompts only for actions that do something now, naming only what is held or seen.
+3. **The world carries the sequence** (pipes, worn paths, carvings, sight lines). A guide light is a rescue, not the plan.
+4. **Every attempt answers, and says which way it was wrong.**
+5. **The consequence is seen from where the player stands.**
+6. **Difficulty is deduction**, not hotspot hunting, tight timing or uninferable order.
+7. **The stranger test:** a reviewer with only frames and prompts must be able to say what to try next and why.
+
 ## 3. Premise (original)
 
 The player wakes on a stone dock on a small island in a still, mist-hung sea at perpetual dusk. The island belonged to **Ilse Varrow**, the last *Lanternwright*. She was a maker of lenses that could *fold light into other places*. Her lighthouse no longer shines. Scattered pages of her journal describe resonance stones that tune the lighthouse lens, and her growing unease about her brother **Oren**, who wanted to use the lenses for something else.
