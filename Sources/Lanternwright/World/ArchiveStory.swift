@@ -124,22 +124,34 @@ enum ArchiveStory {
             m.box(size: SIMD3(w, len, 0.02), surface: ink, transform: translation(SIMD3((a.x + b.x) / 2, (a.y + b.y) / 2, 0)) * rotationZ(atan2(d.x, d.y) * -1))
         }
         func disc(_ c: SIMD2<Float>, _ r: Float) { m.cylinder(radiusTop: r, radiusBottom: r, height: 0.02, segments: 14, smooth: false, surface: ink, transform: translation(SIMD3(c.x, c.y, 0.01)) * rotationX(Float.pi / 2)) }
-        let kneel = p == .kneeling
-        let hip: Float = kneel ? 0.28 : 0.45, shoulder: Float = kneel ? 0.62 : 0.78
-        disc(SIMD2(p == .turnedAway ? 0.02 : 0, shoulder + 0.13), 0.075)                                  // head
-        bar(SIMD2(0, hip), SIMD2(0, shoulder), 0.2)                                                       // torso
-        if kneel { bar(SIMD2(0, hip), SIMD2(0.22, 0.12), 0.1); bar(SIMD2(0.22, 0.12), SIMD2(0.22, 0.0), 0.08); bar(SIMD2(0, hip), SIMD2(-0.1, 0.0), 0.1) }
-        else { bar(SIMD2(-0.05, hip), SIMD2(-0.07, 0.0), 0.09); bar(SIMD2(0.05, hip), SIMD2(0.07, 0.0), 0.09) }
+        // A water column as the player knows it: two walls of glass, a cap, a foot, and the water standing in it.
+        func column(_ x: Float, water: Float) {
+            for sx: Float in [-1, 1] { bar(SIMD2(x + sx * 0.085, 0), SIMD2(x + sx * 0.085, 1.08), 0.022) }
+            bar(SIMD2(x - 0.12, 1.09), SIMD2(x + 0.12, 1.09), 0.05)
+            bar(SIMD2(x - 0.12, 0.02), SIMD2(x + 0.12, 0.02), 0.05)
+            m.box(size: SIMD3(0.17, water, 0.018), surface: ink, transform: translation(SIMD3(x, water / 2, 0)))
+        }
+        func person(_ x: Float, hands: [SIMD2<Float>]) {
+            disc(SIMD2(x, 0.91), 0.075)
+            bar(SIMD2(x, 0.45), SIMD2(x, 0.78), 0.14)
+            for (sx, hand) in zip([Float(-1), 1], hands) {
+                bar(SIMD2(x + sx * 0.05, 0.45), SIMD2(x + sx * 0.07, 0.0), 0.08)
+                bar(SIMD2(x + sx * 0.06, 0.76), hand, 0.055)
+            }
+        }
         switch p {
-        case .standing, .turnedAway: bar(SIMD2(-0.1, shoulder), SIMD2(-0.13, hip - 0.05), 0.06); bar(SIMD2(0.1, shoulder), SIMD2(0.13, hip - 0.05), 0.06)
-        case .holdingLamp:
-            bar(SIMD2(-0.1, shoulder), SIMD2(-0.13, hip - 0.05), 0.06); bar(SIMD2(0.1, shoulder), SIMD2(0.3, shoulder - 0.1), 0.06)
-            m.box(size: SIMD3(0.1, 0.14, 0.02), surface: ink, transform: translation(SIMD3(0.33, shoulder - 0.2, 0)))                // the lamp
-        case .reaching: bar(SIMD2(-0.1, shoulder), SIMD2(-0.13, hip - 0.05), 0.06); bar(SIMD2(0.1, shoulder), SIMD2(0.5, shoulder + 0.02), 0.06)
-        case .raisingLens:
-            bar(SIMD2(-0.1, shoulder), SIMD2(-0.13, hip - 0.05), 0.06); bar(SIMD2(0.1, shoulder), SIMD2(0.2, shoulder + 0.3), 0.06)
-            m.cylinder(radiusTop: 0.13, radiusBottom: 0.13, height: 0.02, segments: 16, smooth: false, surface: ink, transform: translation(SIMD3(0.22, shoulder + 0.42, 0.01)) * rotationX(Float.pi / 2))      // the lens
-        case .kneeling: bar(SIMD2(-0.1, shoulder), SIMD2(-0.2, hip), 0.06); bar(SIMD2(0.1, shoulder), SIMD2(0.3, hip - 0.05), 0.06)
+        case .shuttingValve:
+            person(0, hands: [SIMD2(-0.13, 0.40), SIMD2(0.27, 0.62)])
+            column(0.60, water: 0.68)
+            bar(SIMD2(0.40, 0.68), SIMD2(0.80, 0.68), 0.022)                                                 // the line the water stands at
+            bar(SIMD2(0.30, 0), SIMD2(0.30, 0.56), 0.035)                                                    // the valve's standpipe
+            bar(SIMD2(0.30, 0.10), SIMD2(0.53, 0.10), 0.045)                                                 // and its pipe into the column
+            m.torus(major: 0.085, minor: 0.018, segments: 18, sides: 5, surface: ink, transform: translation(SIMD3(0.30, 0.62, 0)) * rotationX(Float.pi / 2))
+            for a: Float in [0, .pi / 2] { let d = SIMD2(cos(a), sin(a)) * 0.08; bar(SIMD2(0.30, 0.62) - d, SIMD2(0.30, 0.62) + d, 0.018) }          // spokes
+        case .joiningColumns:
+            person(0, hands: [SIMD2(-0.22, 0.38), SIMD2(0.22, 0.38)])
+            column(-0.50, water: 0.55); column(0.50, water: 0.55)
+            bar(SIMD2(-0.42, 0.36), SIMD2(0.42, 0.36), 0.07)                                                  // the pipe from one to the other
         }
         return m
     }

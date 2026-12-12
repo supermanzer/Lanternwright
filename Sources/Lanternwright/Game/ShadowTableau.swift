@@ -6,8 +6,10 @@ import Foundation
 ///
 /// This file is the STATE and the DATA (builder B). The cut-out meshes, the light and the wall are builder A's: they read `Game.tableauShown` and `ShadowTableaux.archive.figures(version)` and the item names
 /// below (posted on the board topic `story`). Nothing here gates anything; both versions seen is recorded (`ti_tableau_ilse`, `ti_tableau_oren`) for the optional third ending (S02 section 8).
+/// F11 A9 (#140, "curious but do not offer much in the way of clues"): each figure is caught in an ACT that shows the water columns' law (P03).
 enum TableauPosture: String, Equatable, CaseIterable {
-    case standing, holdingLamp, reaching, turnedAway, raisingLens, kneeling
+    case shuttingValve          // a hand on a valve's wheel beside a column whose water stands at a marked line: shut the valve and the level holds
+    case joiningColumns         // a pipe taken in both hands between two columns: joined, the waters stand level
 }
 
 /// One silhouette: who it is, where along the wall (0 left ... 1 right), how tall against the wall (fraction of the wall's height), its posture, and what it carries.
@@ -36,15 +38,16 @@ enum ShadowTableaux {
     /// The Archive's tableau: the evening Oren went through the lens, before the lamp was lit (the night the two accounts disagree about).
     static let archive = Tableau(
         id: "ti_tableau",
-        moment: "The evening Oren went through the lens first, before the lamp was lit: Ilse at her lamp, Oren at the lens, a wall of lamplight between them.",
+        moment: "The evening Oren went through the lens: Ilse shutting a valve to hold one column's water at its line, Oren joining two columns so their water stands level.",
         wall: "ti_tableau_wall",
         lanternItems: [.ilse: "ti_tableau_lantern_ilse", .oren: "ti_tableau_lantern_oren"],
-        // From Ilse's side: she stands at her lamp, upright, holding it, looking across; he is far off with his back to her and the lens raised. The gap is wide and she does not cross it.
-        ilseSide: [TableauFigure(who: .ilse, x: 0.22, height: 0.62, posture: .holdingLamp, carries: "lamp"),
-                   TableauFigure(who: .oren, x: 0.80, height: 0.66, posture: .raisingLens, carries: "lens")],
-        // From Oren's side: he is nearer the middle, half turned, one hand reaching back toward her; she is small and still at her lamp, held low. The gap is narrower and he does not close it.
-        orenSide: [TableauFigure(who: .oren, x: 0.34, height: 0.66, posture: .reaching, carries: "lens"),
-                   TableauFigure(who: .ilse, x: 0.74, height: 0.58, posture: .standing, carries: "lamp")])
+        // The two acts are the same in both accounts; who stands near and large, and how wide the gap between them, is what differs.
+        // From Ilse's side: she is large at her work, he is far off and small.
+        ilseSide: [TableauFigure(who: .ilse, x: 0.20, height: 0.66, posture: .shuttingValve, carries: nil),
+                   TableauFigure(who: .oren, x: 0.80, height: 0.50, posture: .joiningColumns, carries: nil)],
+        // From Oren's side: he is large and nearer the middle; she is small, beyond him.
+        orenSide: [TableauFigure(who: .oren, x: 0.36, height: 0.66, posture: .joiningColumns, carries: nil),
+                   TableauFigure(who: .ilse, x: 0.76, height: 0.50, posture: .shuttingValve, carries: nil)])
     /// The slow shift of the whole picture, -1...1 of a small drift (builder A scales it): a pure function of the game clock, so frames are reproducible.
     static func shift(_ t: Float) -> Float { sin(2 * .pi * t / 40) }
 }
