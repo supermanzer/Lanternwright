@@ -20,7 +20,9 @@ Read them with `.build/release/Lanternwright --feedback` (open the PNGs). Design
   > review: pass.
 - [ ] **A6 (#139) No light through stone.** Beams end where they meet a wall. Accept: frame at #139; selftest of beam length against wall geometry.
 - [ ] **A7 (#124) Glass Wood tones.** The altar lenses' and that island's tones are harsh: lower in frequency, softer attack and partials, consonant with each other (the three must stay tellable apart and matching the glyph ranks). Accept: level/spectrum selftest; list old and new Hz.
-- [ ] **A8 (#134, #109) The lens in hand.** Any remaining "Take the lens" or "Return through the lens" spot (Varrow, Glass Wood, Archive) has a clearly visible lens that disappears when taken. Accept: frame per spot.
+- [x] **A8 (#134, #109) The lens in hand.** Any remaining "Take the lens" or "Return through the lens" spot (Varrow, Glass Wood, Archive) has a clearly visible lens that disappears when taken. Accept: frame per spot.
+  > done: 2026-12-12 (a/f11: af3f5f1, 4fb236c). The glass stands in a brass rim on its own stand; taking it (or the fork) removes it, and a new game shows it again. "Return through the lens" spots are doorways and stay. B6: once `ArchiveRetired.live`, disable the two "Take" prompts too. Optional, not done: the disc reads more like a mirror than glass.
+  > review: pass.
 - [ ] **A9 (#140) Tableau.** After A1: the shadow figures show the law (one figure shutting a valve beside a column with water at a line; the other joining two columns) rather than two posed figures. Accept: frames of both sides.
 
 ## Builder B (Game, story, movement, navigation, pages)
