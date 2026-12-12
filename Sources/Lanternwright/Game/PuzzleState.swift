@@ -16,8 +16,8 @@ enum GameEvent: Equatable {
     case drone(Int, Bool)
     case droneSour       // a wrong strike: the drone detunes and fades
     case droneBloom      // the puzzle is solved: the full chord blooms
-    /// The lamp's answer motif (S03.4, builder A plays it): once on the return to Varrow after the altar, and again each time the player comes within `Game.answerPhraseRadius` of the lighthouse door after
-    /// `Game.answerPhraseQuiet` seconds away. Never once the door is open or a route is begun.
+    /// The lamp's phrase (S03.4, F11 B4: the answer to the door plates; builder A plays it): on the return to Varrow after the altar, on coming within `Game.answerPhraseRadius` of the lighthouse door, and once a beam
+    /// cycle while the player stays. Never once the door is open or a route is begun.
     case answerPhrase
     /// S04.4: a sluice gate of the Tide Archive opening (true) or closing (false), and the tuning fork's tone for a stone held (true) or let go: builder B's Archive audio plays them.
     case sluice(Int, Bool)

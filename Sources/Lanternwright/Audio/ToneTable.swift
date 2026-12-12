@@ -8,8 +8,10 @@ enum ToneTable {
     static let glassHz: [Float] = [293.66, 369.99, 440.00, 523.25, 587.33]
     /// The bell buoy's note: G4, the fourth above the stones' D, so it sounds like a different, further thing.
     static let buoyHz: Float = 392.00
+    /// F11 B4 (#126): the lamp's phrase IS the door's answer: the plates (0 tide, 1 wind, 2 stone) in the order they are struck. The notes, the beam's flashes (`BeamSignal`) and the plate puzzle all read this.
+    static let answerPlates: [Int] = [1, 2, 1, 0]
     /// S03.4: the lamp's answer, four notes made only of the stones' tones (so it is the island's own voice): A4, D5, A4, then home to D4, struck at `answerDelays` seconds.
-    static let answerHz: [Float] = [stoneHz[1], stoneHz[2], stoneHz[1], stoneHz[0]]
+    static let answerHz: [Float] = answerPlates.map { stoneHz[$0] }
     static let answerDelays: [Float] = [0, 0.55, 1.1, 1.9]
     /// The stone drone sits an octave below the stones' own tones.
     static let droneHz: [Float] = stoneHz.map { $0 / 2 }

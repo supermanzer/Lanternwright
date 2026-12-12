@@ -215,11 +215,11 @@ extension SelfTestRunner {
     /// is a change in how the game plays for someone who knows nothing, so it fails here until the pin is moved on purpose (and `P02-acceptance-report.md` regenerated).
     static let pinnedBlindSolved: [PageAuthor: [String]] = [
         .ilse: ["altar", "archive-catalogue", "archive-marks", "archive-pipes", "chime-pool", "door-plates", "stones"],
-        .oren: ["altar", "archive-marks", "archive-orrery", "chime-pool", "door-plates", "stones"],          // F11 B2 (Q144): the orrery and the beam ring swap with the tide phase the bot arrives at; B6 retires both
+        .oren: ["altar", "archive-marks", "chime-pool", "door-plates", "stones"],          // F11 B2, B4 (Q144): the orrery and the beam ring depend on the tide phase the bot arrives at; B6 retires both
     ]
     static let pinnedHelped: [PageAuthor: [String]] = [
         .ilse: ["mirror-court"],
-        .oren: ["archive-gates-beam", "lens-ring", "mirror-court"],
+        .oren: ["archive-gates-beam", "archive-orrery", "lens-ring", "mirror-court"],
     ]
     /// The most presses a puzzle the blind player solved may have taken (its designed least is 3 to 6): a row of three to five things found by trial costs a few dozen, not a few hundred.
     static let blindPressBudget = 40

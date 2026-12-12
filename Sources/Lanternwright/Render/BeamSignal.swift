@@ -4,19 +4,17 @@ import simd
 /// every `period` seconds, so frames are reproducible:
 ///   0-10 s   two long sweeps (5 s each, a half turn each: with the two opposite beams the whole circle is swept twice per 10 s, three times the old rate), ending on the trail heading;
 ///   10-16 s  the REST: one beam standing still along the trail toward the door (from the lens at Layout.causewayStart's side, where the player arrives);
-///   16 s on  THREE GROUPS (P02.3): the beam, brighter and at the door (the south face), is lit for `Layout.Navigation.SignalPattern.groupSeconds` (long, short, middle) with dark gaps between,
-///            then dark: a faint ember until the cycle begins again (`period` = 27 s).
+///   16 s on  THE LAMP'S PHRASE (F11 B4): the beam, brighter and at the door (the south face), flashes once per note of `ToneTable.answerHz`, at `ToneTable.answerDelays`, then dark: a faint ember until the
+///            cycle begins again. The game rings the phrase at `ringClock` of its signal clock, so what is heard and what is seen are one thing.
 /// The old continuous turning never returns while the signal is on.
 enum BeamSignal {
     typealias Pattern = Layout.Navigation.SignalPattern
     static let restEnd: Float = 16
-    /// The clock windows (start, end), within one period, in which each group is lit.
-    static let groupWindows: [(start: Float, end: Float)] = {
-        var t = restEnd + Pattern.leadSeconds, out: [(Float, Float)] = []
-        for d in Pattern.groupSeconds { out.append((t, t + d)); t += d + Pattern.gapSeconds }
-        return out
-    }()
-    static let period: Float = groupWindows.last!.end + Pattern.tailSeconds
+    /// The clock at which the phrase begins (the first flash).
+    static let ringClock: Float = restEnd + Pattern.leadSeconds
+    /// The clock windows (start, end), within one period, of the flashes: one per note.
+    static let flashWindows: [(start: Float, end: Float)] = ToneTable.answerDelays.map { (ringClock + $0, ringClock + $0 + Pattern.flashSeconds) }
+    static let period: Float = flashWindows.last!.end + Pattern.tailSeconds
     struct Pose { var heading: Float; var intensity: Float; var opposite: Bool; var flash: Bool }
 
     /// The heading (radians, 0 = north = -z, clockwise: the beam's direction is (sin h, 0, -cos h)) from the lens to a point.
@@ -40,8 +38,8 @@ enum BeamSignal {
             let breath = 1 + 0.06 * sin((t - 10) * 1.4)
             return Pose(heading: trail, intensity: breath * ramp(t, 10, 10.6), opposite: false, flash: false)
         }
-        for w in groupWindows where t >= w.start - 0.01 && t < w.end + 0.01 {
-            let up = ramp(t, w.start, w.start + 0.12) * (1 - ramp(t, w.end - 0.12, w.end))
+        for w in flashWindows where t >= w.start - 0.01 && t < w.end + 0.01 {
+            let up = ramp(t, w.start, w.start + 0.07) * (1 - ramp(t, w.end - 0.07, w.end))
             return Pose(heading: door, intensity: 0.05 + 2.4 * up, opposite: false, flash: true)
         }
         return Pose(heading: door, intensity: 0.05, opposite: false, flash: false)

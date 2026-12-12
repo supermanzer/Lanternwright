@@ -104,10 +104,10 @@ extension SelfTestRunner {
 
         // A wrong strike resets softly, and the set can then be done.
         let w = readyGame()
-        strike(w, [1])
-        let wevs = w.drainEvents()
-        check(chimes(wevs) == [.wind, .fail] && wevs.contains(.droneSour) && w.tonePlates.sequence.isEmpty, "plates: wind first is wrong: a soft fail, the tones sour, nothing is held")
         strike(w, [0])
+        let wevs = w.drainEvents()
+        check(chimes(wevs) == [.tide, .fail] && wevs.contains(.droneSour) && w.tonePlates.sequence.isEmpty, "plates: tide first is wrong: a soft fail, the tones sour, nothing is held")
+        strike(w, [1])
         check(w.tonePlates.sequence.isEmpty, "plates: while the reset is under way a strike only rings")
         w.simulate(seconds: TonePlatePuzzle.Timing.wrongResetDelay + 0.2)
         strike(w, TonePlatePuzzle.order); w.simulate(seconds: 5)
@@ -122,8 +122,8 @@ extension SelfTestRunner {
         let p = readyGame()
         strike(p, Array(TonePlatePuzzle.order.prefix(2))); p.simulate(seconds: 30)
         check(p.tonePlates.sequence == Array(TonePlatePuzzle.order.prefix(2)) && !p.state.has(Game.doorOpenFlag), "plates: two plates struck and left for 30 s: still two, no door")
-        strike(p, [TonePlatePuzzle.order[2]]); p.simulate(seconds: 5)
-        check(p.state.has(Game.doorOpenFlag), "plates: the third, much later, completes it")
+        strike(p, Array(TonePlatePuzzle.order.dropFirst(2))); p.simulate(seconds: 5)
+        check(p.state.has(Game.doorOpenFlag), "plates: the rest, much later, complete it")
         // Repeating a plate is a wrong strike.
         let r = readyGame()
         strike(r, [TonePlatePuzzle.order[0], TonePlatePuzzle.order[0]])
@@ -199,34 +199,24 @@ extension SelfTestRunner {
         var ok = bot.walk(to: SIMD3(lh.x + 2.1, 0, lh.z + 5.4), within: 0.7, straight: true)
         for k in TonePlatePuzzle.order { ok = ok && bot.click(names[k]); bot.wait(0.4) }
         bot.wait(TonePlatePuzzle.Timing.answerDelay + TonePlatePuzzle.Timing.openDelay + 1)
-        check(ok && b.state.has(Game.doorOpenFlag), "plates: a bot walks up, touches the plates in the beam's order with real clicks, and the door opens")
+        check(ok && b.state.has(Game.doorOpenFlag), "plates: a bot walks up, touches the plates in the phrase's order with real clicks, and the door opens")
         let bw = readyGame()
         let bbot = PlaythroughBot(bw)
         bw.player = Player(position: SIMD3(lh.x + 2.1, lh.y + 0.9, lh.z + 9), yaw: .pi)
         bw.player.position.y = bw.scene.groundHeight(x: bw.player.position.x, z: bw.player.position.z)
         _ = bbot.walk(to: SIMD3(lh.x + 2.1, 0, lh.z + 5.4), within: 0.7, straight: true)
-        for k in [1, 0, 1, 2] { _ = bbot.click(names[k]); bbot.wait(0.4) }
+        for k in [0, 1, 0, 2] { _ = bbot.click(names[k]); bbot.wait(0.4) }
         bbot.wait(6)
-        check(!bw.state.has(Game.doorOpenFlag), "plates: a bot touching them wrongly (wind, tide, wind, stone) does not open the door")
+        check(!bw.state.has(Game.doorOpenFlag), "plates: a bot touching them wrongly (tide, wind, tide, stone) does not open the door")
 
-        // P02.3 (Q50, Q78): the answer is the beam's rhythm, read by RANK from the flash lengths A's SignalPattern sets (long = stone, middle = wind, short = tide), in the order flashed.
-        let pat = Layout.Navigation.SignalPattern.groupSeconds
-        check(TonePlatePuzzle.order == [2, 0, 1] && TonePlatePuzzle.order == Layout.Navigation.SignalPattern.ranks && Set(TonePlatePuzzle.order) == [0, 1, 2], "plates: the answer is data read from the beam: stone, tide, wind (\(TonePlatePuzzle.order))")
-        check(TonePlatePuzzle.order != TonePlatePuzzle.legacyOrder && TonePlatePuzzle.order != TonePlatePuzzle.legacyOrder.reversed(), "plates: and it is neither the stones' order (the old answer, now the Notebook's hint) nor its reverse")
-        // What a player (or a bot) reads from the beam itself: sample the real signal, take each lit stretch's length, and rank them. The ramps trim each flash by ~0.15 s; the ranks do not move.
-        var lit: [Float] = [], run: Float = 0
-        let dt: Float = 1.0 / 120
-        var t: Float = 0
-        while t < BeamSignal.period * 2 {
-            let on = BeamSignal.pose(clock: t).flash && BeamSignal.pose(clock: t).intensity > 1.2         // bright, at the door: a flash a viewer reads as ON
-            if on { run += dt } else if run > 0 { lit.append(run); run = 0 }
-            t += dt
-        }
-        let oneCycle = Array(lit.prefix(3))
-        check(lit.count == 6 && oneCycle.count == 3, "plates: the beam shows three lit stretches a cycle (\(lit.count) in two cycles)")
-        check(zip(oneCycle, pat).allSatisfy { $0 < $1 && $0 > $1 - 0.4 }, "plates: the ramps trim each lit stretch by a few tenths of a second (read \(oneCycle.map { String(format: "%.2f", $0) }), set \(pat))")
-        check(TonePlatePuzzle.order(fromGroupSeconds: oneCycle) == TonePlatePuzzle.order, "plates: ranking what the beam is seen to do gives the same order as the constants (rank, not exact seconds)")
-        check(TonePlatePuzzle.order(fromGroupSeconds: [1, 2, 3]) == [0, 1, 2] && TonePlatePuzzle.order(fromGroupSeconds: [3, 1, 2]) == [2, 0, 1] && TonePlatePuzzle.order(fromGroupSeconds: [2.0, 2.0, 0.5]) == [1, 1, 0], "plates: the ranking itself (a tie is not a pattern: it names the same plate twice)")
+        // F11 B4 (#126): the phrase and the plate order are one datum.
+        check(TonePlatePuzzle.order == ToneTable.answerPlates && ToneTable.answerHz == TonePlatePuzzle.order.map { ToneTable.stoneHz[$0] } && TonePlatePuzzle.order == [1, 2, 1, 0], "plates: the answer is the lamp's phrase, one datum: the plates in the order of the notes (\(TonePlatePuzzle.order))")
+        check(TonePlatePuzzle.order != TonePlatePuzzle.legacyOrder && BeamSignal.flashWindows.count == TonePlatePuzzle.order.count, "plates: it is not the stones' order, and the beam flashes once per strike")
+        // A player who only HEARS the phrase can open the door: each note's pitch names a plate by the pitch that plate sounds.
+        let ear = readyGame()
+        let heard = ToneTable.answerHz.map { hz in ToneTable.stoneHz.firstIndex(of: hz)! }
+        strike(ear, heard); ear.simulate(seconds: 6)
+        check(ear.state.has(Game.doorOpenFlag), "plates: striking the plates whose tones the lamp rang, in the order rung, opens the door (\(heard))")
         // The old order no longer opens the door; the beam's does.
         let oldO = readyGame(); strike(oldO, TonePlatePuzzle.legacyOrder); oldO.simulate(seconds: 6)
         check(!oldO.state.has(Game.doorOpenFlag), "plates: the stones' old order (tide, wind, stone) no longer opens the door")

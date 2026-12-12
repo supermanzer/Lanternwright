@@ -685,3 +685,8 @@ Defaults taken. (1) "All three stones have been struck" means three different st
 ### Q145 (2026-12-12, builder B, F11 B3, #123): striking takes the rubbing
 Striking a stone (awake or not) now writes both its tone and its rubbing. The close look still records a rubbing too, which is how a player gets one without striking. The empty slot reads "touch the stone to take it". This undoes the P02.2 carry step for anyone who strikes, at the user's report that the slots stayed blank after solving.
 *Status:* open until the user plays it.
+
+### Q146 (2026-12-12, builder B, F11 B4, #126): the door is answered with the lamp's phrase
+Defaults taken. (1) The answer is the four notes as rung: wind, stone, wind, tide (`ToneTable.answerPlates`, the one datum). (2) The beam no longer flashes three lengths: it flashes once with each note (period 27 s to about 21.7 s), and the plates' three length bars are removed. (3) The lamp rings on the return, on coming within 40 m of the door (the beam's cycle restarts so the two stay together), and once a cycle while the player stays; the once-a-cycle ring holds back while part of the answer is struck or a plate was struck in the last 8 s (a return or an arrival rings regardless). (4) A deaf player sees four flashes but not their pitch: there is no visual-only route now. (5) The puzzle graph's G9 rule gains a third hearing puzzle (pinned). (6) The blind bot learned to give a heard tune back; its Oren orrery pins moved again with the tide phase.
+(7) Oren's orrery has LOST its clue: its collar notches were read from the three flash lengths, which are gone. It can still be found by trial (six notches), which breaks P03 rule 6 until B6 retires the orrery.
+*Status:* open until the user plays it; (7) open until B6 lands.

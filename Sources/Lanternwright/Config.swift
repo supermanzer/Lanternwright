@@ -451,7 +451,7 @@ enum Viewpoints {
         case "lh-plates3", "lh-plates8":    // A6: the plates from 3 m and 8 m out on the door's axis side (what a player sees walking up to the door)
             let c = TonePlates.world(1), out = simd_normalize(SIMD3(c.x - Layout.lighthouse.x, 0, c.z - Layout.lighthouse.z))
             return Self.lookFrom(c + out * (name == "lh-plates3" ? 3 : 8) + SIMD3(0, 0.3, 0), at: c)
-        case "lh-plates":    // A5: the three door plates with their signal-length bars, from 1.5 m out
+        case "lh-plates":    // A5: the three door plates, from 1.5 m out
             let c = TonePlates.world(1), out = simd_normalize(SIMD3(c.x - Layout.lighthouse.x, 0, c.z - Layout.lighthouse.z))
             return Self.lookFrom(c + out * 1.5 + SIMD3(0, 0.05, 0), at: c)
         case "lh-door":  return Camera(position: SIMD3(-30, 70.75, -41.0), yaw: 0, pitch: 0.06)        // 2.8 m back from the door, on the approach: the arch, jambs, threshold and steps in frame (R06; the 0.8 m view showed only planks)

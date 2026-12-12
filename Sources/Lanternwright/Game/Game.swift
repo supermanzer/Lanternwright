@@ -73,6 +73,7 @@ final class Game {
         lensPortal = LensPortalPuzzle(scene: scenes[.varrow]!, state: state, emit: { [weak self] in self?.pending.append($0) }, gate: { [weak self] in self?.gate ?? GateState.evaluate(altarSolved: false, pages: [], resolved: []) }, say: { [weak self] in self?.showBanner($0) },
                                      sealed: { [weak self] in self?.portalSealed ?? false })
         tonePlates.hint = { [weak self] in self?.logNote("plates_hint") }
+        tonePlates.struck = { [weak self] in if let self { self.lastPlateStrike = self.time } }
         puzzles = [puzzle] + [tonePlates as WorldPuzzle, lensPortal as WorldPuzzle] + (glass.map { [$0] } ?? [])
         if Game.tideArchiveEnabled {
             let t = TideArchivePuzzle(state: state, animator: animator, emit: { [weak self] in self?.pending.append($0) }, level: { [weak self] in Tide.level(self?.time ?? 0) },
@@ -440,21 +441,36 @@ final class Game {
 
     // MARK: The answer phrase (S03.4: builder A plays it)
 
-    /// Within this distance of the lighthouse door the phrase sounds, if the player has been away from it for `answerPhraseQuiet` seconds (or has not been near it since the return).
-    static let answerPhraseRadius: Float = 40, answerPhraseQuiet: Float = 60
-    /// The game time the player was last within the radius (-infinity: not since the return).
-    private var lastNearDoor: Float = -.infinity
+    /// F11 B4 (#126): the phrase is the door's answer, so it has to be there to be heard. It rings on the return, on coming within this distance of the door, and once per beam cycle while the player stays.
+    static let answerPhraseRadius: Float = 40
+    /// From coming to the door to the ring; from the return to the ring (the white has cleared); how soon after a ring a new approach may ring again; how long after a plate is struck the lamp holds back.
+    static let answerArrivalDelay: Float = 0.4, answerReturnDelay: Float = 0.6, answerRearm: Float = 6, answerPlateHush: Float = 8
+    private var signalOrigin: Float = 0
+    private var wasNearDoor = false
+    private var returnRing = false, returnDue = false, arrivalRing = false
+    private var lastPhrase: Float = -100, lastPlateStrike: Float = -100
     /// The lamp is waiting: the altar is solved, and the player has neither opened the door nor begun a route.
     var answerPhraseOpen: Bool { state.has("gw_end") && !state.has(Game.doorOpenFlag) && chosenPath == nil }
+    /// Where the beam's signal cycle stands. The phrase sounds as this passes `BeamSignal.ringClock`, which is when the beam begins to flash it.
+    var signalClock: Float {
+        let t = (time - signalOrigin).truncatingRemainder(dividingBy: BeamSignal.period)
+        return t < 0 ? t + BeamSignal.period : t
+    }
+    private func ringIn(_ delay: Float) { signalOrigin = time + delay - BeamSignal.ringClock }
 
-    /// Each frame: coming within the radius of the door after a quiet minute (or for the first time since the return) sounds the phrase once; staying near does not repeat it.
+    /// Each tick: an approach restarts the beam's cycle just before its flashes; the ring goes with the flashes.
     private func updateAnswerPhrase() {
-        guard world == .varrow, !isTraveling, answerPhraseOpen else { return }
+        guard world == .varrow, !isTraveling, answerPhraseOpen else { wasNearDoor = false; return }
         let door = Layout.Navigation.signalDoorPoint
-        let d = simd_length(SIMD2(player.position.x - door.x, player.position.z - door.z))
-        guard d <= Game.answerPhraseRadius else { return }
-        if time - lastNearDoor > Game.answerPhraseQuiet { pending.append(.answerPhrase) }
-        lastNearDoor = time
+        let near = simd_length(SIMD2(player.position.x - door.x, player.position.z - door.z)) <= Game.answerPhraseRadius
+        if returnDue { returnDue = false; ringIn(Game.answerReturnDelay) }          // counted from the first tick the player has control again, not from the swap under the white
+        if near && !wasNearDoor && !returnRing && time - lastPhrase > Game.answerRearm { arrivalRing = true; ringIn(Game.answerArrivalDelay) }          // coming back rings even over a part-struck answer
+        wasNearDoor = near
+        let since = time - signalOrigin - BeamSignal.ringClock
+        guard (since / BeamSignal.period).rounded(.down) != ((since - Game.tick) / BeamSignal.period).rounded(.down) else { return }
+        guard returnRing || (near && (arrivalRing || (tonePlates.sequence.isEmpty && time - lastPlateStrike > Game.answerPlateHush))) else { arrivalRing = false; return }
+        returnRing = false; arrivalRing = false; lastPhrase = time
+        pending.append(.answerPhrase)
     }
 
     // MARK: The return (S03.4)
@@ -832,7 +848,7 @@ final class Game {
         pending.append(.worldChanged(kind))
         if kind == .varrow && state.has("gw_end") {
             showBanner("The lamp still burns. You carry two accounts now.")
-            if answerPhraseOpen { pending.append(.answerPhrase) }                  // the return itself
+            if answerPhraseOpen { returnRing = true; returnDue = true }                  // the return itself, wherever the player stands
         }
     }
 
@@ -890,6 +906,7 @@ final class Game {
         animator.update(Game.tick)
         if !isTraveling { lensPortal.step(Game.tick) }                           // not while the world is changing under the player
         time += Game.tick
+        updateAnswerPhrase()
         let target = atmosphereTargets
         mistScale += (target.mist - mistScale) * min(1, Game.tick / 12)        // about 12 s to thin
         beamAmount += (target.beam - beamAmount) * min(1, Game.tick / 4)       // about 4 s to fade in
@@ -961,7 +978,6 @@ final class Game {
         syncInterior()
         syncSeals()
         checkPortalStep()
-        updateAnswerPhrase()
 
         player.applyLook(input.look * LookCloser.lookScale(zoom: zoomAmount), dt: dt, nav: journal.isOpen || isTraveling ? nil : Layout.Navigation.active(for: world), assistScale: LookCloser.lookScale(zoom: zoomAmount))     // slower aim when zoomed, so it stays controllable
         accumulator += running

@@ -107,27 +107,58 @@ extension SelfTestRunner {
         check(!route.isEmpty && length > 250 && length < 520, "return: a route along the corridors exists from the lens-islet arrival to the lighthouse door: \(Int(length)) m over \(route.count) centre-line nodes")
         check(arrived && seconds < 170, "return: the player walks it with the real controller: \(Int(seconds)) s (arrived \(arrived))")
 
-        // The answer phrase (S03.4, builder A plays it): once on the return, again within 40 m of the door after 60 s away; never before the altar, in the Glass Wood, or once the door is open.
+        // The answer phrase (S03.4; F11 B4, it is the door's answer): on the return, on coming to the door, and once per beam cycle while the player stays; always as the beam begins to flash it.
         func phrases(_ g: Game) -> Int { g.drainEvents().filter { $0 == .answerPhrase }.count }
         let doorPt = Layout.Navigation.signalDoorPoint
         func at(_ g: Game, _ d: Float) { g.player = Player(position: SIMD3(doorPt.x, 0, doorPt.z + d), yaw: 0); g.player.position.y = g.scene.groundHeight(x: doorPt.x, z: doorPt.z + d) }
+        /// Tick through `seconds`, returning the signal clock at each ring.
+        func rings(_ g: Game, _ seconds: Float) -> [Float] {
+            var out: [Float] = []
+            for _ in 0..<Int(seconds / Game.tick) { g.fixedStep(input: InputState()); if phrases(g) > 0 { out.append(g.signalClock) } }
+            return out
+        }
+        func inStep(_ r: [Float]) -> Bool { r.allSatisfy { $0 >= BeamSignal.ringClock - 1e-3 && $0 < BeamSignal.ringClock + 2 * Game.tick } }
         let ph = twoWorlds(); step(ph); _ = ph.drainEvents()
         ph.state.set("gw_end"); ph.travel(to: .glassWood); _ = ph.drainEvents()
-        ph.travel(to: .varrow)
-        check(phrases(ph) == 1, "phrase: the return to Varrow after the altar sounds it once")
-        at(ph, 120); step(ph, 4)
-        check(phrases(ph) == 0, "phrase: far from the door it is quiet")
-        at(ph, 39); step(ph, 2)
-        check(phrases(ph) == 1, "phrase: coming within 40 m of the door (the first time since the return) sounds it")
-        step(ph, 20)
-        check(phrases(ph) == 0, "phrase: staying near does not repeat it")
-        at(ph, 60); ph.simulate(seconds: 20); step(ph, 2); at(ph, 30); step(ph, 2)
-        check(phrases(ph) == 0, "phrase: away for 20 s only, it does not sound again")
-        at(ph, 60); ph.simulate(seconds: 65); step(ph, 2); at(ph, 30); step(ph, 2)
-        check(phrases(ph) == 1, "phrase: away for over a minute, coming near sounds it again")
+        ph.travel(to: .varrow); at(ph, 120)
+        let onReturn = rings(ph, Game.answerReturnDelay + 0.5)
+        check(onReturn.count == 1 && inStep(onReturn), "phrase: a return to Varrow after the altar rings it once, far from the door too, as the beam flashes it (clocks \(onReturn))")
+        check(rings(ph, BeamSignal.period * 2).isEmpty, "phrase: far from the door it is then quiet")
+        at(ph, 39)
+        let near = rings(ph, Game.answerArrivalDelay + 0.2)
+        check(near.count == 1 && inStep(near), "phrase: coming within 40 m of the door rings it at once, the beam with it")
+        let stay = rings(ph, BeamSignal.period * 3)
+        check(stay.count == 3 && inStep(stay), "phrase: staying at the door it rings once a beam cycle (\(stay.count) in three), each with the flashes")
+        at(ph, 60); _ = rings(ph, Game.answerRearm + 1); at(ph, 30)
+        let back = rings(ph, Game.answerArrivalDelay + 0.2)
+        check(back.count == 1 && inStep(back), "phrase: walking away and coming back rings it again at once")
+        at(ph, 45); _ = rings(ph, 0.3); at(ph, 30)
+        check(rings(ph, Game.answerArrivalDelay + 0.2).isEmpty, "phrase: stepping over the edge and back straight after a ring does not ring it again")
+        // The lamp holds back while the player is answering.
+        ph.tonePlates.strike(TonePlatePuzzle.order[0]); _ = ph.drainEvents()
+        check(rings(ph, BeamSignal.period).isEmpty, "phrase: with part of the answer struck and held, the lamp does not ring over it")
+        // Coming back rings even with one right plate still held (the held part never expires).
+        at(ph, 90); _ = rings(ph, Game.answerRearm + 1); at(ph, 30)
+        let held = rings(ph, Game.answerArrivalDelay + 0.2)
+        check(!ph.tonePlates.sequence.isEmpty && held.count == 1 && inStep(held), "phrase: walking away and back with part of the answer held rings it again (\(held.count))")
+        // The real crossing, under the white: the ring comes just after control does, not a beam cycle later.
+        let fx = twoWorlds(); step(fx); fx.state.set("gw_end"); fx.travel(to: .glassWood); step(fx); _ = fx.drainEvents()
+        fx.fadeThrough(to: .varrow)
+        var ft: Float = 0, control: Float?, rang: Float?
+        while rang == nil && ft < BeamSignal.period {
+            fx.fixedStep(input: InputState()); ft += Game.tick
+            if control == nil && !fx.isTraveling { control = ft }
+            if phrases(fx) > 0 { rang = ft }
+        }
+        check(control != nil && rang != nil && rang! >= control! && rang! - control! < Game.answerReturnDelay + 0.2, "phrase: through the real crossing the ring follows control by under a second (control \(control ?? -1), ring \(rang ?? -1))")
+        ph.journal.isOpen = true
+        var quiet = 0, t = 500.0
+        for _ in 0..<Int(BeamSignal.period * 2 * 20) { t += 0.05; ph.advance(now: t, input: InputState()); quiet += phrases(ph) }
+        ph.journal.isOpen = false
+        check(quiet == 0, "phrase: with the journal open the lamp does not ring")
         let nope = twoWorlds(); step(nope); _ = nope.drainEvents()
         at(nope, 20); step(nope, 4)
-        check(phrases(nope) == 0, "phrase: before the altar it never sounds, near the door or not")
+        check(phrases(nope) == 0 && rings(nope, BeamSignal.period).isEmpty, "phrase: before the altar it never sounds, near the door or not")
         nope.travel(to: .glassWood); nope.state.set("gw_end"); _ = nope.drainEvents(); step(nope, 4)
         check(phrases(nope) == 0, "phrase: in the Glass Wood it does not sound")
         let shutDoor = twoWorlds(); shutDoor.state.set("gw_end"); shutDoor.state.set(Game.doorOpenFlag); step(shutDoor); _ = shutDoor.drainEvents()

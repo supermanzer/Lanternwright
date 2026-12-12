@@ -22,6 +22,7 @@ final class Perception {
         case page                  // a page picked up
         case arrival               // the whiteout of a crossing
         case dull                  // one dull, quiet tick: "not yours" (a dormant machine)
+        case phrase([String])  // a short tune rung out, each note named as the same note is named when a thing sounds it
         case other
     }
 
@@ -81,6 +82,8 @@ final class Perception {
     func trailPoints() -> [SIMD2<Float>] { (Layout.Navigation.active(for: game.world)?.trails ?? []).flatMap { $0.points } }
 
     // MARK: Sound
+    /// The last tune that was rung (empty: none yet).
+    private(set) var lastPhrase: [String] = []
     /// Everything that sounded since the last call.
     func listen() -> [Sound] {
         var out: [Sound] = []
@@ -98,6 +101,9 @@ final class Perception {
             case .bell(let bay, let sour): out.append(sour ? .sour : .tone("bell\(bay)"))
             case .orreryTick(let k, _): out.append(.tone("brass\(k)"))
             case .dormant: out.append(.dull)
+            case .answerPhrase:
+                lastPhrase = ToneTable.answerHz.map { hz in Self.sound(of: [ChimeKind.tide, .wind, .stone][ToneTable.stoneHz.firstIndex(of: hz)!]) }.map { if case .tone(let n) = $0 { return n }; return "" }
+                out.append(.phrase(lastPhrase))
             default: out.append(.other)
             }
         }

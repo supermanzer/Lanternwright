@@ -15,7 +15,7 @@ extension SelfTestRunner {
         "G6 archive-catalogue", "G6 archive-orrery",
         "G7 lens-ring senses",
         "G8 stones clues", "G8 archive-marks clues",
-        "G9 archive-gates+lens-ring", "G9 chime-pool+stones",
+        "G9 archive-gates+lens-ring", "G9 chime-pool+door-plates+stones",          // F11 B4: the door is answered by ear, a third hearing puzzle (the user asked for the ringing to be the clue)
         "G10 archive-gates-beam page 13", "G10 archive-pipes page 13", "G10 stones page 3",
     ].sorted()
 
@@ -162,7 +162,7 @@ extension SelfTestRunner {
         check(search.solutions == 1 && search.cheapest == byHand && g.node("mirror-court")?.manipulations == byHand, "puzzlegraph: the mirror court has exactly 1 of 1728 settings and the fewest clicks from where it is found is \(byHand) (search: \(search))")
         check(g.node("lens-ring")?.manipulations == 3, "puzzlegraph: the lens ring is 3 clicks from where it starts to the receiver")
         check(g.node("archive-gates-beam")?.manipulations == 5, "puzzlegraph: the prism ring is 5 clicks through the three marks in order (2 + 1 + 2)")
-        check(g.node("stones")?.manipulations == 3 && g.node("door-plates")?.manipulations == 3 && g.node("chime-pool")?.manipulations == 3 && g.node("archive-pipes")?.manipulations == 3 && g.node("archive-catalogue")?.manipulations == 3 && g.node("archive-marks")?.manipulations == 3, "puzzlegraph: three strikes or touches each for the stones, plates, chimes, pipes, bays and marks")
+        check(g.node("stones")?.manipulations == 3 && g.node("door-plates")?.manipulations == 4 && g.node("chime-pool")?.manipulations == 3 && g.node("archive-pipes")?.manipulations == 3 && g.node("archive-catalogue")?.manipulations == 3 && g.node("archive-marks")?.manipulations == 3, "puzzlegraph: three strikes or touches each for the stones, chimes, pipes, bays and marks, four for the plates")
 
         // What the text says, and where the structure sits.
         check(g.pages.filter(\.statesOrder).map(\.id) == [3, 5, 6, 13], "puzzlegraph: the pages that state the order in words are 3, 5, 6 and 13 (\(g.pages.filter(\.statesOrder).map(\.id)))")

@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate {
         game.uiPaused = !titleActive && (overlay.feedbackOpen || overlay.menuOpen || overlay.introOpen)          // F11 B2 (#121): nothing times out while the player is typing or in a menu
         game.advance(now: now, input: sampled)
         renderer.world = game.world                                        // draw the world the player is in
-        renderer.mistScale = game.mistScale; renderer.beamIntensity = game.beamAmount; renderer.marginPressure = game.player.marginPressure; renderer.beamSignal = game.lighthouseSignal; renderer.interiorOpen = game.interiorApplied; renderer.worldTime = Renderer.windClock(game: game)
+        renderer.mistScale = game.mistScale; renderer.beamIntensity = game.beamAmount; renderer.marginPressure = game.player.marginPressure; renderer.beamSignal = game.lighthouseSignal; renderer.signalClock = game.signalClock; renderer.interiorOpen = game.interiorApplied; renderer.worldTime = Renderer.windClock(game: game)
         syncOverlay(now: now)
         if now - lastSave > 15 { lastSave = now; writeSave() }          // autosave (position changes constantly)
         if saveDirty { writeSave() }                                    // progress events save immediately

@@ -5,7 +5,8 @@ import simd
 /// three WINDOWS and the prism's INPUTS (`World/OrenSite.swift`); this file makes the rules:
 ///  - **O1, the orrery (WATCH):** three brass arms sweep round the dial, one turn per tide cycle, and each lines up with one of the dome's windows once a cycle (`Orrery.alignmentClock`: as the falling
 ///    tide passes each gate's level, tide, wind, stone). A lined-up arm's bead brightens. The brass COLLAR has six notches (`Orrery.collarDetents`); each touch turns it one on. The beam's rhythm
-///    (carried from Varrow: three flashes, the longest, the shortest, then the middle one) tells which notches count: the SHORTEST flash is the first notch and the tide's arm, the middle one the second and the wind's, the
+///    (as it was in Varrow before F11 B4, which removed the flash lengths: since then nothing teaches this, Q146, until B6 retires it)
+///    told which notches count: the SHORTEST flash is the first notch and the tide's arm, the middle one the second and the wind's, the
 ///    longest the third and the stone's (the same ranks that strike the tone plates). Turn the collar to a notch while its arm is lined up and the arm is caught there and its window lights; the other
 ///    three notches, and a notch turned to at the wrong moment, do nothing (the arm runs on: no penalty). Three windows lit = the prism's three components exist (`ti_windows`).
 ///  - **O2, the prism ring (AIM)** is the existing ring, now fed by the windows: `TideArchivePuzzle.componentLit` lets a component rest on its gate's mark only while its window is lit (a dark
@@ -18,7 +19,7 @@ final class OrenRoute: WorldPuzzle {
     static let windowFlags = ["ti_window_0", "ti_window_1", "ti_window_2"], windowsFlag = "ti_windows"
     static let collarName = "ti_orrery_collar"
     static let collarFlags = (0..<Orrery.collarDetents).map { "ti_collar_\($0)" }
-    /// The notch that catches arm k (the beam rhythm's rank + 1: the shortest flash is the tide's), and the arm a notch catches (nil: a notch that does nothing).
+    /// The notch that catches arm k (the stones' rank + 1: tide, wind, stone), and the arm a notch catches (nil: a notch that does nothing).
     static func notch(forArm k: Int) -> Int { k + 1 }
     static func arm(atNotch n: Int) -> Int? { (1...3).contains(n) ? n - 1 : nil }
     /// B7 (Q104): the collar's notch now points at an arm that is still to be caught (a notch the right moment would answer): what makes its click louder. `Game.collarNotchHasArm` is the same for A.

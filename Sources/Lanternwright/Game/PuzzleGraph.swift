@@ -398,10 +398,11 @@ extension PuzzleGraph {
                       value: "the non-decoy chimes hang in the order of the sluice rooms' floors (tide highest): an ORDER today, not a scale, and the gates carry no mark for it yet (Q76)"),
             PuzzleKey(id: "lantern-count", title: "the dark-lantern count", channel: .count, learnedAt: "dock-lanterns", learnedWorld: .varrow, learnedPosition: dockLantern, usedAt: ["archive-gates-beam"], planted: true,
                       value: "\(PlantedClues.darkCount) of the first \(PlantedClues.lanternSpan) dock lanterns are unlit = \(PlantedClues.firstRingMarkSteps) steps to the prism ring's first mark (Oren's way; Ilse's fork has no counterpart yet, Q75)"),
-            PuzzleKey(id: "stones-order", title: "the stones' altitude order", channel: .see, learnedAt: "the island-profile diagram on page \(PageArt.islandProfilePage)", learnedWorld: .varrow, learnedPosition: pages.first { $0.id == PageArt.islandProfilePage }?.position, usedAt: ["stones", "door-plates"], planted: true,
-                      value: "a drawn profile of the climb with a mark at each stone's real height (\(PageArt.stonesByAltitude.map(\.name).joined(separator: " < "))); a mark shows its rubbing once the stone has been struck (F11 B3) or looked at closely (Q51); the plates use it to name a flash's length (short = low = tide)"),
-            PuzzleKey(id: "beam-rhythm", title: "the beam rhythm", channel: .watch, learnedAt: "the lighthouse beam at dusk, from the dock", learnedWorld: .varrow, learnedPosition: Layout.dockEnd, usedAt: ["door-plates", "archive-orrery"], planted: true,
-                      value: "three groups of flashes of \(Layout.Navigation.SignalPattern.groupSeconds.map { String(format: "%.1f", $0) }.joined(separator: ", ")) s, read by RANK (short = tide, middle = wind, long = stone): the plates are struck in the order flashed, \(TonePlatePuzzle.order.map { stoneTokens[$0] }.joined(separator: ", "))"),
+            PuzzleKey(id: "stones-order", title: "the stones' altitude order", channel: .see, learnedAt: "the island-profile diagram on page \(PageArt.islandProfilePage)", learnedWorld: .varrow, learnedPosition: pages.first { $0.id == PageArt.islandProfilePage }?.position, usedAt: ["stones"], planted: true,
+                      value: "a drawn profile of the climb with a mark at each stone's real height (\(PageArt.stonesByAltitude.map(\.name).joined(separator: " < "))); a mark shows its rubbing once the stone has been struck (F11 B3) or looked at closely (Q51)"),
+            // F11 B4: the phrase does NOT teach the orrery's notches (it used the old flash lengths). Its use there is kept only until B6 retires the orrery (Q146).
+            PuzzleKey(id: "beam-rhythm", title: "the lamp's phrase", channel: .hear, learnedAt: "the lamp's ringing on the return through the lens (it rings again at the door)", learnedWorld: .varrow, learnedPosition: Layout.isletCenter, usedAt: ["door-plates", "archive-orrery"], planted: true,
+                      value: "four notes in the stones' tones, the beam flashing once with each: the plates are struck in the order rung, \(TonePlatePuzzle.order.map { stoneTokens[$0] }.joined(separator: ", "))"),
             PuzzleKey(id: "catalogue-diagram", title: "the catalogue diagram", channel: .see, learnedAt: "the catalogue diagram on page \(PageArt.cataloguePage) (Ilse's voice)", learnedWorld: .tideArchive, learnedPosition: pages.first { $0.id == PageArt.cataloguePage }?.position, usedAt: ["archive-catalogue"], planted: true,
                       value: "three glyphs joined by arrows: the shelf bays to ring, in order (\(IlseRoute.sequence.map { "bay \($0)" }.joined(separator: ", "))); drawn by the overlay, no words"),
             PuzzleKey(id: "map-shape", title: "the map's empty last ring", channel: .see, learnedAt: "the chain map (Archive)", learnedWorld: .tideArchive, learnedPosition: nil, usedAt: [],
@@ -435,9 +436,9 @@ extension PuzzleGraph {
         nodes.append(PuzzleNode(id: "return", title: "return through the lens", world: .glassWood, kind: .transit, verb: "touch", channel: .touch, requires: ["gw_end"], sets: "returned",
                                 machine: centres(["gw_return"], .glassWood), machineIDs: ["gw_return"]))
         nodes.append(PuzzleNode(
-            id: "door-plates", title: "the lighthouse door plates (Varrow)", world: .varrow, verb: "strike", channel: .watch, answer: platesAnswer, manipulations: TonePlatePuzzle.order.count,
+            id: "door-plates", title: "the lighthouse door plates (Varrow)", world: .varrow, verb: "strike", channel: .hear, answer: platesAnswer, manipulations: TonePlatePuzzle.order.count,
             requires: ["returned", "gate_pages"], sets: Game.doorOpenFlag, machine: centres(TonePlates.names, .varrow), machineIDs: TonePlates.names,
-            clues: [keyClue("beam-rhythm"), keyClue("stones-order")],
+            clues: [keyClue("beam-rhythm")],
             feedback: [sight(.progress, 0.0, "the plates glint while they would be answered, and glow a step brighter for each right strike held (a wrong one drops it back)"), sound(.progress, 0.0, "a right strike holds its tone; a wrong one sours and resets")]))
         nodes.append(PuzzleNode(
             id: "lens-ring", title: "the lens-room ring and receiver (Oren's exit)", world: .varrow, optional: true, verb: "turn", channel: .aim, answer: ["angle:\(Int((LensPortalProps.receiverAngle * 180 / .pi).rounded()))"],

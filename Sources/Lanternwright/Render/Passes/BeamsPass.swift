@@ -17,7 +17,7 @@ final class BeamsPass: RenderPass {
         let portalItem = r.world == .varrow ? r.scene.items.first(where: { $0.name == LensPortalProps.portalName }) : nil
         let portalOn = portalItem.map { !$0.hidden } ?? false
         if r.world == .varrow && (r.beamIntensity > 0.001 || r.interiorOpen || portalOn), let hdr = r.hdrTexture {
-            let signal: BeamSignal.Pose? = r.beamSignal ? BeamSignal.pose(clock: r.clock) : nil
+            let signal: BeamSignal.Pose? = r.beamSignal ? BeamSignal.pose(clock: r.signalClock ?? r.clock) : nil
             let beamHeading = signal?.heading ?? (0.6 + r.clock * Renderer.beamRate)
             let beamLevel = r.beamIntensity * (signal?.intensity ?? 1)
             let bpass = MTLRenderPassDescriptor()

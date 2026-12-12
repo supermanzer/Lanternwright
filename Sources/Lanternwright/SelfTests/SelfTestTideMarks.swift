@@ -12,9 +12,6 @@ extension SelfTestRunner {
         let P = Tide.period
 
         // ---- The door plates (A6): the longest bar is as wide as the plate, the three keep 1 : 2.1 : 3.7, and the bars are pale and lit by themselves.
-        let lens = (0..<3).map { TonePlates.barLength($0) }
-        check(abs(lens[2] - TonePlates.size.x) < 1e-5 && lens[0] > 0.08 && lens[1] > 1.9 * lens[0] && TonePlates.barH >= 0.06, "tidemarks: the plate bars are \(lens.map { String(format: "%.2f", $0) }.joined(separator: ", ")) m wide (the longest as wide as the plate, \(TonePlates.size.x) m) and \(TonePlates.barH) m thick")
-
         // ---- The gauges: bars at the sea's own heights, foot at the lowest water, top above the highest, a quay each.
         let h = (0..<3).map { TideMarks.height($0) }
         let spaced = h[0] > h[1] && h[1] > h[2] && h[0] - h[1] > 0.5 && h[1] - h[2] > 0.5 && h.allSatisfy { $0 > Tide.lowSea + 0.15 && $0 < Tide.highSea - 0.15 }
@@ -147,11 +144,11 @@ extension SelfTestRunner {
         }
         check(blocked == 0 && samples > 400, "tidemarks: the guided walks stay clear of every collider with the gauges and lamps in (\(samples) points, \(blocked) blocked)")
 
-        // ---- Rendered: a lit bar is brighter than an idle one at the door-view distance, and the plate bars read pale at 8 m.
+        // ---- Rendered: a lit bar is brighter than an idle one at the door-view distance, 
         let wpx = 640, hpx = 360
         let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Renderer.outputFormat, width: wpx, height: hpx, mipmapped: false)
         desc.usage = [.renderTarget, .shaderRead]; desc.storageMode = .shared
-        guard let tex = device.makeTexture(descriptor: desc), let gaugeCam = Viewpoints.named("ta-marks0"), let plateCam = Viewpoints.named("lh-plates8") else { check(false, "tidemarks: no view"); return }
+        guard let tex = device.makeTexture(descriptor: desc), let gaugeCam = Viewpoints.named("ta-marks0") else { check(false, "tidemarks: no view"); return }
         func frame(_ cam: Camera, _ clock: Float) -> [UInt8]? {
             renderer.fixedTime = clock
             for _ in 0..<2 { guard let cb = renderer.queue.makeCommandBuffer() else { return nil }; renderer.encode(commandBuffer: cb, target: tex, camera: cam); cb.commit(); cb.waitUntilCompleted() }
@@ -183,12 +180,5 @@ extension SelfTestRunner {
         scene.update(SluiceLines.name(0)) { $0.hidden = false }
         let linePx = changed(withLine, noLine)
         check(linePx > 150, "tidemarks: in the tide room the answer line (pier and pipe plate) changes \(linePx) pixels of the frame (640 x 360): it stands out from the painted band")
-        renderer.world = .varrow
-        let barsName = "tone_plate_bars"
-        guard let withBars = frame(plateCam, 12) else { check(false, "tidemarks: no frame"); return }
-        renderer.scene.update(barsName) { $0.hidden = true }
-        guard let without = frame(plateCam, 12) else { check(false, "tidemarks: no frame"); return }
-        let barPx = changed(withBars, without)
-        check(barPx > 40, "tidemarks: from 8 m the door plates' bars change \(barPx) pixels of the frame (640 x 360): they are seen, not just present")
     }
 }

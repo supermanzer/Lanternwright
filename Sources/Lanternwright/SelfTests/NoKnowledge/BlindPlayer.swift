@@ -166,7 +166,7 @@ final class BlindPlayer {
         case "read": readOne(head)
         case "dial": dial(site)
         case "hold": hold(head)
-        default: row(site)
+        default: if !echo(site) { row(site) }
         }
         current!.seconds = eyes.clock - current!.started
         if current!.outcome == .solvedByTrial || current!.outcome == .waitedFor { visitedTrail = [] }          // something changed in the world: ground that was closed may be open
@@ -231,6 +231,30 @@ final class BlindPlayer {
             if heard.contains(where: { if case .tone = $0 { return true }; return false }) { lastNew = eyes.clock }
         }
         if r.done { finished.insert(s.handle); current?.outcome = .waitedFor } else { current?.note = "held \(Int(t)) s, nothing answered" }
+    }
+
+    /// What a player does with a tune they have been given and a few things that each sound a note of it: learn each thing's note, then give the tune back (twice, in case the first go started on a half played row).
+    /// False when there is no tune, or these things cannot say it: then the row is worked by trial.
+    private func echo(_ site: [Seen]) -> Bool {
+        let tune = eyes.lastPhrase
+        guard tune.count > 1, site.count == Set(tune).count else { return false }          // as many things as the tune has different notes
+        func solved() -> Bool { finished.formUnion(site.map { $0.handle }); current?.outcome = .solvedByTrial; current?.note = "played back the tune that was heard"; return true }
+        var voice: [String: Seen] = [:]
+        for s in site {
+            let r = press(s)
+            if r.done { return solved() }
+            for h in r.heard { if case .tone(let n) = h, tune.contains(n) { voice[n] = s } }
+            eyes.wait(1.6)
+        }
+        guard tune.allSatisfy({ voice[$0] != nil }) else { return false }
+        for _ in 0..<2 {
+            eyes.wait(2)
+            var done = false
+            for n in tune { let r = press(voice[n]!); done = done || r.done; if r.sour { break } }
+            _ = eyes.listen(); eyes.wait(3.5)
+            if done || eyes.listen().contains(.tone("answer")) || (eyes.inspect(site[0])?.done ?? false) { return solved() }
+        }
+        return false
     }
 
     /// A row of presses learned from feedback (see the type's note).

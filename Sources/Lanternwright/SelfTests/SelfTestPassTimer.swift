@@ -207,7 +207,7 @@ extension SelfTestRunner {
 }
 
 extension SelfTestRunner {
-    /// S03.4a: the lighthouse signal pattern is a pure function of the clock with a period of `BeamSignal.period` (27 s: sweeps, rest, three groups).
+    /// S03.4a, F11 B4: the lighthouse signal pattern is a pure function of the clock with a period of `BeamSignal.period` (sweeps, rest, the phrase's flashes).
     func runBeamSignal() {
         guard name == "all" || name == "beamsignal" else { return }
         let trail = BeamSignal.trailHeading, door = BeamSignal.doorHeading
@@ -229,22 +229,18 @@ extension SelfTestRunner {
         var restOK = true
         for c in stride(from: Float(11), to: 15.9, by: 0.25) { let p = BeamSignal.pose(clock: c); if abs(wrap(p.heading - trail)) > 1e-4 || p.opposite || p.intensity < 0.5 { restOK = false } }
         check(restOK, "beamsignal: from 11 s to 16 s the beam stands still on the trail heading, a single beam")
-        // P02.3: three groups on the door, each lit for its constant, long / short / middle, dark between, then dark to the end of the period; the plates read these lengths.
+        // F11 B4: one flash at the door for each note of the lamp's phrase, as the note is struck; dark between, then dark to the end of the period.
         let pat = Layout.Navigation.SignalPattern.self, steady = BeamSignal.pose(clock: 3)
-        var lit = [Float](), gaps = [Float](), run: Float = 0, dark: Float = 0, onDoor = true, brightest: Float = 0, seenFirst = false
-        let dt: Float = 0.01
-        for k in 0..<Int((BeamSignal.period - 16) / dt) {
-            let c = Float(k) * dt + 16, p = BeamSignal.pose(clock: c)
-            let on = p.intensity > 1.8 * steady.intensity
-            if on { if dark > 0 && seenFirst { gaps.append(dark) }; dark = 0; run += dt; seenFirst = true; brightest = max(brightest, p.intensity); if abs(wrap(p.heading - door)) > 1e-4 { onDoor = false } }
-            else { if run > 0 { lit.append(run) }; run = 0; if seenFirst { dark += dt } }
+        var onsets = [Float](), lit = [Float](), run: Float = 0, onDoor = true, brightest: Float = 0
+        let dt: Float = 0.005
+        for k in 0..<Int((BeamSignal.period - BeamSignal.restEnd) / dt) {
+            let c = Float(k) * dt + BeamSignal.restEnd, p = BeamSignal.pose(clock: c)
+            if p.intensity > 1.8 * steady.intensity { if run == 0 { onsets.append(c - BeamSignal.ringClock) }; run += dt; brightest = max(brightest, p.intensity); if abs(wrap(p.heading - door)) > 1e-4 { onDoor = false } }
+            else { if run > 0 { lit.append(run) }; run = 0 }
         }
-        if run > 0 { lit.append(run) }
-        let want = pat.groupSeconds
-        check(lit.count == 3 && zip(lit, want).allSatisfy { abs($0 - $1) < 0.4 }, "beamsignal: three groups at the door, lit for \(lit.map { String(format: "%.2f", $0) }) s (constants \(want))")
-        check(Set(pat.ranks).count == 3 && lit.map { l in lit.filter { $0 < l }.count } == pat.ranks, "beamsignal: the groups are distinct in length and rank by length as the constants say (\(pat.ranks))")
-        check(onDoor && gaps.count == 2 && gaps.allSatisfy { $0 > pat.gapSeconds - 0.4 } && brightest > 1.8 * steady.intensity, "beamsignal: the groups point at the door, are \(String(format: "%.1f", brightest / steady.intensity)) x the sweep, and are parted by dark gaps of \(gaps.map { String(format: "%.2f", $0) }) s")
-        check(BeamSignal.groupWindows.count == 3 && abs(BeamSignal.period - (BeamSignal.groupWindows[2].end + pat.tailSeconds)) < 1e-4 && BeamSignal.pose(clock: BeamSignal.period - 1).intensity < 0.2, "beamsignal: the period \(BeamSignal.period) s closes with \(pat.tailSeconds) s of dark")
+        check(lit.count == ToneTable.answerHz.count && zip(onsets, ToneTable.answerDelays).allSatisfy { $0 > $1 - 0.01 && $0 < $1 + 0.08 }, "beamsignal: \(lit.count) flashes, each beginning with its note (\(onsets.map { String(format: "%.2f", $0) }) s after the ring, notes at \(ToneTable.answerDelays))")
+        check(onDoor && lit.allSatisfy { $0 > 0.2 && $0 < pat.flashSeconds + 0.01 } && brightest > 1.8 * steady.intensity, "beamsignal: the flashes point at the door, are \(String(format: "%.1f", brightest / steady.intensity)) x the sweep and \(lit.map { String(format: "%.2f", $0) }) s long, with dark between")
+        check(BeamSignal.flashWindows.count == 4 && abs(BeamSignal.period - (BeamSignal.flashWindows.last!.end + pat.tailSeconds)) < 1e-4 && BeamSignal.pose(clock: BeamSignal.period - 1).intensity < 0.2, "beamsignal: the period \(BeamSignal.period) s closes with \(pat.tailSeconds) s of dark")
         // The end of the second sweep meets the rest without a jump.
         check(abs(wrap(BeamSignal.pose(clock: 9.99).heading - BeamSignal.pose(clock: 10.01).heading)) < 0.02, "beamsignal: the second sweep ends on the trail heading where the rest begins")
     }

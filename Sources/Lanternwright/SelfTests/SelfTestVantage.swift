@@ -2,22 +2,12 @@ import Foundation
 import Metal
 import simd
 
-/// Self-tests: Phase A5 (S05.4): the door plates' signal-length bars, the two vantage stations (a terrain ray test and the rendered view from each), the orrery's brass tick (by numbers), the dome's slit
+/// Self-tests: Phase A5 (S05.4): the two vantage stations (a terrain ray test and the rendered view from each), the orrery's brass tick (by numbers), the dome's slit
 /// and the ledger room's floor. Run alone with `--selftest vantage`.
 extension SelfTestRunner {
     func runVantage() {
         guard name == "all" || name == "vantage" else { return }
         guard let device = MTLCreateSystemDefaultDevice() else { check(false, "vantage: no Metal device"); return }
-
-        // ---- The door plates: a short, a middle and a long bar, in the beam's own proportions.
-        let groups = Layout.Navigation.SignalPattern.groupSeconds, ranks = Layout.Navigation.SignalPattern.ranks
-        let lens = (0..<3).map { TonePlates.barLength($0) }
-        var rankOK = true
-        for k in 0..<3 { if abs(lens[k] - groups[ranks.firstIndex(of: k)!] * TonePlates.barScale) > 1e-6 { rankOK = false } }       // plate k (tide, wind, stone) carries the length of the group of rank k
-        let plateFits = lens.allSatisfy { $0 > 0.04 && $0 <= TonePlates.size.x + 1e-5 } && abs(TonePlates.barY) + TonePlates.barH / 2 <= TonePlates.size.y / 2
-        check(lens[0] < lens[1] && lens[1] < lens[2] && rankOK && plateFits, "vantage: the plates' bars are short, middle, long (\(lens.map { String(format: "%.2f", $0) }.joined(separator: ", ")) m), each the length of the beam's group of its rank, and fit the plate")
-        // Ratios: the bars keep the beam's proportions (long : short = 2.6 : 0.7), so the eye reads the same ratio the beam shows.
-        check(abs(lens[2] / lens[0] - groups.max()! / groups.min()!) < 1e-4, "vantage: the long bar is \(String(format: "%.1f", lens[2] / lens[0])) times the short one, as the long flash is to the short")
 
         // ---- The stations: every target in line of sight over the terrain, with a margin, from the walked spot; and the test can say no.
         let terrain = Terrain(spec: .tideArchive)
