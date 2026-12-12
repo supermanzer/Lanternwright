@@ -12,10 +12,13 @@ import simd
 /// All positions come from `ArchiveLayout` (Layout.swift). Palette as the rest of the Archive: wet slate, brass, and the three gate colours.
 enum OrenSite {
     static func populate(_ scene: Scene, device: MTLDevice) {
-        Orrery.add(to: scene, device: device)
-        DomeWindows.add(to: scene, device: device)
-        DormantViews.add(to: scene, device: device)
-        Vantage.add(to: scene, device: device)       // S05.4 (A5): the two vantage stations
+        // P03: the orrery and its collar, the dome windows and the two sites' dormant models and far-glasses are retired; the dome stays a place.
+        scene.retired {
+            Orrery.add(to: scene, device: device)
+            DomeWindows.add(to: scene, device: device)
+            DormantViews.add(to: scene, device: device)
+            Vantage.add(to: scene, device: device)
+        }
     }
 }
 

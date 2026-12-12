@@ -30,6 +30,9 @@ final class ArchiveAudio {
         var waterDistance: Float = 60
         /// S05.1: the bell pipe's tone while the fork is held at a pipe (nil: silent). `hz` from `IlseTones.pipeHz`, `gain` 0...1 from `IlseTones.pipeGain`. The beats are this against the fork's tone.
         var pipe: Pipe? = nil
+        /// P03: the water column in earshot: the air column's note (`WaterColumns.hz`) and, while its gate is shut, the gate's reed sounding the note it wants. The two beat: fast far from the line, slower nearer, still on it.
+        var hum: Pipe? = nil
+        var reed: Pipe? = nil
     }
     struct Pipe: Equatable { var hz: Float; var gain: Float }
 
@@ -70,6 +73,7 @@ final class ArchiveAudio {
     private struct ClickVoice { var hz: Float; var ratios: [Float]; var amps: [Float]; var decays: [Float]; var gain: Float; var attack: Float; var age: Float = 0 }
     private var clicks: [ClickVoice] = []
     private var pipeGain: Float = 0, pipeHz: Float = 0, pipePhase: Double = 0
+    private var humGain: Float = 0, humHz: Float = 0, humPhase: Double = 0, reedGain: Float = 0, reedHz: Float = 0, reedPhase: Double = 0
     private let openBuf: [Float], closeBuf: [Float], grateBufs: [[Float]]
     private var reverb: ArchiveReverb
     /// How much of the layers goes through the gallery reverb (`ArchiveFoley.reverbWet`; the selftests set it to 0 to hear the dry layers).
@@ -231,6 +235,21 @@ final class ArchiveAudio {
                 let x = Float(sin(pipePhase) + 0.45 * sin(2 * pipePhase + 0.3) + 0.2 * sin(3 * pipePhase + 0.9)) * 0.6 * pipeGain * IlseTones.pipeGainScale
                 l += x; r += x
             }
+            // --- P03: the column's air note (soft, round) and the gate's reed (thin, odd harmonics)
+            humGain += ((inp.hum?.gain ?? 0) - humGain) * dt / 0.25
+            reedGain += ((inp.reed?.gain ?? 0) - reedGain) * dt / 0.25
+            if let h = inp.hum { humHz = humHz == 0 ? h.hz : humHz + (h.hz - humHz) * dt / 0.1 }
+            if let h = inp.reed { reedHz = h.hz }
+            if humGain > 1e-4 {
+                humPhase += 2 * Double.pi * Double(humHz) * Double(dt); if humPhase > 2 * Double.pi { humPhase -= 2 * Double.pi }
+                let x = Float(sin(humPhase) + 0.22 * sin(2 * humPhase + 0.3)) * humGain * ArchiveFoley.humGain
+                l += x; r += x
+            }
+            if reedGain > 1e-4 {
+                reedPhase += 2 * Double.pi * Double(reedHz) * Double(dt); if reedPhase > 2 * Double.pi { reedPhase -= 2 * Double.pi }
+                let x = Float(sin(reedPhase) + 0.16 * sin(3 * reedPhase + 0.7)) * reedGain * ArchiveFoley.reedGain
+                l += x; r += x
+            }
             // --- the sluice gates
             for k in voices.indices where voices[k].pos < voices[k].buf.count {
                 let x = voices[k].buf[voices[k].pos] * voices[k].gain
@@ -257,6 +276,7 @@ enum ArchiveFoley {
     /// harmonics (n x f0 with f0 rising 128 to 170 Hz as the gate climbs, only the partials inside 150-900 Hz), the water through the gap (a stream of bubbles that quickens, quiet), a long low ease at
     /// the end. Closing: the same creak falling, and a HEAVY thud at the end as the gate seats (the door's modes, 72 to 138 Hz with their overtones). About 2.3 s. Deterministic.
     static let sluiceGain: Float = 0.96, forkGain: Float = 0.14, droneGain: Float = 0.075
+    static let humGain: Float = 0.06, reedGain: Float = 0.032          // P03: a column's air note and its gate's reed
     /// The gallery's reverb: how long its tail takes to fall 60 dB, and how much of the Archive's layers is sent to it (the one wet constant: 0 is dry).
     static let reverbSeconds: Float = 1.9, reverbWet: Float = 0.3
     static let grateGain: Float = 0.5
@@ -351,7 +371,13 @@ extension ArchiveAudio {
     /// the selftests drive what the engine drives.
     static func inputs(game: Game) -> Inputs {
         let inArchive = game.tideArchive != nil && game.world == game.routeWorld && game.chosenPath != nil
-        return Inputs(active: inArchive, route: game.chosenPath, tide: Tide.level(game.time), tideRate: Tide.rate(game.time), waterDistance: game.archiveWaterDistance, pipe: inArchive ? game.ilseRoute?.pipeInput : nil)
+        var i = Inputs(active: inArchive, route: game.chosenPath, tide: Tide.level(game.time), tideRate: Tide.rate(game.time), waterDistance: game.archiveWaterDistance, pipe: inArchive ? game.ilseRoute?.pipeInput : nil)
+        if inArchive, let near = WaterColumns.heard(at: game.player.position) {
+            let st = game.scene.archive, c = near.column
+            i.hum = Pipe(hz: WaterColumns.hz(c, level: st.columnLevel[c]), gain: near.gain)
+            if c > 0 && st.gate[c - 1] < 0.5 { i.reed = Pipe(hz: ToneTable.stoneHz[c - 1], gain: near.gain) }
+        }
+        return i
     }
 }
 

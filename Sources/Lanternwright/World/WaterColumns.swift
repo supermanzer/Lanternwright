@@ -2,67 +2,253 @@ import Metal
 import simd
 
 /// P03 (A1, builder A): the WATER COLUMNS, the Tide Archive's one law ("still water keeps its level; joined water shares it"). Column 0 teaches on the landing; columns 1 (tide), 2 (wind) and 3 (stone) stand on the dry
-/// rims above their sluice gates. Builder B owns the rules (`Game/ColumnPuzzle.swift`); this file is geometry and poses only, driven by `set` and `setLink`.
+/// rims above their sluice gates. Builder B owns the rules (`Game/ColumnPuzzle.swift`); this file is geometry, poses and readouts only, driven by `set` and `setLink`.
+///  - a column: a stone plinth, a glass tube with the water inside it (its height is `level`), a brass scale of tenths, a float with a mirror on the water;
+///  - a sea valve (columns 0...2): a lever on a standpipe, ALONG its pipe = open, ACROSS = shut; column 3 has no sea pipe at all;
+///  - two link valves beside column 3, on the brass pipes that run visibly to columns 1 and 2;
+///  - on each gate's lintel, a carved column with its water line at the target, and the float's light: a ring of light that climbs and falls on that carving with the water (on the line when the level is right).
 /// Positions are `ArchiveLayout.column`; interaction points are base-ground heights (`TideSpots` lifts boxes to the built terrain).
 enum WaterColumns {
     static let count = 4
     /// The level (0 low water ... 1 high) each column's gate asks for; index 0 (teaching) has none.
     static let targets: [Float] = [0, 0.90, 0.20, 0.45]
+    static let tolerance: Float = 0.06
     static func columnName(_ i: Int) -> String { "ta_column_\(i)" }
+    static func glassName(_ i: Int) -> String { "ta_column_glass_\(i)" }
     static func waterName(_ i: Int) -> String { "ta_column_water_\(i)" }
+    static func floatName(_ i: Int) -> String { "ta_column_float_\(i)" }
     static func leverName(_ i: Int) -> String { "ta_column_valve_\(i)" }
     static func linkName(_ k: Int) -> String { "ta_column_link_\(k)" }
-    /// The sea valve of column i (0...2; column 3 has no sea valve).
-    static func seaValvePoint(_ i: Int) -> SIMD3<Float> { ArchiveLayout.column(i) + SIMD3(0.75, 1.0, -0.25) }
-    /// Link valve k (0 joins columns 1 and 3, k 1 joins 2 and 3): both stand beside column 3, on the side their pipe leaves.
-    static func linkValvePoint(_ k: Int) -> SIMD3<Float> { ArchiveLayout.column(3) + SIMD3(k == 0 ? -1.5 : 1.5, 0.9, -0.1) }
+    static func pipeName(_ k: Int) -> String { "ta_column_pipe_\(k)" }
+    static func plaqueName(_ i: Int) -> String { "ta_column_plaque_\(i)" }
+    static func spotName(_ i: Int) -> String { "ta_column_spot_\(i)" }
+    static func beamInName(_ i: Int) -> String { "ta_column_beam_in_\(i)" }
+    static func beamOutName(_ i: Int) -> String { "ta_column_beam_out_\(i)" }
 
-    static let waterHeight: Float = 2.4, waterFloor: Float = 0.55
-    private static func ground(_ scene: Scene, _ p: SIMD3<Float>) -> Float { scene.terrain.sampleHeight(x: p.x, z: p.z) }
+    /// The sea valve of column i (0...2; column 3 has no sea valve).
+    static func seaValvePoint(_ i: Int) -> SIMD3<Float> { ArchiveLayout.column(i) + SIMD3(0.95, 1.0, -0.2) }
+    /// Link valve k (0 joins columns 1 and 3, k 1 joins 2 and 3): both stand beside column 3, on the side their pipe leaves.
+    static func linkValvePoint(_ k: Int) -> SIMD3<Float> { ArchiveLayout.column(3) + SIMD3(k == 0 ? -1.6 : 1.6, 1.0, -0.2) }
+
+    // The column's own frame (y from its footing): the plinth's top, the water's floor and its full height, the cap.
+    static let plinthTop: Float = 0.45, waterFloor: Float = 0.55, waterHeight: Float = 2.3
+    static let glassRadius: Float = 0.36, waterRadius: Float = 0.30, capY: Float = 3.0
+    static func waterTop(level: Float) -> Float { waterFloor + 0.05 + waterHeight * min(max(level, 0), 1) }
+
+    // The gate's carving, in the sluice room's frame (origin at the gate's foot): the carved column's foot and height, and how far north (-Z, towards the player at the column) it stands off the lintel.
+    static let carveFoot: Float = 4.1, carveHeight: Float = 2.4, carveWidth: Float = 0.8, carveZ: Float = -0.47
+    /// Where the light lands for `level` on gate i's (1...3) carving, in the world.
+    static func spotPoint(_ i: Int, level: Float) -> SIMD3<Float> {
+        ArchiveLayout.sluices[i - 1] + SIMD3(0, carveFoot + carveHeight * min(max(level, 0), 1), carveZ - 0.06)
+    }
+
+    static let water = SIMD3<Float>(0.10, 0.36, 0.85), waterTint = SIMD4<Float>(0.12, 0.30, 0.62, 1)
+    static let light = SIMD3<Float>(1.0, 0.82, 0.48)
+    private static let grip = Surface(color: SIMD3(0.55, 0.09, 0.05), roughness: 0.5, material: .paint)
+
+    private static func ground(_ scene: Scene, _ x: Float, _ z: Float) -> Float { scene.terrain.sampleHeight(x: x, z: z) }
+    /// The world height of a base-ground interaction point (the same lift `TideSpots` applies to B's boxes).
+    static func lifted(_ scene: Scene, _ p: SIMD3<Float>) -> SIMD3<Float> { SIMD3(p.x, p.y - ArchiveLayout.groundY(p.x, p.z) + ground(scene, p.x, p.z), p.z) }
+    /// Column i's foot: the highest ground under its plinth (`Placement.upright`), and how deep its footing goes.
+    static func foot(_ scene: Scene, _ i: Int) -> (at: SIMD3<Float>, depth: Float) {
+        let c = ArchiveLayout.column(i), up = Placement.upright(terrain: scene.terrain, x: c.x, z: c.z, radius: 0.75, yaw: 0)
+        return (SIMD3(c.x, up.transform.columns.3.y, c.z), up.depth)
+    }
 
     static func build(into scene: Scene, device: MTLDevice) {
+        let brass = ArchiveProps.brass, stone = ArchiveProps.slateLight
+        var waterMesh = MeshBuilder()
+        waterMesh.cylinder(radiusTop: waterRadius, radiusBottom: waterRadius, height: 1, segments: 20, smooth: true, surface: Surface(color: SIMD3(1, 1, 1), roughness: 0.1, material: .emissiveGlass))
+        let waterBuilt = waterMesh.build(device: device, label: "column water")
+        var glass = MeshBuilder()
+        glass.cylinder(radiusTop: glassRadius, radiusBottom: glassRadius, height: capY - plinthTop, segments: 24, smooth: true, caps: false, surface: Surface(color: SIMD3(0.86, 0.95, 0.98), roughness: 0.04, material: .emissiveGlass), transform: translation(SIMD3(0, plinthTop, 0)))
+        let glassBuilt = glass.build(device: device, label: "column glass")
+        var float = MeshBuilder()
+        float.cylinder(radiusTop: 0.27, radiusBottom: 0.27, height: 0.07, segments: 20, smooth: true, surface: brass, transform: translation(SIMD3(0, -0.02, 0)))
+        float.cylinder(radiusTop: 0.13, radiusBottom: 0.13, height: 0.03, segments: 20, smooth: true, surface: Surface(color: SIMD3(0.92, 0.94, 0.95), roughness: 0.04, material: .paleMetal), transform: translation(SIMD3(0, 0.1, 0)) * rotationX(0.6))
+        let floatBuilt = float.build(device: device, label: "column float")
+
         for i in 0..<count {
-            let c = ArchiveLayout.column(i), y = ground(scene, c)
+            let f = foot(scene, i)
             var b = MeshBuilder()
-            b.cylinder(radiusTop: 0.45, radiusBottom: 0.45, height: waterFloor + 0.4, segments: 16, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, -0.4, 0)))
-            scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(SIMD3(c.x, y, c.z))))
-            var w = MeshBuilder()
-            w.cylinder(radiusTop: 0.3, radiusBottom: 0.3, height: 1, segments: 16, smooth: true, surface: Surface(color: SIMD3(0.10, 0.42, 0.55), roughness: 0.15, material: .standard))
-            scene.add(waterName(i), mesh: w.build(device: device, label: "column water \(i)"))
+            let drop = f.depth + 0.3
+            b.chamferBox(size: SIMD3(1.1, drop + plinthTop - 0.06, 1.1), chamfer: 0.04, surface: stone, transform: translation(SIMD3(0, (plinthTop - 0.06 - drop) / 2, 0)))
+            scene.placed.append(Placement.record(kind: "ta_column", mesh: b, transform: translation(f.at)))
+            b.cylinder(radiusTop: 0.44, radiusBottom: 0.50, height: 0.16, segments: 24, smooth: true, surface: brass, transform: translation(SIMD3(0, plinthTop - 0.06, 0)))
+            // Four brass rods, three hoops, the cap, and on the cap the short organ pipe it sings from.
+            for a in 0..<4 {
+                let ang = Float(a) / 4 * 2 * .pi + .pi / 4
+                b.cylinder(radiusTop: 0.022, radiusBottom: 0.022, height: capY - plinthTop, segments: 6, smooth: true, surface: brass, transform: translation(SIMD3(cos(ang) * 0.39, plinthTop, sin(ang) * 0.39)))
+            }
+            for y in [waterFloor, (waterFloor + capY) / 2, capY] { b.torus(major: 0.39, minor: 0.028, segments: 28, sides: 6, surface: brass, transform: translation(SIMD3(0, y, 0))) }
+            b.cylinder(radiusTop: 0.30, radiusBottom: 0.42, height: 0.16, segments: 24, smooth: true, surface: brass, transform: translation(SIMD3(0, capY, 0)))
+            b.cylinder(radiusTop: 0.09, radiusBottom: 0.09, height: 0.5, segments: 12, smooth: true, surface: brass, transform: translation(SIMD3(0, capY + 0.14, 0)))
+            b.torus(major: 0.11, minor: 0.025, segments: 16, sides: 6, surface: brass, transform: translation(SIMD3(0, capY + 0.64, 0)))
+            // The scale: a brass strip on the west side with a tick at every tenth of the tide, longer at the ends and the half.
+            b.box(size: SIMD3(0.05, waterHeight + 0.1, 0.05), surface: brass, transform: translation(SIMD3(-0.52, waterTop(level: 0.5), 0)))
+            for t in 0...10 {
+                let long: Float = t % 5 == 0 ? 0.2 : 0.11
+                b.box(size: SIMD3(long, 0.022, 0.03), surface: brass, transform: translation(SIMD3(-0.52 - long / 2, waterTop(level: Float(t) / 10), 0)))
+            }
+            for y in [plinthTop + 0.05, capY - 0.02] { b.box(size: SIMD3(0.2, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.44, y, 0))) }
+            scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(f.at)))
+            scene.add(waterName(i), mesh: waterBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: waterTint, emissive: SIMD4(water, 0.7)))
+            scene.add(floatName(i), mesh: floatBuilt)
+            scene.add(glassName(i), mesh: glassBuilt, uniforms: ObjectUniforms(model: translation(f.at), tint: SIMD4(0.92, 0.98, 1, 1), emissive: SIMD4(0, 0, 0, 0)), refractive: true)
+            scene.colliders.addCylinder(center: SIMD2(f.at.x, f.at.z), radius: 0.6, minY: f.at.y - 2, maxY: f.at.y + capY)
         }
-        for i in 0..<3 { addLever(scene, device: device, leverName(i), at: seaValvePoint(i)) }
-        for k in 0..<2 { addLever(scene, device: device, linkName(k), at: linkValvePoint(k)) }
+        for i in 0..<3 { addSeaValve(scene, device: device, i) }
+        for k in 0..<2 { addLink(scene, device: device, k) }
+        for i in 1..<count { addGateReadout(scene, device: device, i) }
         for i in 0..<count { set(scene, i, level: 0.5, shut: false, agree: 0) }
         for k in 0..<2 { setLink(scene, k, open: false) }
     }
-    private static func addLever(_ scene: Scene, device: MTLDevice, _ name: String, at p: SIMD3<Float>) {
+
+    /// The lever: a brass bar with a red grip on one end, pivoting on a brass boss. Built along +X.
+    private static func leverMesh(device: MTLDevice, _ label: String) -> Mesh {
         var m = MeshBuilder()
-        m.box(size: SIMD3(0.5, 0.08, 0.08), surface: ArchiveProps.brass)
-        scene.add(name, mesh: m.build(device: device, label: name))
+        m.box(size: SIMD3(0.56, 0.06, 0.08), surface: ArchiveProps.brass, transform: translation(SIMD3(0.14, 0.05, 0)))
+        m.cylinder(radiusTop: 0.075, radiusBottom: 0.075, height: 0.2, segments: 14, smooth: true, surface: grip, transform: translation(SIMD3(0.45, 0.05, 0)) * rotationZ(-.pi / 2) * translation(SIMD3(0, -0.1, 0)))
+        m.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 0.12, segments: 14, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, -0.04, 0)))
+        return m.build(device: device, label: label)
     }
-    private static func lever(_ scene: Scene, _ name: String, at p: SIMD3<Float>, open: Bool) {
-        let y = p.y - ArchiveLayout.groundY(p.x, p.z) + ground(scene, p)
-        scene.update(name) { $0.uniforms.model = translation(SIMD3(p.x, y, p.z)) * rotationY(open ? 0 : .pi / 2) }
+    /// A standpipe from the ground up to a valve body just under the interaction point `p` (world).
+    private static func standpipe(_ b: inout MeshBuilder, scene: Scene, at p: SIMD3<Float>) {
+        let low = ground(scene, p.x, p.z) - 0.4
+        b.cylinder(radiusTop: 0.075, radiusBottom: 0.075, height: p.y - 0.1 - low, segments: 12, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(p.x, low, p.z)))
+        b.sphere(radius: 0.13, segments: 14, surface: ArchiveProps.brass, transform: translation(SIMD3(p.x, p.y - 0.1, p.z)))
+        b.torus(major: 0.13, minor: 0.035, segments: 16, sides: 6, surface: ArchiveProps.brass, transform: translation(SIMD3(p.x, p.y - 0.22, p.z)))
+        scene.colliders.addCylinder(center: SIMD2(p.x, p.z), radius: 0.18, minY: low, maxY: p.y)
     }
 
-    /// Column i's water height (`level` 0...1), its sea valve's pose (`shut`; ignored for column 3) and the readout's glow (`agree` 0...1: how near the gate's line).
+    private static func addSeaValve(_ scene: Scene, device: MTLDevice, _ i: Int) {
+        let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
+        var b = MeshBuilder()
+        standpipe(&b, scene: scene, at: p)
+        // Valve to column, then the sea pipe: off seaward (+Z) and down into the ground.
+        b.tube(points: [SIMD3(p.x, p.y - 0.1, p.z), SIMD3(f.x + 0.3, p.y - 0.1, p.z + 0.1), SIMD3(f.x + 0.2, f.y + 0.5, f.z)], radii: [0.07, 0.07, 0.07], sides: 10, caps: false, surface: ArchiveProps.brass)
+        let zs = p.z + 1.8
+        b.tube(points: [SIMD3(p.x, p.y - 0.1, p.z), SIMD3(p.x + 0.1, p.y - 0.1, p.z + 0.7), SIMD3(p.x + 0.1, ground(scene, p.x, zs) - 0.3, zs)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
+        b.torus(major: 0.14, minor: 0.05, segments: 16, sides: 6, surface: ArchiveProps.slateLight, transform: translation(SIMD3(p.x + 0.1, ground(scene, p.x, zs - 0.15) + 0.05, zs - 0.15)))
+        scene.add("ta_column_seapipe_\(i)", mesh: b.build(device: device, label: "sea pipe \(i)"))
+        scene.add(leverName(i), mesh: leverMesh(device: device, leverName(i)))
+    }
+
+    /// The pipe's course from link valve k to its column: points every 2 m, half a metre above the ground.
+    static func pipeCourse(_ scene: Scene, _ k: Int) -> [SIMD3<Float>] {
+        let a = linkValvePoint(k), end = foot(scene, k + 1).at
+        let from = SIMD2(a.x, a.z), to = SIMD2(end.x + (k == 0 ? 0.3 : -0.3), end.z + 0.2)
+        let n = max(Int(simd_length(to - from) / 2), 2)
+        return (0...n).map { j in let q = from + (to - from) * (Float(j) / Float(n)); return SIMD3(q.x, ground(scene, q.x, q.y) + pipeLift, q.y) }
+    }
+    static let pipeLift: Float = 0.5, pipeRadius: Float = 0.11
+
+    private static func addLink(_ scene: Scene, device: MTLDevice, _ k: Int) {
+        let p = lifted(scene, linkValvePoint(k)), f = foot(scene, 3).at
+        var b = MeshBuilder()
+        standpipe(&b, scene: scene, at: p)
+        b.tube(points: [SIMD3(f.x + (k == 0 ? -0.3 : 0.3), f.y + 0.7, f.z), SIMD3(p.x, p.y - 0.1, p.z)], radii: [pipeRadius, pipeRadius], sides: 10, caps: false, surface: ArchiveProps.brass)
+        var course = pipeCourse(scene, k)
+        let end = foot(scene, k + 1).at
+        course[0] = SIMD3(p.x, p.y - 0.1, p.z)
+        course.append(SIMD3(end.x, end.y + 0.55, end.z))
+        b.tube(points: course, radii: [Float](repeating: pipeRadius, count: course.count), sides: 10, caps: false, surface: ArchiveProps.brass)
+        // A collar at every joint and a stone block under every other one.
+        for (j, q) in course.enumerated() where j > 0 && j < course.count - 1 {
+            b.sphere(radius: pipeRadius * 1.25, segments: 10, surface: ArchiveProps.brass, transform: translation(q))
+            if j % 2 == 0 {
+                let low = ground(scene, q.x, q.z) - 0.35
+                b.chamferBox(size: SIMD3(0.34, q.y - low - 0.06, 0.34), chamfer: 0.02, surface: ArchiveProps.slateLight, transform: translation(SIMD3(q.x, (q.y - 0.06 + low) / 2, q.z)))
+            }
+        }
+        scene.add(pipeName(k), mesh: b.build(device: device, label: "column pipe \(k)"))
+        scene.add(linkName(k), mesh: leverMesh(device: device, linkName(k)))
+    }
+
+    /// Gate i's carving (on the lintel's north face, towards its column), the ring of light on it and the two shafts.
+    private static func addGateReadout(_ scene: Scene, device: MTLDevice, _ i: Int) {
+        let c = ArchiveLayout.sluices[i - 1], target = targets[i]
+        var b = MeshBuilder()
+        let mid = carveFoot + carveHeight / 2
+        b.chamferBox(size: SIMD3(carveWidth + 1.1, carveHeight + 0.55, 0.16), chamfer: 0.04, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, mid, carveZ + 0.09)))
+        // The carved column: its hollow (dark), the water in it up to the line (painted blue), the brass line, a brass rim and cap.
+        let w = carveWidth
+        b.box(size: SIMD3(w, carveHeight, 0.03), surface: Surface(color: SIMD3(0.07, 0.08, 0.09), roughness: 0.8, material: .standard), transform: translation(SIMD3(0, mid, carveZ)))
+        b.box(size: SIMD3(w - 0.04, carveHeight * target, 0.02), surface: Surface(color: SIMD3(0.06, 0.30, 0.78), roughness: 0.35, material: .paint), transform: translation(SIMD3(0, carveFoot + carveHeight * target / 2, carveZ - 0.02)))
+        b.box(size: SIMD3(w + 0.8, 0.14, 0.08), surface: ArchiveProps.brass, transform: translation(SIMD3(0, carveFoot + carveHeight * target, carveZ - 0.04)))          // the water line: the boldest thing on the carving
+        for sx: Float in [-1, 1] { b.box(size: SIMD3(0.06, carveHeight + 0.08, 0.07), surface: ArchiveProps.brass, transform: translation(SIMD3(sx * (w / 2 + 0.02), mid, carveZ - 0.02))) }
+        for y in [carveFoot - 0.04, carveFoot + carveHeight + 0.04] { b.box(size: SIMD3(w + 0.18, 0.08, 0.09), surface: ArchiveProps.brass, transform: translation(SIMD3(0, y, carveZ - 0.02))) }
+        scene.add(plaqueName(i), mesh: b.build(device: device, label: "gate carving \(i)"), uniforms: ObjectUniforms(model: translation(c)))
+        var ring = MeshBuilder()
+        ring.torus(major: 0.22, minor: 0.05, segments: 28, sides: 8, surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: rotationX(.pi / 2))
+        scene.add(spotName(i), mesh: ring.build(device: device, label: "gate light \(i)"), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 3)))
+        // The shafts: unit bars along +Y, stretched between their ends by `set`.
+        var bar = MeshBuilder()
+        bar.box(size: SIMD3(0.022, 1, 0.022), surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: translation(SIMD3(0, 0.5, 0)))
+        let barMesh = bar.build(device: device, label: "column shaft \(i)")
+        for name in [beamInName(i), beamOutName(i)] { scene.add(name, mesh: barMesh, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 1.6))) }
+    }
+
+    private static func span(_ scene: Scene, _ name: String, _ from: SIMD3<Float>, _ to: SIMD3<Float>) {
+        let d = to - from, len = simd_length(d)
+        guard len > 1e-3 else { return }
+        scene.update(name) { $0.uniforms.model = translation(from) * rotation(aligningYTo: d / len) * float4x4(diagonal: SIMD4(1, len, 1, 1)) }
+    }
+    private static func lever(_ scene: Scene, _ name: String, at p: SIMD3<Float>, open: Bool) {
+        let q = lifted(scene, p)
+        scene.update(name) { $0.uniforms.model = translation(q) * rotationY(open ? 0 : .pi / 2) }
+    }
+
+    /// Column i's water height (`level` 0...1), its sea valve's pose (`shut`; ignored for column 3) and the readout (`agree` 0...1: how near the gate's line; it brightens the water and the light).
     static func set(_ scene: Scene, _ i: Int, level: Float, shut: Bool, agree: Float) {
         guard (0..<count).contains(i) else { return }
-        let c = ArchiveLayout.column(i), l = min(max(level, 0), 1)
-        let base = SIMD3(c.x, ground(scene, c) + waterFloor, c.z)
-        scene.update(waterName(i)) { $0.uniforms.model = translation(base) * float4x4(diagonal: SIMD4(1, max(0.02, waterHeight * l), 1, 1)); $0.uniforms.emissive = SIMD4(0.2, 0.8, 1.0, 0.15 + 0.6 * min(max(agree, 0), 1)) }
+        let l = min(max(level, 0), 1), a = min(max(agree, 0), 1)
+        let f = foot(scene, i).at
+        scene.archive.columnLevel[i] = l; scene.archive.columnShut[i] = shut && i < 3
+        scene.update(waterName(i)) {
+            $0.uniforms.model = translation(f + SIMD3(0, waterFloor, 0)) * float4x4(diagonal: SIMD4(1, waterTop(level: l) - waterFloor, 1, 1))
+            $0.uniforms.emissive = SIMD4(water, 0.7 + 0.9 * a)
+        }
+        let floatAt = f + SIMD3(0, waterTop(level: l) + 0.02, 0)
+        scene.update(floatName(i)) { $0.uniforms.model = translation(floatAt) }
         if i < 3 { lever(scene, leverName(i), at: seaValvePoint(i), open: !shut) }
+        if i > 0 {
+            let spot = spotPoint(i, level: l), mirror = floatAt + SIMD3(0, 0.1, 0)
+            scene.update(spotName(i)) { $0.uniforms.model = translation(spot); $0.uniforms.emissive = SIMD4(light, 2.5 + 3.5 * a) }
+            span(scene, beamInName(i), mirror + SIMD3(-1.3, 3.6, -1.0), mirror)
+            span(scene, beamOutName(i), mirror, spot)
+        }
     }
     static func setLink(_ scene: Scene, _ k: Int, open: Bool) {
         guard (0..<2).contains(k) else { return }
         lever(scene, linkName(k), at: linkValvePoint(k), open: open)
+    }
+
+    // MARK: The voice (P03: a column sings by the air above its water; the gate's reed sounds the note it wants)
+
+    /// Column i's note at `level`: the gate's stone tone exactly on the carved line (the teaching column: the first stone's at half tide), half an octave over the whole tide, higher water higher.
+    static func hz(_ i: Int, level: Float) -> Float {
+        let k = max(i - 1, 0), at = i == 0 ? 0.5 : targets[min(i, 3)]
+        return ToneTable.stoneHz[k] * pow(2, (min(max(level, 0), 1) - at) * IlseTones.octavesPerLevel)
+    }
+    static let earshot: Float = 9, fullWithin: Float = 2.5
+    /// The column the listener hears (the nearest within `earshot` of `p`) and how loud (0...1).
+    static func heard(at p: SIMD3<Float>) -> (column: Int, gain: Float)? {
+        var best: (column: Int, d: Float)?
+        for i in 0..<count {
+            let c = ArchiveLayout.column(i), d = simd_length(SIMD2(p.x - c.x, p.z - c.z))
+            if d < earshot, best == nil || d < best!.d { best = (i, d) }
+        }
+        guard let b = best else { return nil }
+        let t = min(max((earshot - b.d) / (earshot - fullWithin), 0), 1)
+        return (b.column, t * t * (3 - 2 * t))
     }
 }
 
 extension ArchiveLayout {
     /// P03: column 0 teaching (the landing), 1 tide, 2 wind, 3 stone (on the north rim of its sluice room, aside from the line of sight to its gate).
     static func column(_ i: Int) -> SIMD3<Float> {
-        let xz: [SIMD2<Float>] = [SIMD2(4.0, 89.0), SIMD2(sluiceSites[0].x + 2.6, sluiceSites[0].y - 14.5), SIMD2(sluiceSites[1].x - 2.6, sluiceSites[1].y - 14.5), SIMD2(sluiceSites[2].x - 2.6, sluiceSites[2].y - 14.5)]
+        let xz: [SIMD2<Float>] = [SIMD2(4.0, 89.0), SIMD2(sluiceSites[0].x + 3.8, sluiceSites[0].y - 16.5), SIMD2(sluiceSites[1].x - 3.8, sluiceSites[1].y - 16.5), SIMD2(sluiceSites[2].x - 4.0, sluiceSites[2].y - 16.5)]
         let p = xz[min(max(i, 0), 3)]
         return point(p.x, p.y)
     }

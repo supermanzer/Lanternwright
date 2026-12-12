@@ -149,6 +149,7 @@ extension SelfTestRunner {
             for i in stride(from: 0, to: a.count, by: 4) { if abs(Int(a[i]) - Int(b[i])) + abs(Int(a[i + 1]) - Int(b[i + 1])) + abs(Int(a[i + 2]) - Int(b[i + 2])) > 60 { n += 1 } }
             return n
         }
+        for item in scene.items where item.name.hasPrefix("ta_orrery") || item.name.hasPrefix("ta_dome_window") || item.name.hasPrefix("ta_beam") || item.name.hasPrefix("ti_prism") || item.name == ArchiveProps.prismName { scene.update(item.name) { $0.hidden = false } }      // P03: retired from play; this checks the kept code still draws
         Orrery.update(scene, clock: 5)
         guard let early = frame(orreryCam) else { check(false, "orensite: no frame"); return }
         Orrery.update(scene, clock: 40)

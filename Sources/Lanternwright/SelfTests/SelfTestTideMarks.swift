@@ -165,6 +165,7 @@ extension SelfTestRunner {
             return n
         }
         let c80 = Orrery.alignmentClock(2)
+        for item in scene.items where item.name.hasPrefix("ta_tide") || item.name.hasPrefix("ta_sluice_line") { scene.update(item.name) { $0.hidden = false } }      // P03: retired from play; this checks the kept code still draws
         for k in 0..<3 { TideMarks.set(scene, k, lit: 0) }
         guard let idleF = frame(gaugeCam, c80) else { check(false, "tidemarks: no frame"); return }
         for k in 0..<3 { TideMarks.set(scene, k, lit: 1) }

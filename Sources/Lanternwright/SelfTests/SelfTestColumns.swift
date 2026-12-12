@@ -1,0 +1,64 @@
+import Metal
+import simd
+
+/// P03 (A1): the water columns' places and readouts. Everything a player must work (the columns and their valves) is on dry ground at every tide, each gate can be seen from its column, the old devices are gone from
+/// the world, and the readouts say what the plan says: the water's height follows the level, a shut valve's lever lies across its pipe, the light lands on the carved line exactly at the target, and the column's note
+/// agrees with its gate's there.
+extension SelfTestRunner {
+    func runColumns(device: MTLDevice) {
+        guard name == "all" || name == "columns" else { return }
+        let sc = Scene.make(.tideArchive, device: device)
+        let T = WaterColumns.targets
+        check(T == [0, 0.90, 0.20, 0.45], "columns: the targets are the plan's: tide high 0.90, wind low 0.20, stone 0.45")
+        // Dry at the highest tide, standing place included.
+        let spots = (0..<4).map { ("column \($0)", ArchiveLayout.column($0)) } + (0..<3).map { ("sea valve \($0)", WaterColumns.seaValvePoint($0)) } + (0..<2).map { ("link valve \($0)", WaterColumns.linkValvePoint($0)) }
+        var low = (name: "", y: Float.infinity)
+        for (n, p) in spots { for k in 0..<9 {
+            let a = Float(k) * .pi / 4, r: Float = k == 8 ? 0 : 1.5
+            let y = sc.terrain.sampleHeight(x: p.x + cos(a) * r, z: p.z + sin(a) * r)
+            if y < low.y { low = (n, y) }
+        } }
+        check(low.y > Tide.highSea + 0.2, "columns: every column and valve stands on ground at least 0.2 m above the highest tide within 1.5 m (lowest: \(low.name) at \(String(format: "%.2f", low.y)) m, high sea \(Tide.highSea) m)")
+        // Each gate is in sight from where its column is worked (2 m north of it), over the rim: the carving's foot, its line and its top.
+        for i in 1...3 {
+            let c = ArchiveLayout.column(i), eye = SIMD3(c.x, sc.terrain.sampleHeight(x: c.x, z: c.z - 2) + Player.eyeHeight, c.z - 2)
+            let seen = [0, T[i], 1].filter { Vantage.clear(sc.terrain, from: eye, to: WaterColumns.spotPoint(i, level: $0), margin: 0.05) }.count
+            check(seen == 3, "columns: gate \(i)'s carving (foot, water line, top) is in sight from 2 m behind column \(i) (\(seen) of 3)")
+        }
+        // Readouts.
+        func item(_ n: String) -> DrawItem { sc.items.first { $0.name == n }! }
+        var readoutOK = true
+        for i in 0..<4 {
+            WaterColumns.set(sc, i, level: 0.2, shut: false, agree: 0); let h0 = item(WaterColumns.waterName(i)).uniforms.model.columns.1.y, f0 = item(WaterColumns.floatName(i)).uniforms.model.columns.3.y
+            WaterColumns.set(sc, i, level: 0.9, shut: true, agree: 1); let h1 = item(WaterColumns.waterName(i)).uniforms.model.columns.1.y, f1 = item(WaterColumns.floatName(i)).uniforms.model.columns.3.y
+            if !(abs((h1 - h0) - 0.7 * WaterColumns.waterHeight) < 1e-3 && abs((f1 - f0) - 0.7 * WaterColumns.waterHeight) < 1e-3) { readoutOK = false }
+        }
+        check(readoutOK, "columns: the water and its float rise by the level's share of \(WaterColumns.waterHeight) m in all four columns")
+        func along(_ n: String) -> SIMD3<Float> { let c = item(n).uniforms.model.columns.0; return simd_normalize(SIMD3(c.x, c.y, c.z)) }
+        WaterColumns.set(sc, 1, level: 0.5, shut: false, agree: 0); let open = along(WaterColumns.leverName(1))
+        WaterColumns.set(sc, 1, level: 0.5, shut: true, agree: 0); let shut = along(WaterColumns.leverName(1))
+        WaterColumns.setLink(sc, 0, open: false); let lshut = along(WaterColumns.linkName(0))
+        WaterColumns.setLink(sc, 0, open: true); let lopen = along(WaterColumns.linkName(0))
+        check(abs(open.x) > 0.99 && abs(shut.z) > 0.99 && abs(lopen.x) > 0.99 && abs(lshut.z) > 0.99, "columns: a lever lies along its pipe when open and across it when shut (sea and link valves)")
+        var onLine = true
+        for i in 1...3 {
+            WaterColumns.set(sc, i, level: T[i], shut: true, agree: 1)
+            let spot = item(WaterColumns.spotName(i)).uniforms.model.columns.3.y
+            let line = ArchiveLayout.sluices[i - 1].y + WaterColumns.carveFoot + WaterColumns.carveHeight * T[i]
+            if abs(spot - line) > 1e-3 || abs(WaterColumns.hz(i, level: T[i]) - ToneTable.stoneHz[i - 1]) > 0.01 { onLine = false }
+        }
+        check(onLine, "columns: at each target the ring of light sits on the carved line and the column's note is the gate's reed")
+        let beat = { (i: Int, off: Float) in abs(WaterColumns.hz(i, level: T[i] + off) - ToneTable.stoneHz[i - 1]) }
+        check((1...3).allSatisfy { beat($0, 0.02) < beat($0, 0.06) && beat($0, 0.06) < beat($0, 0.3) && WaterColumns.hz($0, level: 0.8) > WaterColumns.hz($0, level: 0.3) },
+              "columns: the beat against the reed slows as the water nears the line, and higher water sings higher")
+        check((0..<4).allSatisfy { i in let p = ArchiveLayout.column(i) + SIMD3(0, 0, -1.5); return WaterColumns.heard(at: p)?.column == i && WaterColumns.heard(at: p)!.gain > 0.99 } && WaterColumns.heard(at: ArchiveLayout.dome) == nil,
+              "columns: standing at a column you hear that column, full; far off, none")
+        // Retired (P03 section 3): not drawn, and nothing of theirs blocks.
+        sc.applyRetirement()
+        let retired = ["ta_bay_glyph", "ta_bay_bell", "ta_sluice_wheel", "ta_pipe_", "ta_orrery_", "ta_dome_window", "ta_tidemark_", "ta_tidegauge_", "ta_wade_lamp", "ta_sluice_line", "ta_sluice_lamp", "ti_prism_", "ta_prism", "ta_beam_in", "ta_vantage", "ta_ledger_key", "ti_find_", "ta_chamber_marks"]
+        let drawn = sc.items.filter { it in !it.hidden && retired.contains { it.name.hasPrefix($0) } }.map(\.name)
+        check(drawn.isEmpty, "columns: none of the retired devices is drawn (\(drawn.prefix(6)))")
+        let ghosts = sc.archive.retiredColliders.filter { c in sc.colliders.cylinders.contains { $0.center == c.center && $0.radius == c.radius } }
+        check(!sc.archive.retiredColliders.isEmpty && ghosts.isEmpty, "columns: none of their \(sc.archive.retiredColliders.count) colliders is left standing")
+    }
+}

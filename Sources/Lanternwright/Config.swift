@@ -78,7 +78,7 @@ struct LaunchOptions {
 
     Usage: Lanternwright [options]
       --screenshot <path.png>      Render headless to a PNG and exit (no window)
-      --view <name>                Viewpoint: dock overview summit shore islet; ta-overview ta-quay ta-terraces ta-stacks ta-gallery ta-sluice ta-dome ta-chamber ta-prism ta-bays ta-bay1 ta-ledger ta-ledger-in ta-pipe0 ta-pipe2 (the Tide Archive); gw-arrival gw-overview gw-court gw-court-high gw-chimes gw-altar
+      --view <name>                Viewpoint: dock overview summit shore islet; ta-overview ta-quay ta-terraces ta-stacks ta-gallery ta-sluice ta-dome ta-chamber ta-prism ta-bays ta-bay1 ta-ledger ta-ledger-in ta-pipe0 ta-pipe2 ta-col0..3 ta-col1-gate..3 ta-columns (the Tide Archive); gw-arrival gw-overview gw-court gw-court-high gw-chimes gw-altar
       --camera x,y,z,yaw,pitch     Explicit camera (radians for yaw/pitch)
       --size WxH                   Output size for --screenshot (default 1600x900)
       --auto-exposure              Let screenshots adapt their exposure to the scene (default: fixed)
@@ -482,6 +482,15 @@ enum Viewpoints {
         case "ta-quay":     return Self.lookFrom(ArchiveLayout.lampEnd + SIMD3(5, Player.eyeHeight, 8), at: ArchiveLayout.landing + SIMD3(0, 2.5, 0))
         case "ta-terraces": return Self.lookFrom(ArchiveLayout.landing + SIMD3(26, 3.2, 26), at: ArchiveLayout.stacks + SIMD3(0, 4, 0))
         // S05.1: Ilse's site at walking distance: the shelf bays from the route, one bay and its bell close, the ledger room's door from the route and its desk from inside, a sluice room's pipe.
+        case "ta-col0", "ta-col1", "ta-col2", "ta-col3":          // P03: each column as the player meets it, from the north, the gate beyond
+            let i = Int(name.suffix(1))!, c = ArchiveLayout.column(i)
+            let at = i == 0 ? c + SIMD3(0, 1.7, 0) : c + (ArchiveLayout.sluices[i - 1] + SIMD3(0, 3.0, 0) - c) * 0.3
+            let side: Float = i == 0 ? -1.4 : (ArchiveLayout.sluices[i - 1].x > c.x ? 2.4 : -2.4)          // on the gate's side of the column, so the column does not hide the gate
+            return Self.lookFrom(c + SIMD3(side, 2.3, -4.4), at: at)
+        case "ta-col1-gate", "ta-col2-gate", "ta-col3-gate":      // the carving and its light, from between the column and the gate
+            let i = Int(String(name.dropFirst(6).prefix(1)))!
+            return Self.lookFrom(ArchiveLayout.sluices[i - 1] + SIMD3(1.2, 4.4, -7.0), at: ArchiveLayout.sluices[i - 1] + SIMD3(0, 4.3, 0))
+        case "ta-columns":  return Self.lookFrom(ArchiveLayout.landing + SIMD3(5, 8, -12), at: ArchiveLayout.column(3) + SIMD3(0, 0.5, -3))
         case "ta-bays":     return Self.lookFrom(ArchiveLayout.bay(2) + SIMD3(7.0, 1.7 + 0.3, 1.2), at: ArchiveLayout.bay(2) + SIMD3(0, 2.7, -0.4))
         case "ta-bay1":     return Self.lookFrom(ArchiveLayout.bay(1) + SIMD3(3.4, 1.7 + 0.3, 0.6), at: ArchiveLayout.bay(1) + SIMD3(0, 2.6, -0.5))
         case "ta-ledger":   return Self.lookFrom(ArchiveLayout.ledgerDoor + SIMD3(-1.5, 1.7, 6.5), at: ArchiveLayout.ledgerDoor + SIMD3(0, 1.4, 0))

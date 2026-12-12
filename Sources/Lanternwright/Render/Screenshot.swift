@@ -78,6 +78,11 @@ enum Screenshot {
             g.activate("stone_tide")
             g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())
             if name == "earlystrikelater" { g.simulate(seconds: 6) }
+        case let s where s.hasPrefix("col"):          // P03 A1: every water column at a level (`col` = 50 %, `col20`, `col90`, ...); `colshut90`: the sea valves shut, link valve 1 open
+            let shut = s.hasPrefix("colshut")
+            let pct = Float(s.dropFirst(shut ? 7 : 3)).map { $0 / 100 } ?? 0.5
+            scenesForState[.tideArchive]?.applyRetirement()
+            for sc in scenesForState.values { for k in 0..<WaterColumns.count { WaterColumns.set(sc, k, level: pct, shut: shut, agree: k > 0 && abs(pct - WaterColumns.targets[k]) <= WaterColumns.tolerance ? 1 : 0) }; WaterColumns.setLink(sc, 0, open: shut) }
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open

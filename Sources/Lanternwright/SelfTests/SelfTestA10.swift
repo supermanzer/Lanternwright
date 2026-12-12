@@ -60,11 +60,11 @@ extension SelfTestRunner {
         check(ArchiveProps.ringNotches == Int((2 * Float.pi / step).rounded()) && abs(Float(ArchiveProps.ringNotches) * step - 2 * Float.pi) < 1e-3 && onNotch,
               "a10: the prism ring and the chamber floor carry \(ArchiveProps.ringNotches) notches (one per \(String(format: "%.1f", step * 180 / .pi)) degree step) and every gate's target lies on a notch (Q105)")
         let arch = Renderer(device: device, options: LaunchOptions.parse(["lanternwright"])); arch.world = .tideArchive
-        let floor = arch.scene.items.first { $0.name == ArchiveProps.floorName }
-        var bare = MeshBuilder()
-        bare.cylinder(radiusTop: 1, radiusBottom: 1, height: 0.3, segments: 40, smooth: false, surface: ArchiveProps.iron)
-        let bareIdx = bare.build(device: device, label: "bare floor").indexCount, marksIdx = (floor?.mesh.indexCount ?? 0) - bareIdx
-        check(floor != nil && marksIdx == 36 * (ArchiveProps.ringNotches + 3), "a10: the chamber floor holds its marks: \(marksIdx / 36) boxes over the slab (one tick per notch (\(ArchiveProps.ringNotches)) and a line per gate), expected \(ArchiveProps.ringNotches + 3) (Q105)")
+        let marks = arch.scene.items.first { $0.name == ArchiveProps.floorMarksName }
+        var one = MeshBuilder()
+        one.box(size: SIMD3(1, 1, 1), surface: ArchiveProps.iron)
+        let boxIdx = one.build(device: device, label: "one box").indexCount, boxes = (marks?.mesh.indexCount ?? 0) / boxIdx
+        check(marks?.hidden == true && boxes == ArchiveProps.ringNotches + 3, "a10: the chamber floor's ring marks are \(boxes) boxes (one tick per notch (\(ArchiveProps.ringNotches)) and a line per gate), expected \(ArchiveProps.ringNotches + 3), and hidden with the retired prism (Q105, P03)")
 
         // ---- Q125 (found): the gauge's stone is pale and its brass glow reads brass (below the bloom's cream).
         let lum = 0.2126 * TideMarks.steleColor.x + 0.7152 * TideMarks.steleColor.y + 0.0722 * TideMarks.steleColor.z

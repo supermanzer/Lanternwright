@@ -40,7 +40,10 @@ enum ArchiveProps {
         var markHeld = [[Float]](repeating: [0, 0, 0], count: 2)                  // A6: builder B's hold on each tide mark's glow (per quay gauge, per bar)
         var markAge: [Float] = [99, 99, 99]                                       // A6: seconds since the water crossed each bar
         var markShown = [[Float]](repeating: [-1, -1, -1], count: 2)              // A6: the glow last written
+        var columnLevel = [Float](repeating: 0.5, count: 4)                       // P03: each water column's level and sea valve as last set (the voice reads them)
+        var columnShut = [false, false, false, false]
         var gatesDone = false                                                     // A7 (Q84 pt 3): all three sluice gates are open; the flood no longer walks the player out
+        var retiredNames: [String] = [], retiredColliders: [CylinderCollider] = []      // P03 (`ArchiveRetired`)
         var lampLit: [Bool?] = [nil, nil, nil]                                    // A6: each sluice room's lamp as last written
         var ledgerBlocking = true                                                 // S05.1: the ledger room's door collider is in (`LedgerRoom.setDoor` takes it out when the door is open)
     }
@@ -95,13 +98,16 @@ enum ArchiveProps {
         addDome(scene, device: device)
         for k in 0..<3 { addSluice(scene, device: device, k) }
         addPrismChamber(scene, device: device)
+        scene.archive.retiredNames += [prismName, beamInName, ringName] + (0..<3).flatMap({ [beamOutName($0), markName($0)] }) + (0..<3).map(wheelName)       // P03: the prism and the gates' wheels are retired, the chamber and the gates stay
         addLanterns(scene, device: device)
         ArchiveStory.populate(scene, device: device)
         IlseSite.populate(scene, device: device)                                     // S05.1: the shelf bays, the ledger room, the bell pipes
         OrenSite.populate(scene, device: device)                                     // S05.2: the dome's orrery and windows
-        TideMarks.add(to: scene, device: device)                                     // A6: the tide gauges at both quays
-        SluiceLines.add(to: scene, device: device)                                   // A6: the answer line in each sluice room
-        WadeLamps.add(to: scene, device: device)                                   // A6: the wadeable lamps
+        scene.retired {                                                            // P03: the tide-mark count and the wading puzzle's signs
+            TideMarks.add(to: scene, device: device)
+            SluiceLines.add(to: scene, device: device)
+            WadeLamps.add(to: scene, device: device)
+        }
     }
 
     // MARK: Placement helpers
@@ -238,7 +244,7 @@ enum ArchiveProps {
             b.chamferBox(size: SIMD3(2.8, 2.2, 0.7), chamfer: 0.04, surface: slate, transform: translation(SIMD3(sx * (gapHalf + 0.9 + 1.4), 1.1, 0)))
         }
         b.chamferBox(size: SIMD3(3.4, 0.45, 1.0), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.6, 0)))
-        // Guide slots (dark), the winding gear above: a brass spindle across the lintel top, and a pedestal with the wheel beside the gap (the wheel itself turns: `wheelName`).
+        // Guide slots (dark), the winding gear above: a brass spindle across the lintel top, and a pedestal with the wheel beside the gap. (P03: the wheel goes when B6 drops its interaction box; the gate's column is what opens it.)
         for sx: Float in [-1, 1] { b.box(size: SIMD3(0.1, 3.0, 0.14), surface: iron, transform: translation(SIMD3(sx * gapHalf, 1.5, 0.3))) }
         b.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 3.0, segments: 8, smooth: true, surface: brass, transform: translation(SIMD3(0, 3.95, 0)) * rotationZ(.pi / 2) * translation(SIMD3(0, -1.5, 0)))
         b.chamferBox(size: SIMD3(0.6, 1.0, 0.6), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(gapHalf + 2.4, 0.5, 1.2)))
@@ -248,17 +254,6 @@ enum ArchiveProps {
         scene.colliders.addCylinder(center: SIMD2(c.x + 3.9, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
         let gc = gateCollider(k)
         scene.colliders.addCylinder(center: gc.center, radius: gc.radius, minY: c.y - 1, maxY: c.y + 4)                          // the closed gate (`update` takes it out when it is open)
-        // The gate's own MARK (S04.3 follow-up, #35-#36): on both piers, a painted band in the gate's colour (tide blue, wind green, stone orange) from where its water window begins to where it ends (the part
-        // of it above the floor), so the player can see "it is at the tide gate now" when the water stands in the band. A thin brass line caps it.
-        let win = Tide.windows[k], floorY = ArchiveLayout.sluiceFloors[k]
-        let lo = max(Tide.metres(level: win.lowerBound), floorY + 0.04), hi = Tide.metres(level: win.upperBound)
-        if hi > lo {
-            let col = beamColours[k] * 0.9
-            for sx: Float in [-1, 1] {
-                b.box(size: SIMD3(0.7, hi - lo, 0.1), surface: Surface(color: beamColours[k] * 1.3, roughness: 0.5, material: .paint), transform: translation(SIMD3(sx * (gapHalf + 0.45), (lo + hi) / 2 - floorY, 0.47)))
-                b.box(size: SIMD3(0.8, 0.09, 0.14), surface: brass, transform: translation(SIMD3(sx * (gapHalf + 0.45), hi - floorY, 0.47)))
-            }
-        }
         scene.add(sluiceName(k), mesh: b.build(device: device, label: "sluice \(k)"), uniforms: ObjectUniforms(model: place))
         // The gate plate (oak with iron straps), closed: it fills the gap from the floor; open it is lifted `gateLift` m.
         var g = MeshBuilder()
@@ -282,7 +277,7 @@ enum ArchiveProps {
     // MARK: The prism chamber
 
     static let chamberRadius: Float = 7.0
-    static let floorName = "ta_chamber_floor"
+    static let floorName = "ta_chamber_floor", floorMarksName = "ta_chamber_marks"
     /// How many notches the ring and the floor carry: one per ring step round the circle (24 at 15 degrees).
     static var ringNotches: Int { max(1, Int((2 * Float.pi / TideArchivePuzzle.ringStep).rounded())) }
     /// The prism chamber floor's own light (colour, strength): enough to lift the shaded slab to a pale grey, not so much that the beams stop reading.
@@ -310,12 +305,13 @@ enum ArchiveProps {
         // a pale dressed slab 4 cm proud of the ground, with a little emissive so the shaded floor reads as stone, not as a hole; the three marks, the ring and the beams then read against it.
         var fl = MeshBuilder()
         fl.cylinder(radiusTop: r - wall, radiusBottom: r - wall, height: 0.3, segments: 40, smooth: false, surface: Surface(color: SIMD3(0.72, 0.74, 0.72), roughness: 0.85, material: .dressed), transform: translation(SIMD3(0, -0.26, 0)))
-        // A10 (Q105): the floor's marks follow the ring: a dark inlaid tick at every ring step (`ringNotches`, from `TideArchivePuzzle.ringStep`, so a coarser ring means fewer, plainer ticks) and, for each gate, a
-        // coloured line in its component's colour from the pedestal to the wall mark it points at (`markAngle`): the player can turn the ring until the beam lies along its line.
+        // P03: the ring's marks (a tick per notch, a line per gate) are their own item, hidden with the retired prism.
+        var marks = MeshBuilder()
         for n in 0..<ringNotches { let a = Float(n) * TideArchivePuzzle.ringStep
-            fl.box(size: SIMD3(0.5, 0.03, 0.1), surface: iron, transform: translation(SIMD3(cos(a) * 1.5, 0.055, sin(a) * 1.5)) * rotationY(-a)) }
+            marks.box(size: SIMD3(0.5, 0.03, 0.1), surface: iron, transform: translation(SIMD3(cos(a) * 1.5, 0.055, sin(a) * 1.5)) * rotationY(-a)) }
         for k in 0..<3 { let a = markAngle(k), len = r - wall - 1.4
-            fl.box(size: SIMD3(len, 0.03, 0.34), surface: Surface(color: beamColours[k] * 0.5, roughness: 0.6, material: .paint), transform: translation(SIMD3(cos(a) * (1.2 + len / 2), 0.05, sin(a) * (1.2 + len / 2))) * rotationY(-a)) }
+            marks.box(size: SIMD3(len, 0.03, 0.34), surface: Surface(color: beamColours[k] * 0.5, roughness: 0.6, material: .paint), transform: translation(SIMD3(cos(a) * (1.2 + len / 2), 0.05, sin(a) * (1.2 + len / 2))) * rotationY(-a)) }
+        scene.add(floorMarksName, mesh: marks.build(device: device, label: "prism chamber floor marks"), uniforms: ObjectUniforms(model: place, emissive: floorEmissive), hidden: true)
         scene.add(floorName, mesh: fl.build(device: device, label: "prism chamber floor"), uniforms: ObjectUniforms(model: place, emissive: floorEmissive))
         b.cylinder(radiusTop: 0.42, radiusBottom: 0.55, height: 1.15, segments: 16, smooth: true, surface: brass, transform: translation(SIMD3(0, 0, 0)))
         b.torus(major: 0.55, minor: 0.05, segments: 24, sides: 6, surface: brass, transform: translation(SIMD3(0, 1.15, 0)))

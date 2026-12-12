@@ -27,7 +27,7 @@ enum ArchiveStory {
         addPages(scene, device: device)
         addChainMap(scene, device: device)
         addTableau(scene, device: device)
-        addFinds(scene, device: device)
+        scene.retired { addFinds(scene, device: device) }          // P03: the fork and the lens are not picked up any more
         addReturns(scene, device: device)
         addGallery(scene, device: device)
     }
