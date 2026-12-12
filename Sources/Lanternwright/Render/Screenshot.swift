@@ -57,7 +57,7 @@ enum Screenshot {
                 ShelfBays.set(sc, k, look: look, swing: name == "baysmixed" && k == 0 ? 0.8 : 0)
             } }
         case "ledger": for sc in scenesForState.values { LedgerRoom.setDoor(sc, open: 1) }          // S05.1: the ledger room's door open (sunk into the floor)
-        case "dooropen": for sc in scenesForState.values where sc.kind == .varrow { sc.update("lh_door_leaf") { $0.uniforms.model = Lighthouse.doorLeafModel(open: 1.7) }; for n in [DoorNote.itemName, DoorNote.firstItemName] { sc.update(n) { $0.hidden = true } } }          // F11 A5: the lighthouse door swung open
+        case "dooropen": g.state.set(Game.doorOpenFlag); g.syncInterior(snap: true)          // F11 A5: the lighthouse door open, as the game shows it (leaf swung, interior drawn)
         case "pipesagree":                   // S05.1: every pipe at its gate's level, agreeing with the fork (crowns lit)
             for sc in scenesForState.values { for k in 0..<BellPipes.count { BellPipes.set(sc, k, level: IlseTones.matchLevel(k), agree: 1) } }
         case let s where s.hasPrefix("pipes"):          // `pipes` = every pipe's water at 60 %, `pipes25`, `pipes100`, ...
