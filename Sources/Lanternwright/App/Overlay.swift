@@ -272,7 +272,9 @@ final class OverlayView: NSView {
         }
     }
 
-    /// The notebook: one rubbing per stone, drawn once its glyph has been seen; struck stones can be tapped to hear them again.
+    /// F11 B3 (#123): what an empty rubbing slot says: how to fill it.
+    static let emptyRubbing = "touch the stone to take it"
+    /// The notebook: one rubbing per stone, drawn once the stone has been struck (or its glyph looked at closely); struck stones can be tapped to hear them again.
     private func drawNotebook(ink: NSColor, faded: NSColor, text: (String, NSFont, NSColor, NSRect, NSTextAlignment, CGFloat) -> Void) {
         let p = panel
         text("Rubbings of the stones", serif(20), ink, NSRect(x: p.minX + 48, y: p.minY + 70, width: p.width - 96, height: 28), .center, 0)
@@ -299,7 +301,7 @@ final class OverlayView: NSView {
                 }
             } else {
                 text("?", serif(40), faded.withAlphaComponent(0.3), NSRect(x: c.minX, y: c.minY + 36, width: c.width, height: 56), .center, 0)
-                text("not yet found", .systemFont(ofSize: 11), faded, NSRect(x: c.minX, y: c.minY + 124, width: c.width, height: 16), .center, 0)
+                text(OverlayView.emptyRubbing, .systemFont(ofSize: 11), faded, NSRect(x: c.minX, y: c.minY + 124, width: c.width, height: 16), .center, 0)
             }
         }
         if let card = claimCards.first {

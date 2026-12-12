@@ -681,3 +681,7 @@ Old: "The old standing things on this island remember the sea best. ..." New: "T
 ### Q144 (2026-12-12, builder B, F11 B2, #121): the guide light waits for all three stones; clocks stop in the journal and menus
 Defaults taken. (1) "All three stones have been struck" means three different stones (the Notebook's struck flags, so it survives a save); the same stone three times lights nothing. (2) The first early strike still says it rang and did not take, without mentioning a light; the line that does is said when the light appears. (3) While the journal, the feedback box, the pause menu or the controls screen is up, the whole simulation stops (tide, tweens, banners, guide lights), not only the named timers. The title screen does not stop it. (4) The blind bot's Oren pins moved: `archive-orrery` is now solved blind and `archive-gates-beam` needs a helper. Three variants of the early-strike timing gave three different results, so this is tide phase, not knowledge; B6 retires both puzzles. `P02-acceptance-report.md` was not regenerated for the same reason.
 *Status:* open until the user plays it.
+
+### Q145 (2026-12-12, builder B, F11 B3, #123): striking takes the rubbing
+Striking a stone (awake or not) now writes both its tone and its rubbing. The close look still records a rubbing too, which is how a player gets one without striking. The empty slot reads "touch the stone to take it". This undoes the P02.2 carry step for anyone who strikes, at the user's report that the slots stayed blank after solving.
+*Status:* open until the user plays it.

@@ -864,7 +864,7 @@ final class Game {
         pending.append(.chime([ChimeKind.tide, .wind, .stone][index]))
     }
 
-    /// P02.2: a stone's glyph is seen (rubbed into the Notebook) when the player looks closer at it (`Notebook.looksAt`). Walking up to it, and striking it, no longer are enough: the carry step is back (Q51).
+    /// P02.2: a stone's glyph is seen (rubbed into the Notebook) when the player looks closer at it (`Notebook.looksAt`), and, since F11 B3 (#123), when it is struck. Walking up to it is not enough.
     private func updateDiscoveries() {
         guard world == .varrow, !journal.isOpen, !isTraveling else { return }
         for id in StoneID.allCases where !state.has(Notebook.seenFlag(id)) {

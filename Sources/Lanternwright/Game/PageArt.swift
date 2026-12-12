@@ -2,7 +2,7 @@ import Foundation
 import simd
 
 /// P02.2 (Q78): art on a journal page, drawn by the overlay under the page's own words (the words are the user's and are NOT touched here). The first is the ISLAND PROFILE on page 1: the way
-/// the keeper climbed seen from the side, sea level to the lamp, with a mark at each stone's real altitude. A mark shows the stone's rubbing once the Notebook has it (a close look, `Notebook.looksAt`)
+/// the keeper climbed seen from the side, sea level to the lamp, with a mark at each stone's real altitude. A mark shows the stone's rubbing once the Notebook has it (a strike, or a close look, `Notebook.looksAt`)
 /// and a bare circle until then, so the page says nothing a player has not looked at: the altitude order is SEEN on it, the glyph says which stone stands where. Data only; the drawing is `OverlayView`.
 enum PageArt {
     enum Kind: Equatable { case islandProfile, catalogue }

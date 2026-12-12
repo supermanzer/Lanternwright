@@ -49,12 +49,15 @@ final class LighthousePuzzle: WorldPuzzle {
 
     /// F09.8: a stone that is not awake yet: it rings and the Notebook hears it, nothing else.
     func hear(_ id: StoneID) {
-        state.set(Notebook.struckFlag(id))
+        record(id)
         emit(.chime(chimeFor(id)))
     }
 
+    /// F11 B3 (#123): a strike writes the stone into the Notebook whole: its tone and its rubbing (no close look needed).
+    private func record(_ id: StoneID) { state.set(Notebook.struckFlag(id)); state.set(Notebook.seenFlag(id)) }
+
     func strike(_ id: StoneID) {
-        state.set(Notebook.struckFlag(id))      // heard it: the tone is kept; the rubbing needs a close look (P02.2)
+        record(id)
         emit(.chime(chimeFor(id)))
         guard !isSolved, !resetting else { return }              // after solving, stones just ring
         if id == LighthousePuzzle.order[sequence.count] {
@@ -152,6 +155,7 @@ final class LighthousePuzzle: WorldPuzzle {
     func restore(from flags: Set<String>) {
         if flags.contains("solved") { forceSolved() }
         for f in [Game.quaySeenFlag] + Notebook.flags where flags.contains(f) { state.set(f) }          // B9 (Q135): quay_seen was saved but never restored (a load away from the quay put the stones back to sleep, and would say the quay line again)
+        for id in StoneID.allCases where flags.contains(Notebook.struckFlag(id)) { record(id) }          // F11 B3: a save from before striking took the rubbing is healed
     }
 
     // MARK: Visuals (called every tick)

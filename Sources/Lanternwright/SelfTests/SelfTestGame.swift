@@ -108,9 +108,18 @@ extension SelfTestRunner {
             g.journal.isOpen = true; faceStone(.tide, from: 5); nbFrames(zoom: true, 20); g.journal.isOpen = false
             check(!g.state.has("seen_tide"), "with the journal open the zoom does not notice anything")
             g.puzzle.strike(.tide)
-            check(g.state.has("struck_tide") && !g.state.has("seen_tide"), "striking a stone records its tone but not its rubbing: that needs the close look")
+            check(g.state.has("struck_tide") && g.state.has("seen_tide"), "F11 B3: striking a stone records its tone AND its rubbing (no close look needed)")
+            g.puzzle.hear(.summit)
+            check(g.state.has("struck_stone") && g.state.has("seen_stone"), "F11 B3: so does a strike before the stones are awake")
+            let unstruck = g; g = freshGame()
             faceStone(.tide, from: 20); nbFrames(zoom: true, 20)
-            check(g.state.has("seen_tide"), "and from 20 m zoomed and aimed the tide stone's glyph is read (the zoom makes 20 m like 7)")
+            check(g.state.has("seen_tide") && !g.state.has("struck_tide"), "and from 20 m zoomed and aimed the tide stone's glyph is read without a strike (the zoom makes 20 m like 7)")
+            g = unstruck
+            var healed = g.makeSave()
+            healed.worldFlags["varrow"] = ["struck_tide", "struck_wind"]
+            let hg = freshGame(); hg.restore(healed)
+            check(hg.state.has("seen_tide") && hg.state.has("seen_wind") && !hg.state.has("seen_stone") && hg.makeSave().worldFlags["varrow"]?.contains("seen_wind") == true, "F11 B3: a save with struck_* and no seen_* is healed on load (only for the stones struck), and the heal is saved")
+            check(OverlayView.emptyRubbing.contains("stone") && OverlayView.emptyRubbing.contains("touch"), "F11 B3: an empty rubbing slot says how to fill it (\(OverlayView.emptyRubbing))")
             _ = g.drainEvents(); g.playNotebookTone(0)
             check(chimes(g.drainEvents()) == [.tide], "tapping a struck glyph plays that stone's tone")
             // The pure rule, at its edges (a mutation of any bound is caught here).
