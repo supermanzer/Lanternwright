@@ -48,6 +48,17 @@ extension SelfTestRunner {
             if abs(spot - line) > 1e-3 || abs(WaterColumns.hz(i, level: T[i]) - ToneTable.stoneHz[i - 1]) > 0.01 { onLine = false }
         }
         check(onLine, "columns: at each target the ring of light sits on the carved line and the column's note is the gate's reed")
+        // F11 C2: off the notch is brass, with the light in it it is green, and it stays green once its gate is open whatever the water does.
+        var shows = true
+        for i in 1...3 {
+            func glow(_ level: Float) -> SIMD4<Float> { WaterColumns.set(sc, i, level: level, shut: true, agree: 0); return item(WaterColumns.notchName(i)).uniforms.emissive }
+            let off = glow(T[i] + WaterColumns.tolerance + 0.02), on = glow(T[i] + WaterColumns.tolerance - 0.01)
+            sc.update(ArchiveProps.gateName(i - 1)) { $0.uniforms.emissive = SIMD4(1, 1, 1, 1) }
+            let latched = glow(T[i] + 0.3)
+            sc.update(ArchiveProps.gateName(i - 1)) { $0.uniforms.emissive = .zero }
+            if off.y > 0.8 || on.y < 0.99 || on.w < 3 * off.w || latched != on || glow(T[i] + 0.3) != off { shows = false }
+        }
+        check(shows, "columns: a gate's notch turns green and bright when the light is in it, stays so once the gate has opened, and is dull brass otherwise")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {

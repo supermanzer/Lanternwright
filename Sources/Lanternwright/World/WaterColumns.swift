@@ -6,7 +6,7 @@ import simd
 ///  - a column: a stone plinth, a glass tube with the water inside it (its height is `level`), a brass scale of tenths, a float with a mirror on the water;
 ///  - a sea valve (columns 0...2): a lever on a standpipe, ALONG its pipe = open, ACROSS = shut; column 3 has no sea pipe at all;
 ///  - two link valves beside column 3, on the brass pipes that run visibly to columns 1 and 2;
-///  - on each gate's lintel, a carved column with its water line at the target, and the float's light: a ring of light that climbs and falls on that carving with the water (on the line when the level is right).
+///  - on each gate's lintel, the column's own scale with the target as a brass notch on it (F11 C1), green while the float's light is in it (C2)
 /// Positions are `ArchiveLayout.column`; interaction points are base-ground heights (`TideSpots` lifts boxes to the built terrain).
 enum WaterColumns {
     static let count = 4
@@ -134,6 +134,8 @@ enum WaterColumns {
 
     private static let notchSurface = Surface(color: SIMD3(0.95, 0.72, 0.28), roughness: 0.35, material: .emissiveGlass)
     static let notchIdle = SIMD3<Float>(1.0, 0.70, 0.22), notchIdleGlow: Float = 0.55
+    /// F11 C2: the notch with the light in it (and for good once its gate has opened): a cold green no other light here has, and far brighter.
+    static let notchMatched = SIMD3<Float>(0.20, 1.0, 0.55), notchMatchedGlow: Float = 2.6
 
     private static func addSeaValve(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
@@ -207,7 +209,7 @@ enum WaterColumns {
         scene.add(plaqueName(i), mesh: b.build(device: device, label: "gate board \(i)"), uniforms: ObjectUniforms(model: translation(c)))
         scene.add(notchName(i), mesh: notch.build(device: device, label: "gate notch \(i)"), uniforms: ObjectUniforms(model: translation(c), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(notchIdle, notchIdleGlow)))
         var ring = MeshBuilder()
-        for dz: Float in [0, 0.22] { ring.torus(major: 0.085, minor: 0.034, segments: 24, sides: 8, surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: translation(SIMD3(0, 0, dz)) * rotationX(.pi / 2)) }
+        for dz: Float in [0, 0.22] { ring.torus(major: 0.06, minor: 0.028, segments: 24, sides: 8, surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: translation(SIMD3(0, 0, dz)) * rotationX(.pi / 2)) }
         scene.add(spotName(i), mesh: ring.build(device: device, label: "gate light \(i)"), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 3)))
         // The shafts: unit bars along +Y, stretched between their ends by `set`.
         var bar = MeshBuilder()
@@ -244,6 +246,9 @@ enum WaterColumns {
             scene.update(spotName(i)) { $0.uniforms.model = translation(spot); $0.uniforms.emissive = SIMD4(light, 2.5 + 3.5 * a) }
             span(scene, beamInName(i), mirror + SIMD3(-2.9, 2.3, -1.7), mirror)          // low enough to pass under the cap, between the rods
             span(scene, beamOutName(i), mirror, spot)
+            let gateOpen = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.emissive.w > 0.5 } ?? false
+            let matched = gateOpen || abs(l - targets[i]) <= tolerance
+            scene.update(notchName(i)) { $0.uniforms.emissive = matched ? SIMD4(notchMatched, notchMatchedGlow) : SIMD4(notchIdle, notchIdleGlow) }
         }
     }
     static func setLink(_ scene: Scene, _ k: Int, open: Bool) {

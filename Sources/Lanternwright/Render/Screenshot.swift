@@ -86,6 +86,14 @@ enum Screenshot {
             // F11 B6: the game's own columns would put the tide's water back on the next tick: hold them (every sea valve shut) at the asked level.
             if let c = g.columns { for f in ColumnPuzzle.seaFlags { g.state.set(f) }; if shut { g.state.set(ColumnPuzzle.linkFlags[0]) }; c.load([pct, pct, pct, pct]) }
             for sc in scenesForState.values { for k in 0..<WaterColumns.count { WaterColumns.set(sc, k, level: pct, shut: shut, agree: k > 0 && abs(pct - WaterColumns.targets[k]) <= WaterColumns.tolerance ? 1 : 0) }; WaterColumns.setLink(sc, 0, open: shut) }
+        case "gatematch", "gateopen":          // F11 C2: column i's water ON its gate's line, played by the game's own columns: `gatematch` as it arrives (the notch lit, the gate still shut), `gateopen` 7 s later
+            scenesForState[.tideArchive]?.applyRetirement()
+            if let c = g.columns {
+                for f in ColumnPuzzle.seaFlags { g.state.set(f) }
+                c.load(WaterColumns.targets.map { max($0, 0.5 * ($0 == 0 ? 1 : 0)) })
+                g.travel(to: .tideArchive)
+                if name == "gateopen" { g.simulate(seconds: 7) }          // (`gatematch`: loaded and drawn, the settle not yet run)
+            }
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open

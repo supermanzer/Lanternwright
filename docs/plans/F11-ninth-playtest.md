@@ -57,7 +57,9 @@ Selftest 0 FAIL on main; frames at every note's camera; the **stranger test** (P
 A reviewer with only frames, prompts and pages 11/13 knew to turn a valve but could not tell what a gate wants or whether a valve is open. The design holds (target beside a live readout); the player cannot tell the two apart. (Its "gates stay shut at the right level" was an artifact of forced frames: a gate needs 1.5 s of still water plus the lift. Make accept frames with the game simulated at least 6 s.)
 
 ### Builder A (World)
-- [ ] **C1 One scale.** Gate carving and column scale show the same ten ticks. The target is a brass notch/bracket at the exact height, not a fill that reads as water; the low (0.20) target is as legible as the others. The float's light lands on the same scale.
+- [x] **C1 One scale.** Gate carving and column scale show the same ten ticks. The target is a brass notch/bracket at the exact height, not a fill that reads as water; the low (0.20) target is as legible as the others. The float's light lands on the same scale.
+  > done: 2026-12-12 (a/f11). One `addScale` draws the ten ticks on the columns and on both faces of each gate's board; the target is a brass notch as tall as the tolerance.
+  > review: pass.
 - [ ] **C2 A match shows.** While the light is in the notch the notch changes colour distinctly; the gate then visibly latches and lifts. Frames: off, matched, open.
 - [ ] **C3 Valve state.** A clear quarter turn: handle along the pipe = open, across = shut, legible from where the valve is turned. Water seen moving when it moves.
 - [ ] **C4 Clutter.** The float's sky beam is dimmer than the gate beam or gone; the teaching column's pipe end (white ring on the ground) reads as what it is; no lantern hides column 3's pipework; identify the distant orbs seen behind columns 1 and 2 and remove them if they are leftovers.

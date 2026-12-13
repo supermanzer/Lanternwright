@@ -64,7 +64,8 @@ enum ArchiveProps {
             let step = jump ? 1 : dt * 0.4          // (B's `syncVisuals` writes a snapped pose every tick; this runs after it and the eased pose is what stays)
             st.gate[k] += min(max(open - st.gate[k], -step), step)
             let g = st.gate[k]
-            scene.update(gateName(k)) { $0.uniforms.model = sluiceGateModel(k, open: g) }
+            // F11 C2: `emissive.w` is B's open flag; the colour with it made the lifted plate a white slab. Keep the flag, draw plain oak.
+            scene.update(gateName(k)) { $0.uniforms.model = sluiceGateModel(k, open: g); $0.uniforms.emissive = SIMD4(0, 0, 0, $0.uniforms.emissive.w) }
             let blocking = g < 0.5, col = gateCollider(k)
             if blocking && !st.gateCollider[k] {
                 scene.colliders.addCylinder(center: col.center, radius: col.radius, minY: ArchiveLayout.sluices[k].y - 1, maxY: ArchiveLayout.sluices[k].y + 4); st.gateCollider[k] = true
