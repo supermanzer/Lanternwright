@@ -67,6 +67,7 @@ A reviewer with only frames, prompts and pages 11/13 knew to turn a valve but co
 ### Builder B (Game)
 - [x] **C7 Prompts say which way.** "Open the valve" / "Shut the valve" from the valve's state.
   > done: (b/f11, 2026-12-12) ColumnPuzzle.prompt(_:) read by Game.displayPrompt: "Open the valve" / "Shut the valve" from the valve's flag. 2317 PASS, 0 FAIL. review: pass
-- [ ] **C8 Arrival.** `ArchiveLayout.arrivalYaw` still faces the retired tide gauge, so the player arrives looking at empty sea. Face inland so the first thing seen leads to column 0; update the Q120 pin.
+- [x] **C8 Arrival.** `ArchiveLayout.arrivalYaw` still faces the retired tide gauge, so the player arrives looking at empty sea. Face inland so the first thing seen leads to column 0; update the Q120 pin.
+  > done: (b/f11, 2026-12-12) ArchiveLayout.arrivalYaw(at:) faces column 0 from either quay (Q148); walking straight on reaches it (bot, 0.95 m). 2318 PASS, 0 FAIL. For A / the stranger test: column 3 stands nearer and larger than column 0, a few degrees off centre; Oren's quay has no cobbles underfoot. review: pass
 
 Then: stranger test again (reviewer), rebundle, user plays.

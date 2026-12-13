@@ -27,6 +27,15 @@ extension SelfTestRunner {
             return g
         }
         let sea = ColumnPuzzle.seaNames, link = ColumnPuzzle.linkNames
+        // F11 C8: holding forward from either quay, with nothing else, brings the player to the teaching column.
+        let reach = [PageAuthor.ilse, .oren].map { side -> Float in
+            let a = arrived(side), c = ArchiveLayout.column(0)
+            var forward = InputState(); forward.move = SIMD2(0, 1)
+            var best = Float.infinity
+            for _ in 0..<80 { a.simulate(seconds: 0.5, input: forward); best = min(best, simd_length(SIMD2(a.player.position.x - c.x, a.player.position.z - c.z))) }
+            return best
+        }
+        check(reach.allSatisfy { $0 < 4 }, "columnpuzzle: C8: walking straight on from either quay reaches the teaching column (\(reach))")
         func open(_ g: Game, _ k: Int) -> Bool { g.state.has(TideArchivePuzzle.sluiceFlags[k]) }
         func run(_ g: Game, _ s: Float) { g.simulate(seconds: s); _ = g.drainEvents() }
 

@@ -72,13 +72,13 @@ extension SelfTestRunner {
         let stoneTicks = (0..<3).filter { j in j != 2 && SluiceLines.tickAbove(level: j, room: 2) > SluiceLines.tickHeight && SluiceLines.tickAbove(level: j, room: 2) < SluiceLines.pierTop }.count
         let f = ArchiveLayout.sluiceFloors, shift = (0..<3).allSatisfy { j in abs((SluiceLines.tickAbove(level: j, room: 0) - SluiceLines.tickAbove(level: j, room: 2)) - (f[2] - f[0])) < 1e-4 }       // the same level reads higher in a deeper room by exactly the floors' difference
         check(ownOK && shift && stoneTicks == 2 && SluiceLines.outlineHeight > 0.3, "tidemarks: the pier ticks are measured from their own room's floor (a room's own level is its line; the stone room has \(stoneTicks) ticks) and the line is bold (A8)")
-        // A8 (Q120): a player arrives at either quay facing the tide gauge standing out in the sea (it is on screen at arrival).
-        let facing = (0..<2).map { site -> Float in
-            let e = Game.routeEntry(site == 0 ? .ilse : .oren, in: .tideArchive), f = TideMarks.foot(site, terrain: scene.terrain)
-            let fwd = SIMD2<Float>(sin(e.yaw), -cos(e.yaw)), to = simd_normalize(SIMD2(f.x - e.position.x, f.z - e.position.z))
+        // F11 C8 (replaces Q120): a player arrives at either quay facing inland, at the teaching column.
+        let facing = [PageAuthor.ilse, .oren].map { side -> Float in
+            let e = Game.routeEntry(side, in: .tideArchive), c = ArchiveLayout.column(0)
+            let fwd = SIMD2<Float>(sin(e.yaw), -cos(e.yaw)), to = simd_normalize(SIMD2(c.x - e.position.x, c.z - e.position.z))
             return simd_dot(fwd, to)
         }
-        check(facing.allSatisfy { $0 > 0.97 }, "tidemarks: both quays' arrival yaw faces the tide gauge (cosines \(facing.map { String(format: "%.3f", $0) }.joined(separator: ", ")))")
+        check(facing.allSatisfy { $0 > 0.999 }, "tidemarks: both quays' arrival yaw faces the teaching column (C8; cosines \(facing.map { String(format: "%.3f", $0) }.joined(separator: ", ")))")
         // A9 (Q125): the gauge is a landmark from the arrival point: the brass bar spans >= 180 px in a 1600x900 frame (60 deg fov) at the actual quay-to-gauge distance, the stele stands >= 4 m over the mean sea, bars >= 0.4 m thick, and the bars and rails glow when idle (0.6...0.95: above 0.95 the bloom washes the brass to cream, A10).
         let gaugePx = (0..<2).map { site -> Float in
             let e = Game.routeEntry(site == 0 ? .ilse : .oren, in: .tideArchive), f = TideMarks.foot(site, terrain: scene.terrain)

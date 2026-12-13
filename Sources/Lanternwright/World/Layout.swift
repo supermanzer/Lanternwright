@@ -241,8 +241,8 @@ enum ArchiveLayout {
     /// Where the two routes land (S02 section 3: the lamp end for Ilse, the open end for Oren): two quays at the south edge, either side of the tide steps.
     static let lampEnd = point(-46, 128)
     static let openEnd = point(46, 128)
-    /// A8 (Q120): the yaw a player arrives at either quay with: due south (+Z, the sea), so the tide gauge straight out from the quay is on screen at arrival (it stands 31-33 m out).
-    static let arrivalYaw: Float = .pi
+    /// F11 C8 (replaces Q120's seaward view of the retired tide gauge): the yaw a player arrives at a quay with: inland, at the teaching column (column 0), the first thing to go and look at.
+    static func arrivalYaw(at quay: SIMD3<Float>) -> Float { let c = column(0); return atan2(c.x - quay.x, quay.z - c.z) }
     /// The first plaza, above the quays' landing: the tide steps start here.
     static let landing = point(0, 92)
     /// The shelves of ledgers on the second terrace, west.
