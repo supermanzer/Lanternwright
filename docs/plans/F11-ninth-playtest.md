@@ -30,7 +30,9 @@ Read them with `.build/release/Lanternwright --feedback` (open the PNGs). Design
 - [x] **A9 (#140) Tableau.** After A1: the shadow figures show the law (one figure shutting a valve beside a column with water at a line; the other joining two columns) rather than two posed figures. Accept: frames of both sides.
   > done: 2026-12-12. Ilse shuts a lever valve beside a column at its line, Oren opens the link valve between a full and a low column; the near figure stands, the far one kneels (Q161).
   > review: two rounds of required changes, all made; the last (Ilse's kneel) is checked in a frame, not re-reviewed.
-- [ ] **A10 (found in the A9 review).** Oren's tableau lantern (about 49.6, -42) appears to stand under water in the gallery court, so an Oren player may not be able to light it before solving. Accept: check reach at every water state; move it to dry ground if needed.
+- [x] **A10 (found in the A9 review).** Oren's tableau lantern (about 49.6, -42) appears to stand under water in the gallery court, so an Oren player may not be able to light it before solving. Accept: check reach at every water state; move it to dry ground if needed.
+  > done: 2026-12-12 (a/f11). Done as round-2 C6: the tableau moved 4 m west, outside the gallery court; both lanterns dry and in reach at every water state.
+  > review: pass.
 
 ## Builder B (Game, story, movement, navigation, pages)
 - [x] **B1 (#120) Wording.** Page 2: "The old standing things on this island" becomes "The stones on this island" (user's request); check every other text for the phrase. Update the pin.
@@ -60,11 +62,21 @@ A reviewer with only frames, prompts and pages 11/13 knew to turn a valve but co
 - [x] **C1 One scale.** Gate carving and column scale show the same ten ticks. The target is a brass notch/bracket at the exact height, not a fill that reads as water; the low (0.20) target is as legible as the others. The float's light lands on the same scale.
   > done: 2026-12-12 (a/f11). One `addScale` draws the ten ticks on the columns and on both faces of each gate's board; the target is a brass notch as tall as the tolerance.
   > review: pass.
-- [ ] **C2 A match shows.** While the light is in the notch the notch changes colour distinctly; the gate then visibly latches and lifts. Frames: off, matched, open.
-- [ ] **C3 Valve state.** A clear quarter turn: handle along the pipe = open, across = shut, legible from where the valve is turned. Water seen moving when it moves.
-- [ ] **C4 Clutter.** The float's sky beam is dimmer than the gate beam or gone; the teaching column's pipe end (white ring on the ground) reads as what it is; no lantern hides column 3's pipework; identify the distant orbs seen behind columns 1 and 2 and remove them if they are leftovers.
-- [ ] **C5 (#129, #130) Seen from the gate.** From the cameras of #129 and #130 at eye height (y + 1.7) today only door and wall are in frame. Standing at each gate, the target and the current level must be in view or one obvious look away.
-- [ ] **C6** = A10 above.
+- [x] **C2 A match shows.** While the light is in the notch the notch changes colour distinctly; the gate then visibly latches and lifts. Frames: off, matched, open.
+  > done: 2026-12-12 (a/f11). The notch turns green only when its gate can open (held, still, on the line; one rule, `ColumnPuzzle.holdsLine`), and stays so once the gate is open. States `gatematch`, `gateopen`.
+  > review: pass.
+- [x] **C3 Valve state.** A clear quarter turn: handle along the pipe = open, across = shut, legible from where the valve is turned. Water seen moving when it moves.
+  > done: 2026-12-12 (a/f11). Handle along the pipe = open, across = shut; the sea pipe is one run into a small well; bright rings travel with moving water, the slow tide included. State `flowing` for a mid-flow frame (a still frame cannot show movement: give a reviewer two).
+  > review: pass.
+- [x] **C4 Clutter.** The float's sky beam is dimmer than the gate beam or gone; the teaching column's pipe end (white ring on the ground) reads as what it is; no lantern hides column 3's pipework; identify the distant orbs seen behind columns 1 and 2 and remove them if they are leftovers.
+  > done: 2026-12-12 (a/f11). Sky beam removed; pipe end is a stone well with water; no route lantern within 5.5 m of a column. The distant orbs are the quay return lenses (the way back), kept.
+  > review: pass.
+- [x] **C5 (#129, #130) Seen from the gate.** From the cameras of #129 and #130 at eye height (y + 1.7) today only door and wall are in frame. Standing at each gate, the target and the current level must be in view or one obvious look away.
+  > done: 2026-12-13 (a/f11). The readout is on each gate's door at eye height, both faces, and lifts with it (lift now 3.2 m); each target is also carved on its column's scale, dry at every tide. The copy on the door floods at high tide by design (Q166). From the usual working spot column 1's notch sits at the top edge of a level view.
+  > review: pass (third pass).
+- [x] **C6** = A10 above.
+  > done: 2026-12-12 (a/f11). Same as A10 (above).
+  > review: pass.
 
 ### Builder B (Game)
 - [x] **C7 Prompts say which way.** "Open the valve" / "Shut the valve" from the valve's state.

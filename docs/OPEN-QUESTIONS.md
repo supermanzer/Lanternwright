@@ -712,3 +712,10 @@ Defaults taken. (1) Gates latch in any order; a gate opens only when its column 
 ### Q148 (2026-12-12, builder B, F11 C8): arrival faces the teaching column (replaces Q120)
 Default taken: at each quay the player faces column 0 (yaw computed from the two positions, so it follows if A moves either). The tide gauge of Q120 is retired and no longer in view at arrival.
 *Status:* open until the user plays it.
+
+- **Q163 (F11 C4, default taken).** The float's sky beam could be dimmer or gone: removed. Only the beam from float to gate is left, so light now means one thing: "the water, shown at the gate".
+- **Q164 (F11 C4, needs your eye).** The glowing orbs seen behind the columns are the two quay return lenses, not leftovers. Kept; if they still puzzle a player, change their look or framing, do not remove them.
+- **Q165 (F11 C4, open).** From about (-11, 89), north-west of the path, a route lantern still stands in front of column 3's west link valve (the 5.5 m keep-clear is a distance rule, not a sightline rule).
+- **Q166 (F11 C5, default taken, needs your eye).** Each target is carved twice: on the gate DOOR at eye height and on its column's own scale. The sluice rooms flood at high tide, so the door copy of the stone and wind gates goes under for part of each 90 s cycle; the column copy stays dry. Say if the sea should be kept out of the doorways instead.
+- **Q167 (F11 C6, default taken).** The whole tableau moved 4 m west rather than only Oren's lantern, so both lanterns still flank the wall symmetrically.
+- **Q168 (F11 C6, open).** Oren's tableau lantern stands in a hollow (about 3 m lower than Ilse's side) and does not show from the arrival approach, so an Oren player may miss it. Play it on Oren's route and say if the ground or the lantern should be raised.
