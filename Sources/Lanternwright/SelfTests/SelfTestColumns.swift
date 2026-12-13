@@ -95,6 +95,19 @@ extension SelfTestRunner {
         let spotsOut = ArchiveLayout.tableauLantern + [ArchiveLayout.tableauWall + SIMD3(ArchiveLayout.tableauHalfWidth, 0, 0), ArchiveLayout.tableauWall - SIMD3(ArchiveLayout.tableauHalfWidth, 0, 0)]
         let wet = spotsOut.filter { p in let d = simd_abs(SIMD2(p.x, p.z) - court.centre); return (d.x < court.half.x + 1.5 && d.y < court.half.y + 1.5) || p.y < Tide.highSea + 0.2 }
         check(wet.isEmpty, "columns: both tableau lanterns and the wall's ends are outside the gallery court and dry at every water state (\(wet.map { String(format: "%.1f, %.1f, y %.2f", $0.x, $0.z, $0.y) }.joined(separator: "; ")))")
+        // F11 C5: at 3 m, eyes level, the target and the light on it are both in an ordinary view (within 25 degrees of level), and the board sits inside the doorway.
+        var unseen: [String] = []
+        for i in 1...3 {
+            let c = ArchiveLayout.sluices[i - 1], b = item(WaterColumns.plaqueName(i)).worldBounds
+            WaterColumns.set(sc, i, level: T[i], shut: true, agree: 1)
+            let y = item(WaterColumns.spotName(i)).uniforms.model.columns.3.y
+            for side: Float in [-1, 1] {
+                let eye = sc.terrain.sampleHeight(x: c.x, z: c.z + side * 3) + Player.eyeHeight
+                if abs(atan2(y - eye, 3 - WaterColumns.boardHalf)) > 25 * .pi / 180 { unseen.append("gate \(i): \(String(format: "%.1f", y - eye)) m from eye height") }
+            }
+            if b.max.y > c.y + 3.37 || b.min.y < c.y || b.max.x - c.x > 1.1 || c.x - b.min.x > 1.1 { unseen.append("gate \(i): the board leaves the doorway") }
+        }
+        check(unseen.isEmpty, "columns: standing 3 m from any gate the target and the light are in view at eye level, on a board inside the doorway (\(unseen.joined(separator: "; ")))")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {

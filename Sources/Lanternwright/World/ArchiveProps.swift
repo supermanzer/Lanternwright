@@ -67,6 +67,7 @@ enum ArchiveProps {
             let g = st.gate[k]
             // F11 C2: `emissive.w` is B's open flag; the colour with it made the lifted plate a white slab. Keep the flag, draw plain oak.
             scene.update(gateName(k)) { $0.uniforms.model = sluiceGateModel(k, open: g); $0.uniforms.emissive = SIMD4(0, 0, 0, $0.uniforms.emissive.w) }
+            for n in [WaterColumns.plaqueName(k + 1), WaterColumns.notchName(k + 1)] { scene.update(n) { $0.uniforms.model = sluiceGateModel(k, open: g) } }          // F11 C5: the door carries its board
             let blocking = g < 0.5, col = gateCollider(k)
             if blocking && !st.gateCollider[k] {
                 scene.colliders.addCylinder(center: col.center, radius: col.radius, minY: ArchiveLayout.sluices[k].y - 1, maxY: ArchiveLayout.sluices[k].y + 4); st.gateCollider[k] = true
@@ -249,7 +250,7 @@ enum ArchiveProps {
         b.chamferBox(size: SIMD3(3.4, 0.45, 1.0), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.6, 0)))
         // Guide slots (dark), the winding gear above: a brass spindle across the lintel top, and a pedestal with the wheel beside the gap. (P03: the wheel goes when B6 drops its interaction box; the gate's column is what opens it.)
         for sx: Float in [-1, 1] { b.box(size: SIMD3(0.1, 3.0, 0.14), surface: iron, transform: translation(SIMD3(sx * gapHalf, 1.5, 0.3))) }
-        b.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 3.0, segments: 8, smooth: true, surface: brass, transform: translation(SIMD3(0, 3.95, 0)) * rotationZ(.pi / 2) * translation(SIMD3(0, -1.5, 0)))
+        b.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 3.0, segments: 8, smooth: true, surface: brass, transform: translation(SIMD3(0, 3.95, -0.3)) * rotationZ(.pi / 2) * translation(SIMD3(0, -1.5, 0)))
         scene.colliders.addCylinder(center: SIMD2(c.x - 2.6, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
         scene.colliders.addCylinder(center: SIMD2(c.x - 3.9, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)
         scene.colliders.addCylinder(center: SIMD2(c.x + 2.6, c.z), radius: 1.1, minY: c.y - 1, maxY: c.y + 5)

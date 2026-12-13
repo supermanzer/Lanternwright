@@ -38,7 +38,7 @@ enum WaterColumns {
     static func waterTop(level: Float) -> Float { waterFloor + 0.05 + waterHeight * min(max(level, 0), 1) }
 
     // The gate's carving, in the sluice room's frame (origin at the gate's foot): the carved column's foot and height, and how far north (-Z, towards the player at the column) it stands off the lintel.
-    static let carveFoot: Float = 4.1, carveHeight: Float = waterHeight, carveWidth: Float = 1.6, carveZ: Float = 0, boardHalf: Float = 0.5          // one scale: a tenth is as tall here as on the column
+    static let carveFoot: Float = 0.7, carveHeight: Float = waterHeight, carveWidth: Float = 1.6, carveZ: Float = 0, boardHalf: Float = 0.14          // one scale: a tenth is as tall here as on the column
     /// Where the light lands for `level` on gate i's (1...3) carving, in the world.
     static func spotPoint(_ i: Int, level: Float) -> SIMD3<Float> {
         ArchiveLayout.sluices[i - 1] + SIMD3(0, carveFoot + carveHeight * min(max(level, 0), 1), carveZ - boardHalf - 0.05)
@@ -199,8 +199,8 @@ enum WaterColumns {
         scene.add(linkName(k), mesh: leverMesh(device: device, linkName(k)))
     }
 
-    /// Gate i's board above the lintel (F11 C1): the column's own scale, and the TARGET as a brass notch exactly as tall as the gate's tolerance, at the column's height. Both faces carry it
-    /// (the gate is met from the sea side too), and the float's light shows on both.
+    /// Gate i's board (F11 C1, C5): ON the gate's door, at eye height, under the lintel and between the piers: the column's own scale, and the TARGET as a brass notch exactly as tall as the gate's
+    /// tolerance. Both faces carry it (the gate is met from the sea side too), and the float's light shows on both. It lifts with the door (`ArchiveProps.update`).
     private static func addGateReadout(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let c = ArchiveLayout.sluices[i - 1], target = targets[i]
         var b = MeshBuilder(), notch = MeshBuilder()
@@ -260,7 +260,9 @@ enum WaterColumns {
         scene.update(floatName(i)) { $0.uniforms.model = translation(floatAt) }
         if i < 3 { lever(scene, leverName(i), at: seaValvePoint(i), open: !shut) }
         if i > 0 {
-            let spot = spotPoint(i, level: l), mirror = floatAt + SIMD3(0, 0.1, 0)
+            // The light stays on the board as the door lifts.
+            let door = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.model.columns.3.y - ArchiveLayout.sluices[i - 1].y } ?? 0
+            let spot = spotPoint(i, level: l) + SIMD3(0, door, 0), mirror = floatAt + SIMD3(0, 0.1, 0)
             scene.update(spotName(i)) { $0.uniforms.model = translation(spot); $0.uniforms.emissive = SIMD4(light, 2.5 + 3.5 * a) }
             span(scene, beamOutName(i), mirror, spot)
             let gateOpen = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.emissive.w > 0.5 } ?? false
