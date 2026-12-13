@@ -68,6 +68,12 @@ final class ColumnPuzzle: WorldPuzzle {
         shown = level; last = nil; onLine = [0, 0, 0, 0]
         apply()
     }
+    /// F11 C7: what turning this valve does now (nil: not a valve). A sea valve is open until it is shut; a link valve joins only while it is open.
+    func prompt(_ id: String) -> String? {
+        if let i = Self.seaNames.firstIndex(of: id) { return isShut(i) ? "Open the valve" : "Shut the valve" }
+        if let k = Self.linkNames.firstIndex(of: id) { return isLinked(k) ? "Shut the valve" : "Open the valve" }
+        return nil
+    }
     func handles(_ id: String) -> Bool { Self.seaNames.contains(id) || Self.linkNames.contains(id) }
     func activate(_ id: String) {
         level = shown                                                 // a valve holds the water where it is SEEN, even part way to somewhere else

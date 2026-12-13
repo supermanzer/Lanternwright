@@ -65,7 +65,8 @@ A reviewer with only frames, prompts and pages 11/13 knew to turn a valve but co
 - [ ] **C6** = A10 above.
 
 ### Builder B (Game)
-- [ ] **C7 Prompts say which way.** "Open the valve" / "Shut the valve" from the valve's state.
+- [x] **C7 Prompts say which way.** "Open the valve" / "Shut the valve" from the valve's state.
+  > done: (b/f11, 2026-12-12) ColumnPuzzle.prompt(_:) read by Game.displayPrompt: "Open the valve" / "Shut the valve" from the valve's flag. 2317 PASS, 0 FAIL. review: pass
 - [ ] **C8 Arrival.** `ArchiveLayout.arrivalYaw` still faces the retired tide gauge, so the player arrives looking at empty sea. Face inland so the first thing seen leads to column 0; update the Q120 pin.
 
 Then: stranger test again (reviewer), rebundle, user plays.

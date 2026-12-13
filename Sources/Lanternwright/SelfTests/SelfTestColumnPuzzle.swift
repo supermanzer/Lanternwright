@@ -33,12 +33,16 @@ extension SelfTestRunner {
         let g = arrived(.ilse), c = g.columns!
         let ids = Set(g.interactables.map(\.id))
         check(ids.isSuperset(of: sea + link) && ids.isDisjoint(with: TideArchivePuzzle.sluiceNames + [TideArchivePuzzle.ringName, TideArchivePuzzle.findForkName, TideArchivePuzzle.findLensName, IlseRoute.keyName, OrenRoute.collarName] + IlseRoute.bayNames + IlseRoute.pipeNames), "columnpuzzle: the Archive offers its five valves and none of the retired devices")
-        check(g.interactables.filter { sea.contains($0.id) || link.contains($0.id) }.allSatisfy { $0.prompt == "Turn the valve" }, "columnpuzzle: every valve says the same three words")
+        check(sea.allSatisfy { id in g.interactables.first { $0.id == id }.flatMap { g.displayPrompt(for: $0) } == "Shut the valve" } && link.allSatisfy { id in g.interactables.first { $0.id == id }.flatMap { g.displayPrompt(for: $0) } == "Open the valve" }, "columnpuzzle: C7: fresh, the sea valves offer to shut and the link valves to open")
+        func says(_ id: String) -> String? { g.interactables.first { $0.id == id }.flatMap { g.displayPrompt(for: $0) } }
         check(c.followsSea(0) && c.followsSea(1) && c.followsSea(2) && !c.followsSea(3) && c.shown[3] == 0, "columnpuzzle: the piped columns stand in the tide; column 3 is dry")
         awaitTide(g, 0.6); run(g, 0.2)
         check(abs(c.shown[1] - Tide.level(g.time)) < 0.01 && c.shown[3] == 0, "columnpuzzle: an open column moves with the sea (\(c.shown[1]) at tide \(Tide.level(g.time)))")
         // Wrong level: the column holds, the gate stays shut; turned again it rejoins the sea.
-        g.activate(sea[0]); let held = c.shown[0]; run(g, 20)
+        g.activate(sea[0]); let held = c.shown[0]
+        g.activate(link[0]); let joinedWords = says(link[0]); g.activate(link[0])
+        check(says(sea[0]) == "Open the valve" && joinedWords == "Shut the valve" && says(link[0]) == "Open the valve", "columnpuzzle: C7: the words follow the valve, sea and link, both ways")
+        run(g, 20)
         check(abs(c.shown[0] - held) < 1e-4 && abs(Tide.level(g.time) - held) > 0.1, "columnpuzzle: a shut column keeps its water while the sea moves on")
         g.activate(sea[0]); run(g, 3)
         check(abs(c.shown[0] - Tide.level(g.time)) < 0.01, "columnpuzzle: opened again it rejoins the sea")

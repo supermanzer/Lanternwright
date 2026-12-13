@@ -333,6 +333,7 @@ final class Game {
     /// The words the crosshair shows on `h` (B6: also what a player reads of a thing in sight).
     func displayPrompt(for h: Interactable) -> String? {
         guard offers(h.id) else { return nil }                                  // F11 B5: no words for what cannot happen
+        if let p = columns?.prompt(h.id) { return p }                           // F11 C7: a valve says which way it will turn
         guard exitLightsOn else { return h.id == Game.portalStepName ? nil : h.prompt }
         switch h.id {
         case Game.lampLensName: return "Ilse\u{2019}s way: touch the lens"
