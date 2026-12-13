@@ -277,8 +277,8 @@ enum ArchiveLayout {
         return point(q.x, q.y)
     }
     static let chainMap = besideRoute(-11, -100, offset: 2.4)
-    static let tableauWall = point(44, -44), tableauHalfWidth: Float = 4.0
-    static let tableauLantern: [SIMD3<Float>] = [point(44 - 5.6, -42), point(44 + 5.6, -42)]
+    static let tableauWall = point(40, -44), tableauHalfWidth: Float = 4.0          // F11 C6: 4 m west of where it was, clear of the gallery court (x >= 48), whose water stood over Oren's lantern
+    static let tableauLantern: [SIMD3<Float>] = [point(40 - 5.6, -42), point(40 + 5.6, -42)]
     static let findFork = point(-42, 43), findLens = point(-27, -62)
     static let prismRing = prismChamber + SIMD3(0, 1.75, 0)
     /// The third terrace's lamp stand and the way up to the dome.

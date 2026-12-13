@@ -90,6 +90,11 @@ extension SelfTestRunner {
             }
         }
         check(hidden.isEmpty, "columns: from 1.5 to 6 m on either side of each gate the target notch is in sight (\(hidden.joined(separator: "; ")))")
+        // F11 C6 (A10): both tableau lanterns (and the wall between them) stand outside the gallery court, whose water covered Oren's, on ground above the highest tide.
+        let court = ArchiveTerrain.gallery
+        let spotsOut = ArchiveLayout.tableauLantern + [ArchiveLayout.tableauWall + SIMD3(ArchiveLayout.tableauHalfWidth, 0, 0), ArchiveLayout.tableauWall - SIMD3(ArchiveLayout.tableauHalfWidth, 0, 0)]
+        let wet = spotsOut.filter { p in let d = simd_abs(SIMD2(p.x, p.z) - court.centre); return (d.x < court.half.x + 1.5 && d.y < court.half.y + 1.5) || p.y < Tide.highSea + 0.2 }
+        check(wet.isEmpty, "columns: both tableau lanterns and the wall's ends are outside the gallery court and dry at every water state (\(wet.map { String(format: "%.1f, %.1f, y %.2f", $0.x, $0.z, $0.y) }.joined(separator: "; ")))")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {
