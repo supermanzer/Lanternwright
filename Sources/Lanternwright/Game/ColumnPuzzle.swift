@@ -103,10 +103,11 @@ final class ColumnPuzzle: WorldPuzzle {
         let step = Self.flowRate * dt
         for i in 0..<4 { shown[i] += min(max(level[i] - shown[i], -step), step) }
     }
+    /// Column i can open its gate: still, held (not following the sea) and on the line. The latch AND the gate notch's colour go by this one rule (F11 C2).
+    func holdsLine(_ i: Int) -> Bool { i > 0 && !followsSea(i) && abs(shown[i] - level[i]) < 0.005 && abs(shown[i] - WaterColumns.targets[i]) <= WaterColumns.tolerance }
     private func unlatch(dt: Float) {
         for i in 1...3 {
-            let on = !followsSea(i) && abs(shown[i] - level[i]) < 0.005 && abs(shown[i] - WaterColumns.targets[i]) <= WaterColumns.tolerance
-            onLine[i] = on ? onLine[i] + dt : 0
+            onLine[i] = holdsLine(i) ? onLine[i] + dt : 0
             if onLine[i] >= Self.settleSeconds { tide.unlatch(i - 1) }
         }
     }
@@ -114,7 +115,7 @@ final class ColumnPuzzle: WorldPuzzle {
     func agreement(_ i: Int) -> Float { i == 0 ? 0 : max(0, 1 - abs(shown[i] - WaterColumns.targets[i]) / 0.4) }
     private func apply() {
         guard let sc = scene() else { return }
-        for i in 0..<4 { WaterColumns.set(sc, i, level: shown[i], shut: isShut(i), agree: agreement(i)) }
+        for i in 0..<4 { WaterColumns.set(sc, i, level: shown[i], shut: isShut(i), agree: agreement(i), holds: holdsLine(i)) }
         for k in 0..<2 { WaterColumns.setLink(sc, k, open: isLinked(k)) }
     }
 }

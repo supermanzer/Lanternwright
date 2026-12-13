@@ -235,7 +235,7 @@ enum WaterColumns {
     }
 
     /// Column i's water height (`level` 0...1), its sea valve's pose (`shut`; ignored for column 3) and the readout (`agree` 0...1: how near the gate's line; it brightens the water and the light).
-    static func set(_ scene: Scene, _ i: Int, level: Float, shut: Bool, agree: Float) {
+    static func set(_ scene: Scene, _ i: Int, level: Float, shut: Bool, agree: Float, holds: Bool = false) {
         guard (0..<count).contains(i) else { return }
         let l = min(max(level, 0), 1), a = min(max(agree, 0), 1)
         let f = foot(scene, i).at
@@ -261,7 +261,7 @@ enum WaterColumns {
             span(scene, beamInName(i), mirror + SIMD3(-2.9, 2.3, -1.7), mirror)          // low enough to pass under the cap, between the rods
             span(scene, beamOutName(i), mirror, spot)
             let gateOpen = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.emissive.w > 0.5 } ?? false
-            let matched = gateOpen || abs(l - targets[i]) <= tolerance
+            let matched = gateOpen || (holds && abs(l - targets[i]) <= tolerance)          // never green on a gate that cannot open (water still following the sea)
             scene.update(notchName(i)) { $0.uniforms.emissive = matched ? SIMD4(notchMatched, notchMatchedGlow) : SIMD4(notchIdle, notchIdleGlow) }
         }
     }

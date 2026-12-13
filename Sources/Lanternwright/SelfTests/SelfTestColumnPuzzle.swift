@@ -61,6 +61,9 @@ extension SelfTestRunner {
         // The line passed with the column open does not answer: still water is what is asked for.
         awaitTide(g, 0.90); run(g, 0.5)
         check(!open(g, 0), "columnpuzzle: water passing the line with the valve open opens nothing")
+        func notch(_ i: Int) -> Float { g.scenes[.tideArchive]!.items.first { $0.name == WaterColumns.notchName(i) }!.uniforms.emissive.w }
+        awaitTide(g, 0.90); run(g, 0.1)
+        check(abs(c.shown[1] - 0.90) <= WaterColumns.tolerance && notch(1) == WaterColumns.notchIdleGlow, "columnpuzzle: in the window but still following the sea, the notch stays brass (\(c.shown[1]))")
         awaitTide(g, 0.90); g.activate(sea[1]); run(g, 3)
         check(open(g, 0) && !open(g, 1) && !open(g, 2), "columnpuzzle: held on the line, the tide gate latches")
         g.activate(sea[1]); run(g, 3)
