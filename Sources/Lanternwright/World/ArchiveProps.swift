@@ -283,7 +283,7 @@ enum ArchiveProps {
         scene.add(wheelName(k), mesh: w.build(device: device, label: "sluice wheel \(k)"), uniforms: ObjectUniforms(model: sluiceWheelModel(k, turns: 0)))
     }
     /// How far the gate is lifted when fully open (m).
-    static let gateLift: Float = 2.7
+    static let gateLift: Float = 3.2          // F11 C5: high enough that the door's board clears the spindle and lintel when open
     /// The gate plate's model for `open` 0 (closed) ... 1 (open): lifted straight up its slots.
     static func sluiceGateModel(_ k: Int, open: Float) -> float4x4 { translation(ArchiveLayout.sluices[k] + SIMD3(0, min(max(open, 0), 1) * gateLift, 0.0)) }
     /// The wheel's model after `turns` full turns: the wheel stands on its pedestal (beside the gap, facing the player), turning about the horizontal axis through the pedestal.

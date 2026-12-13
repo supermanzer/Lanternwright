@@ -25,6 +25,7 @@ enum WaterColumns {
     static let flowRings = 8, flowSpacing: Float = 0.29
     static func spotName(_ i: Int) -> String { "ta_column_spot_\(i)" }
     static func notchName(_ i: Int) -> String { "ta_column_notch_\(i)" }
+    static func columnNotchName(_ i: Int) -> String { "ta_column_notch_col_\(i)" }
     static func beamOutName(_ i: Int) -> String { "ta_column_beam_out_\(i)" }
 
     /// The sea valve of column i (0...2; column 3 has no sea valve).
@@ -90,6 +91,14 @@ enum WaterColumns {
             addScale(&b, x: scaleX, foot: waterTop(level: 0), z: 0)
             for y in [plinthTop + 0.05, waterTop(level: 1) - 0.02] { b.box(size: SIMD3(0.24, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.46, y, 0))) }          // the brackets that hold it
             scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(f.at)))
+            // F11 C5: the gate's notch again on the column's own scale (not the teaching column, which has no gate): the rooms flood their gates at high tide, the columns stand dry, and here target
+            // and level are side by side where the valves are turned.
+            if i > 0 {
+                var n = MeshBuilder()
+                addNotch(&n, rod: scaleX, y: waterTop(level: targets[i]), z: 0, outward: -1, face: -1)
+                addNotch(&n, rod: scaleX, y: waterTop(level: targets[i]), z: 0, outward: -1, face: 1)
+                scene.add(columnNotchName(i), mesh: n.build(device: device, label: "column notch \(i)"), uniforms: ObjectUniforms(model: translation(f.at), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(notchIdle, notchIdleGlow)))
+            }
             scene.add(waterName(i), mesh: waterBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: waterTint, emissive: SIMD4(water, 0.7)))
             scene.add(floatName(i), mesh: floatBuilt)
             var ring = MeshBuilder()
@@ -120,6 +129,13 @@ enum WaterColumns {
         }
     }
 
+    /// The target's notch on a scale whose rod is at `rod`: two jaws a tolerance apart (inside), joined at the back, open toward the ticks, proud of the face `face` (+1 or -1 along z).
+    private static func addNotch(_ b: inout MeshBuilder, rod: Float, y: Float, z: Float, outward o: Float, face: Float) {
+        let half = tolerance * carveHeight
+        for s: Float in [-1, 1] { b.box(size: SIMD3(0.50, 0.07, 0.07), surface: notchSurface, transform: translation(SIMD3(rod + o * 0.21, y + s * (half + 0.035), z + face * 0.045))) }
+        b.box(size: SIMD3(0.10, 2 * half + 0.14, 0.07), surface: notchSurface, transform: translation(SIMD3(rod + o * 0.46, y, z + face * 0.045)))
+    }
+
     /// The valve's handle (F11 C3): a long bar with a red grip at EACH end over a brass boss, built along +X, the way the pipe under it runs: along the pipe = open, across = shut.
     private static func leverMesh(device: MTLDevice, _ label: String) -> Mesh {
         var m = MeshBuilder()
@@ -138,9 +154,10 @@ enum WaterColumns {
     }
 
     private static let notchSurface = Surface(color: SIMD3(0.95, 0.72, 0.28), roughness: 0.35, material: .emissiveGlass)
-    static let notchIdle = SIMD3<Float>(1.0, 0.70, 0.22), notchIdleGlow: Float = 0.55
+    static let notchIdle = SIMD3<Float>(1.0, 0.70, 0.22), notchIdleGlow: Float = 0.25
     /// F11 C2: the notch with the light in it (and for good once its gate has opened): a cold green no other light here has, and far brighter.
-    static let notchMatched = SIMD3<Float>(0.04, 1.0, 0.30), notchMatchedGlow: Float = 1.8
+    static let notchMatchedTint = SIMD4<Float>(0.08, 0.85, 0.25, 1)
+    static let notchMatched = SIMD3<Float>(0.02, 1.0, 0.22), notchMatchedGlow: Float = 0.8
 
     private static func addSeaValve(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
@@ -267,7 +284,9 @@ enum WaterColumns {
             span(scene, beamOutName(i), mirror, spot)
             let gateOpen = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.emissive.w > 0.5 } ?? false
             let matched = gateOpen || (holds && abs(l - targets[i]) <= tolerance)          // never green on a gate that cannot open (water still following the sea)
-            scene.update(notchName(i)) { $0.uniforms.emissive = matched ? SIMD4(notchMatched, notchMatchedGlow) : SIMD4(notchIdle, notchIdleGlow) }
+            for n in [notchName(i), columnNotchName(i)] {
+                scene.update(n) { $0.uniforms.emissive = matched ? SIMD4(notchMatched, notchMatchedGlow) : SIMD4(notchIdle, notchIdleGlow); $0.uniforms.tint = matched ? notchMatchedTint : SIMD4(1, 1, 1, 1) }          // (the tint takes the brass out from under the green, which the sun washed pale)
+            }
         }
     }
     static func setLink(_ scene: Scene, _ k: Int, open: Bool) {

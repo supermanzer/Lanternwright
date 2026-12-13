@@ -108,6 +108,17 @@ extension SelfTestRunner {
             if b.max.y > c.y + 3.37 || b.min.y < c.y || b.max.x - c.x > 1.1 || c.x - b.min.x > 1.1 { unseen.append("gate \(i): the board leaves the doorway") }
         }
         check(unseen.isEmpty, "columns: standing 3 m from any gate the target and the light are in view at eye level, on a board inside the doorway (\(unseen.joined(separator: "; ")))")
+        // F11 C5: high tide floods the rooms, so each gate's target is also on its column's scale, always dry; and the opened door carries its notch clear above the spindle (top at 4.02 m).
+        var drowned: [String] = []
+        for i in 1...3 {
+            let b = item(WaterColumns.columnNotchName(i)).worldBounds
+            if b.min.y < Tide.highSea + 0.2 { drowned.append("column \(i) notch at \(b.min.y)") }
+            let mid = item(WaterColumns.columnName(i)).uniforms.model.columns.3.y + WaterColumns.waterTop(level: T[i])
+            if abs((b.min.y + b.max.y) / 2 - mid) > 0.005 { drowned.append("column \(i) notch off its level") }
+            let lifted = item(WaterColumns.notchName(i)).mesh.boundsMin.y + ArchiveProps.gateLift
+            if lifted < 4.05 { drowned.append("gate \(i) opened notch at \(lifted) m") }
+        }
+        check(drowned.isEmpty, "columns: each target is also on its column's scale above the highest tide, and an opened door shows its notch above the lintel and spindle (\(drowned.joined(separator: "; ")))")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {
