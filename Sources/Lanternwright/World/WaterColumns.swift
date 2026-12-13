@@ -148,8 +148,7 @@ enum WaterColumns {
         standpipe(&b, scene: scene, at: p)
         // One straight run through the valve (F11 C3, so that "along the pipe" means something): from the column, under the handle, on for a metre and down into the sea's drain.
         let y = p.y - 0.1, end = p.x + 1.25
-        b.tube(points: [SIMD3(f.x + 0.2, y, p.z), SIMD3(p.x, y, p.z), SIMD3(p.x + 0.95, y, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
-        b.tube(points: [SIMD3(p.x + 0.95, y, p.z), SIMD3(end, y - 0.22, p.z), SIMD3(end, ground(scene, end, p.z) - 0.3, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
+        b.tube(points: [SIMD3(f.x + 0.2, y, p.z), SIMD3(p.x, y, p.z), SIMD3(p.x + 0.95, y, p.z), SIMD3(end, y - 0.22, p.z), SIMD3(end, ground(scene, end, p.z) - 0.3, p.z)], radii: [Float](repeating: 0.08, count: 5), sides: 10, caps: false, surface: ArchiveProps.brass)          // one call, so the elbow is mitred
         // F11 C4: the pipe ends in a small stone well with water in it (the sea's), not a bare white ring.
         let gy = ground(scene, end, p.z)
         for s: Float in [-1, 1] {
@@ -245,8 +244,8 @@ enum WaterColumns {
         let l = min(max(level, 0), 1), a = min(max(agree, 0), 1)
         let f = foot(scene, i).at
         // F11 C3: while the water moves, bright rings travel with it (up filling, down draining).
-        let delta = l - scene.archive.columnLevel[i], moving = abs(delta) > 1e-4 && abs(delta) < 0.05          // (a bigger step is a load or a test's pose, not a flow)
-        if moving { scene.archive.columnFlow[i] += delta * 6 }
+        let delta = l - scene.archive.columnLevel[i], moving = abs(delta) > 1e-5 && abs(delta) < 0.05          // per 1/120 s tick: the tide near its turn moves this little and is still seen to; a bigger step is a load or a test pose
+        if moving { scene.archive.columnFlow[i] += (delta < 0 ? -1 : 1) * max(abs(delta) * 6, 0.002) }          // never slower than a visible crawl
         let cycle = Float(flowRings) * flowSpacing
         for k in 0..<flowRings {
             let h = (Float(k) * flowSpacing + scene.archive.columnFlow[i]).truncatingRemainder(dividingBy: cycle), y = (h < 0 ? h + cycle : h)

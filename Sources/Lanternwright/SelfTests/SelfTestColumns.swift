@@ -55,6 +55,8 @@ extension SelfTestRunner {
         WaterColumns.set(sc, 1, level: 0.612, shut: true, agree: 0); let next = rings().map { $0.uniforms.model.columns.3.y }
         WaterColumns.set(sc, 1, level: 0.612, shut: true, agree: 0)
         check(still == 0 && first.count >= 3 && next.count >= 3 && zip(first, next).contains { $1 > $0 } && rings().isEmpty, "columns: rings travel up a filling column (\(first.count) seen) and vanish when the water is still")
+        WaterColumns.set(sc, 1, level: 0.612, shut: false, agree: 0); WaterColumns.set(sc, 1, level: 0.61205, shut: false, agree: 0)
+        check(rings().count >= 3, "columns: rings also show on the tide's slowest visible creep (5e-5 of the range in one tick), \(rings().count) seen")
         // F11 C2: off the notch is brass, with the light in it it is green, and it stays green once its gate is open whatever the water does.
         var shows = true
         for i in 1...3 {
