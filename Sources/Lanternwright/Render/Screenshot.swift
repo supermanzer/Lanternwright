@@ -86,6 +86,12 @@ enum Screenshot {
             // F11 B6: the game's own columns would put the tide's water back on the next tick: hold them (every sea valve shut) at the asked level.
             if let c = g.columns { for f in ColumnPuzzle.seaFlags { g.state.set(f) }; if shut { g.state.set(ColumnPuzzle.linkFlags[0]) }; c.load([pct, pct, pct, pct]) }
             for sc in scenesForState.values { for k in 0..<WaterColumns.count { WaterColumns.set(sc, k, level: pct, shut: shut, agree: k > 0 && abs(pct - WaterColumns.targets[k]) <= WaterColumns.tolerance ? 1 : 0) }; WaterColumns.setLink(sc, 0, open: shut) }
+        case "flowing":          // F11 C3: columns 1 and 3 just joined (1 full, 3 dry), drawn mid-flow (the common 1.5 s below is the flow)
+            scenesForState[.tideArchive]?.applyRetirement()
+            if let c = g.columns {
+                for f in ColumnPuzzle.seaFlags { g.state.set(f) }
+                c.load([0.5, 1.0, 0.5, 0.0]); g.travel(to: .tideArchive); c.activate(ColumnPuzzle.linkNames[0])
+            }
         case "gatematch", "gateopen":          // F11 C2: column i's water ON its gate's line, played by the game's own columns: `gatematch` as it arrives (the notch lit, the gate still shut), `gateopen` 7 s later
             scenesForState[.tideArchive]?.applyRetirement()
             if let c = g.columns {
@@ -106,7 +112,7 @@ enum Screenshot {
             frames(4)
         default: FileHandle.standardError.write(Data("unknown --state \(name)\n".utf8))
         }
-        g.simulate(seconds: 1.5)
+        g.simulate(seconds: name == "flowing" ? 0.6 : 1.5)
         if let v = g.varrowGuide { FileHandle.standardError.write(Data("state \(name): Varrow's guide light is at x \(v.x), z \(v.y) (flare \(g.guideFlare))\n".utf8)) }          // so a camera can be put 12 m or 25 m from it
         g.settleAtmosphere()
         _ = g.drainEvents()

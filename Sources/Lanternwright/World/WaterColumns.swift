@@ -21,6 +21,8 @@ enum WaterColumns {
     static func linkName(_ k: Int) -> String { "ta_column_link_\(k)" }
     static func pipeName(_ k: Int) -> String { "ta_column_pipe_\(k)" }
     static func plaqueName(_ i: Int) -> String { "ta_column_plaque_\(i)" }
+    static func flowName(_ i: Int, _ k: Int) -> String { "ta_column_flow_\(i)_\(k)" }
+    static let flowRings = 8, flowSpacing: Float = 0.29
     static func spotName(_ i: Int) -> String { "ta_column_spot_\(i)" }
     static func notchName(_ i: Int) -> String { "ta_column_notch_\(i)" }
     static func beamInName(_ i: Int) -> String { "ta_column_beam_in_\(i)" }
@@ -91,6 +93,10 @@ enum WaterColumns {
             scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(f.at)))
             scene.add(waterName(i), mesh: waterBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: waterTint, emissive: SIMD4(water, 0.7)))
             scene.add(floatName(i), mesh: floatBuilt)
+            var ring = MeshBuilder()
+            ring.torus(major: waterRadius + 0.02, minor: 0.012, segments: 24, sides: 5, surface: Surface(color: SIMD3(0.85, 0.95, 1.0), roughness: 0.2, material: .emissiveGlass))
+            let ringBuilt = ring.build(device: device, label: "water moving \(i)")
+            for k in 0..<flowRings { scene.add(flowName(i, k), mesh: ringBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(0.6, 0.85, 1.0, 1.8)), hidden: true) }
             scene.add(glassName(i), mesh: glassBuilt, uniforms: ObjectUniforms(model: translation(f.at), tint: SIMD4(0.92, 0.98, 1, 1), emissive: SIMD4(0, 0, 0, 0)), refractive: true)
             scene.colliders.addCylinder(center: SIMD2(f.at.x, f.at.z), radius: 0.6, minY: f.at.y - 2, maxY: f.at.y + capY)
         }
@@ -115,12 +121,12 @@ enum WaterColumns {
         }
     }
 
-    /// The lever: a brass bar with a red grip on one end, pivoting on a brass boss. Built along +X.
+    /// The valve's handle (F11 C3): a long bar with a red grip at EACH end over a brass boss, built along +X, the way the pipe under it runs: along the pipe = open, across = shut.
     private static func leverMesh(device: MTLDevice, _ label: String) -> Mesh {
         var m = MeshBuilder()
-        m.box(size: SIMD3(0.56, 0.06, 0.08), surface: ArchiveProps.brass, transform: translation(SIMD3(0.14, 0.05, 0)))
-        m.cylinder(radiusTop: 0.075, radiusBottom: 0.075, height: 0.2, segments: 14, smooth: true, surface: grip, transform: translation(SIMD3(0.45, 0.05, 0)) * rotationZ(-.pi / 2) * translation(SIMD3(0, -0.1, 0)))
-        m.cylinder(radiusTop: 0.07, radiusBottom: 0.07, height: 0.12, segments: 14, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, -0.04, 0)))
+        m.box(size: SIMD3(0.90, 0.07, 0.09), surface: ArchiveProps.brass, transform: translation(SIMD3(0, 0.08, 0)))
+        for sx: Float in [-1, 1] { m.box(size: SIMD3(0.24, 0.12, 0.14), surface: grip, transform: translation(SIMD3(sx * 0.52, 0.08, 0))) }
+        m.cylinder(radiusTop: 0.08, radiusBottom: 0.08, height: 0.16, segments: 14, smooth: true, surface: ArchiveProps.brass, transform: translation(SIMD3(0, -0.06, 0)))
         return m.build(device: device, label: label)
     }
     /// A standpipe from the ground up to a valve body just under the interaction point `p` (world).
@@ -141,11 +147,11 @@ enum WaterColumns {
         let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
         var b = MeshBuilder()
         standpipe(&b, scene: scene, at: p)
-        // Valve to column, then the sea pipe: off seaward (+Z) and down into the ground.
-        b.tube(points: [SIMD3(p.x, p.y - 0.1, p.z), SIMD3(f.x + 0.3, p.y - 0.1, p.z + 0.1), SIMD3(f.x + 0.2, f.y + 0.5, f.z)], radii: [0.07, 0.07, 0.07], sides: 10, caps: false, surface: ArchiveProps.brass)
-        let zs = p.z + 1.8
-        b.tube(points: [SIMD3(p.x, p.y - 0.1, p.z), SIMD3(p.x + 0.1, p.y - 0.1, p.z + 0.7), SIMD3(p.x + 0.1, ground(scene, p.x, zs) - 0.3, zs)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
-        b.torus(major: 0.14, minor: 0.05, segments: 16, sides: 6, surface: ArchiveProps.slateLight, transform: translation(SIMD3(p.x + 0.1, ground(scene, p.x, zs - 0.15) + 0.05, zs - 0.15)))
+        // One straight run through the valve (F11 C3, so that "along the pipe" means something): from the column, under the handle, on for a metre and down into the sea's drain.
+        let y = p.y - 0.1, end = p.x + 1.25
+        b.tube(points: [SIMD3(f.x + 0.2, y, p.z), SIMD3(p.x, y, p.z), SIMD3(p.x + 0.95, y, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
+        b.tube(points: [SIMD3(p.x + 0.95, y, p.z), SIMD3(end, y - 0.22, p.z), SIMD3(end, ground(scene, end, p.z) - 0.3, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
+        b.torus(major: 0.14, minor: 0.05, segments: 16, sides: 6, surface: ArchiveProps.slateLight, transform: translation(SIMD3(end, ground(scene, end, p.z) + 0.05, p.z)))
         scene.add("ta_column_seapipe_\(i)", mesh: b.build(device: device, label: "sea pipe \(i)"))
         scene.add(leverName(i), mesh: leverMesh(device: device, leverName(i)))
     }
@@ -233,6 +239,14 @@ enum WaterColumns {
         guard (0..<count).contains(i) else { return }
         let l = min(max(level, 0), 1), a = min(max(agree, 0), 1)
         let f = foot(scene, i).at
+        // F11 C3: while the water moves, bright rings travel with it (up filling, down draining).
+        let delta = l - scene.archive.columnLevel[i], moving = abs(delta) > 1e-4 && abs(delta) < 0.05          // (a bigger step is a load or a test's pose, not a flow)
+        if moving { scene.archive.columnFlow[i] += delta * 6 }
+        let cycle = Float(flowRings) * flowSpacing
+        for k in 0..<flowRings {
+            let h = (Float(k) * flowSpacing + scene.archive.columnFlow[i]).truncatingRemainder(dividingBy: cycle), y = (h < 0 ? h + cycle : h)
+            scene.update(flowName(i, k)) { $0.hidden = !moving || waterFloor + y > waterTop(level: l) - 0.03; $0.uniforms.model = translation(f + SIMD3(0, waterFloor + y, 0)) }
+        }
         scene.archive.columnLevel[i] = l; scene.archive.columnShut[i] = shut && i < 3
         scene.update(waterName(i)) {
             $0.uniforms.model = translation(f + SIMD3(0, waterFloor, 0)) * float4x4(diagonal: SIMD4(1, waterTop(level: l) - waterFloor, 1, 1))

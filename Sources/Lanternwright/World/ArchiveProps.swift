@@ -43,6 +43,7 @@ enum ArchiveProps {
         var markShown = [[Float]](repeating: [-1, -1, -1], count: 2)              // A6: the glow last written
         var columnLevel = [Float](repeating: 0.5, count: 4)                       // P03: each water column's level and sea valve as last set (the voice reads them)
         var columnShut = [false, false, false, false]
+        var columnFlow = [Float](repeating: 0, count: 4)                          // F11 C3: how far the moving-water rings have travelled
         var gatesDone = false                                                     // A7 (Q84 pt 3): all three sluice gates are open; the flood no longer walks the player out
         var retiredNames: [String] = [], retiredColliders: [CylinderCollider] = []      // P03 (`ArchiveRetired`)
         var lampLit: [Bool?] = [nil, nil, nil]                                    // A6: each sluice room's lamp as last written
