@@ -22,6 +22,7 @@ enum WaterColumns {
     static func pipeName(_ k: Int) -> String { "ta_column_pipe_\(k)" }
     static func plaqueName(_ i: Int) -> String { "ta_column_plaque_\(i)" }
     static func spotName(_ i: Int) -> String { "ta_column_spot_\(i)" }
+    static func notchName(_ i: Int) -> String { "ta_column_notch_\(i)" }
     static func beamInName(_ i: Int) -> String { "ta_column_beam_in_\(i)" }
     static func beamOutName(_ i: Int) -> String { "ta_column_beam_out_\(i)" }
 
@@ -36,10 +37,10 @@ enum WaterColumns {
     static func waterTop(level: Float) -> Float { waterFloor + 0.05 + waterHeight * min(max(level, 0), 1) }
 
     // The gate's carving, in the sluice room's frame (origin at the gate's foot): the carved column's foot and height, and how far north (-Z, towards the player at the column) it stands off the lintel.
-    static let carveFoot: Float = 4.1, carveHeight: Float = 2.4, carveWidth: Float = 0.8, carveZ: Float = -0.47
+    static let carveFoot: Float = 4.1, carveHeight: Float = waterHeight, carveWidth: Float = 1.6, carveZ: Float = -0.47          // one scale: a tenth is as tall here as on the column
     /// Where the light lands for `level` on gate i's (1...3) carving, in the world.
     static func spotPoint(_ i: Int, level: Float) -> SIMD3<Float> {
-        ArchiveLayout.sluices[i - 1] + SIMD3(0, carveFoot + carveHeight * min(max(level, 0), 1), carveZ - 0.06)
+        ArchiveLayout.sluices[i - 1] + SIMD3(0, carveFoot + carveHeight * min(max(level, 0), 1), carveZ - 0.11)
     }
 
     static let water = SIMD3<Float>(0.10, 0.36, 0.85), waterTint = SIMD4<Float>(0.12, 0.30, 0.62, 1)
@@ -84,13 +85,9 @@ enum WaterColumns {
             b.cylinder(radiusTop: 0.30, radiusBottom: 0.42, height: 0.16, segments: 24, smooth: true, surface: brass, transform: translation(SIMD3(0, capY, 0)))
             b.cylinder(radiusTop: 0.09, radiusBottom: 0.09, height: 0.5, segments: 12, smooth: true, surface: brass, transform: translation(SIMD3(0, capY + 0.14, 0)))
             b.torus(major: 0.11, minor: 0.025, segments: 16, sides: 6, surface: brass, transform: translation(SIMD3(0, capY + 0.64, 0)))
-            // The scale: a brass strip on the west side with a tick at every tenth of the tide, longer at the ends and the half.
-            b.box(size: SIMD3(0.05, waterHeight + 0.1, 0.05), surface: brass, transform: translation(SIMD3(-0.52, waterTop(level: 0.5), 0)))
-            for t in 0...10 {
-                let long: Float = t % 5 == 0 ? 0.2 : 0.11
-                b.box(size: SIMD3(long, 0.022, 0.03), surface: brass, transform: translation(SIMD3(-0.52 - long / 2, waterTop(level: Float(t) / 10), 0)))
-            }
-            for y in [plinthTop + 0.05, waterTop(level: 0.5) + (waterHeight + 0.1) / 2 - 0.02] { b.box(size: SIMD3(0.2, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.44, y, 0))) }          // the brackets are tied to the scale rod's ends
+            // The scale (F11 C1): THE SAME ten ticks the gate carries (`addScale`), on a dark strip so they read against the sky; level 0 at the water's floor.
+            addScale(&b, x: scaleX, foot: waterTop(level: 0), z: 0)
+            for y in [plinthTop + 0.05, waterTop(level: 1) - 0.02] { b.box(size: SIMD3(0.24, 0.04, 0.04), surface: brass, transform: translation(SIMD3(-0.46, y, 0))) }          // the brackets that hold it
             scene.add(columnName(i), mesh: b.build(device: device, label: "water column \(i)"), uniforms: ObjectUniforms(model: translation(f.at)))
             scene.add(waterName(i), mesh: waterBuilt, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: waterTint, emissive: SIMD4(water, 0.7)))
             scene.add(floatName(i), mesh: floatBuilt)
@@ -102,6 +99,20 @@ enum WaterColumns {
         for i in 1..<count { addGateReadout(scene, device: device, i) }
         for i in 0..<count { set(scene, i, level: 0.5, shut: false, agree: 0) }
         for k in 0..<2 { setLink(scene, k, open: false) }
+    }
+
+    /// F11 C1: ONE scale for the columns and the gates: a dark strip, a brass rod on its inner edge and a brass tick at every tenth of the tide, longer at both ends and the half,
+    /// running outward (-X) from the rod. `x` is the rod, `foot` level 0's height; the ticks stand proud of both faces.
+    private static let scaleX: Float = -0.55
+    static let tickLong: Float = 0.34, tickShort: Float = 0.20
+    private static let tickSurface = Surface(color: SIMD3(0.98, 0.90, 0.66), roughness: 0.6, material: .paint)          // pale enough to read on a face in shade
+    private static func addScale(_ b: inout MeshBuilder, x: Float, foot: Float, z: Float, outward: Float = -1) {
+        b.box(size: SIMD3(tickLong + 0.1, waterHeight + 0.2, 0.02), surface: Surface(color: SIMD3(0.06, 0.07, 0.08), roughness: 0.8, material: .standard), transform: translation(SIMD3(x + outward * (tickLong / 2 + 0.02), foot + waterHeight / 2, z)))
+        b.box(size: SIMD3(0.05, waterHeight + 0.14, 0.07), surface: tickSurface, transform: translation(SIMD3(x, foot + waterHeight / 2, z)))
+        for t in 0...10 {
+            let long = t % 5 == 0, len = long ? tickLong : tickShort
+            b.box(size: SIMD3(len, long ? 0.05 : 0.032, 0.06), surface: tickSurface, transform: translation(SIMD3(x + outward * len / 2, foot + waterHeight * Float(t) / 10, z)))
+        }
     }
 
     /// The lever: a brass bar with a red grip on one end, pivoting on a brass boss. Built along +X.
@@ -120,6 +131,9 @@ enum WaterColumns {
         b.torus(major: 0.13, minor: 0.035, segments: 16, sides: 6, surface: ArchiveProps.brass, transform: translation(SIMD3(p.x, p.y - 0.22, p.z)))
         scene.colliders.addCylinder(center: SIMD2(p.x, p.z), radius: 0.18, minY: low, maxY: p.y)
     }
+
+    private static let notchSurface = Surface(color: SIMD3(0.95, 0.72, 0.28), roughness: 0.35, material: .emissiveGlass)
+    static let notchIdle = SIMD3<Float>(1.0, 0.70, 0.22), notchIdleGlow: Float = 0.55
 
     private static func addSeaValve(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
@@ -173,22 +187,27 @@ enum WaterColumns {
         scene.add(linkName(k), mesh: leverMesh(device: device, linkName(k)))
     }
 
-    /// Gate i's carving (on the lintel's north face, towards its column), the ring of light on it and the two shafts.
+    /// Gate i's board above the lintel (F11 C1): the column's own scale, and the TARGET as a brass notch exactly as tall as the gate's tolerance, at the column's height. Both faces carry it
+    /// (the gate is met from the sea side too), and the float's light shows on both.
     private static func addGateReadout(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let c = ArchiveLayout.sluices[i - 1], target = targets[i]
-        var b = MeshBuilder()
+        var b = MeshBuilder(), notch = MeshBuilder()
         let mid = carveFoot + carveHeight / 2
-        b.chamferBox(size: SIMD3(carveWidth + 1.1, carveHeight + 0.55, 0.16), chamfer: 0.04, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, mid, carveZ + 0.09)))
-        // The carved column: its hollow (dark), the water in it up to the line (painted blue), the brass line, a brass rim and cap.
-        let w = carveWidth
-        b.box(size: SIMD3(w, carveHeight, 0.03), surface: Surface(color: SIMD3(0.07, 0.08, 0.09), roughness: 0.8, material: .standard), transform: translation(SIMD3(0, mid, carveZ)))
-        b.box(size: SIMD3(w - 0.04, carveHeight * target, 0.02), surface: Surface(color: SIMD3(0.06, 0.30, 0.78), roughness: 0.35, material: .paint), transform: translation(SIMD3(0, carveFoot + carveHeight * target / 2, carveZ - 0.02)))
-        b.box(size: SIMD3(w + 0.8, 0.14, 0.08), surface: ArchiveProps.brass, transform: translation(SIMD3(0, carveFoot + carveHeight * target, carveZ - 0.04)))          // the water line: the boldest thing on the carving
-        for sx: Float in [-1, 1] { b.box(size: SIMD3(0.06, carveHeight + 0.08, 0.07), surface: ArchiveProps.brass, transform: translation(SIMD3(sx * (w / 2 + 0.02), mid, carveZ - 0.02))) }
-        for y in [carveFoot - 0.04, carveFoot + carveHeight + 0.04] { b.box(size: SIMD3(w + 0.18, 0.08, 0.09), surface: ArchiveProps.brass, transform: translation(SIMD3(0, y, carveZ - 0.02))) }
-        scene.add(plaqueName(i), mesh: b.build(device: device, label: "gate carving \(i)"), uniforms: ObjectUniforms(model: translation(c)))
+        b.chamferBox(size: SIMD3(carveWidth, carveHeight + 0.4, 0.12), chamfer: 0.03, surface: Surface(color: SIMD3(0.10, 0.11, 0.13), roughness: 0.85, material: .standard), transform: translation(SIMD3(0, mid, carveZ)))
+        for sx: Float in [-1, 1] { b.chamferBox(size: SIMD3(0.14, carveHeight + 0.6, 0.2), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(sx * (carveWidth / 2 + 0.07), mid, carveZ))) }
+        b.chamferBox(size: SIMD3(carveWidth + 0.44, 0.14, 0.24), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, carveFoot + carveHeight + 0.27, carveZ)))
+        let half = tolerance * carveHeight, y = carveFoot + carveHeight * target
+        for face: Float in [-1, 1] {          // -1 the column's side, +1 the sea's: mirrored, so the rod is on the reader's right from either
+            let z = carveZ + face * 0.075, o = face
+            addScale(&b, x: o * 0.24, foot: carveFoot, z: z, outward: o)
+            // The notch: two jaws a tolerance apart, joined at the back, open toward the scale.
+            for s: Float in [-1, 1] { notch.box(size: SIMD3(0.82, 0.07, 0.07), surface: notchSurface, transform: translation(SIMD3(-o * 0.19, y + s * (half + 0.035), z + face * 0.03))) }
+            notch.box(size: SIMD3(0.12, 2 * half + 0.14, 0.07), surface: notchSurface, transform: translation(SIMD3(-o * 0.54, y, z + face * 0.03)))
+        }
+        scene.add(plaqueName(i), mesh: b.build(device: device, label: "gate board \(i)"), uniforms: ObjectUniforms(model: translation(c)))
+        scene.add(notchName(i), mesh: notch.build(device: device, label: "gate notch \(i)"), uniforms: ObjectUniforms(model: translation(c), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(notchIdle, notchIdleGlow)))
         var ring = MeshBuilder()
-        ring.torus(major: 0.22, minor: 0.05, segments: 28, sides: 8, surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: rotationX(.pi / 2))
+        for dz: Float in [0, 0.22] { ring.torus(major: 0.085, minor: 0.034, segments: 24, sides: 8, surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: translation(SIMD3(0, 0, dz)) * rotationX(.pi / 2)) }
         scene.add(spotName(i), mesh: ring.build(device: device, label: "gate light \(i)"), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 3)))
         // The shafts: unit bars along +Y, stretched between their ends by `set`.
         var bar = MeshBuilder()

@@ -48,6 +48,14 @@ extension SelfTestRunner {
             if abs(spot - line) > 1e-3 || abs(WaterColumns.hz(i, level: T[i]) - ToneTable.stoneHz[i - 1]) > 0.01 { onLine = false }
         }
         check(onLine, "columns: at each target the ring of light sits on the carved line and the column's note is the gate's reed")
+        // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
+        var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
+        for i in 1...3 {
+            let b = item(WaterColumns.notchName(i)).worldBounds, base = ArchiveLayout.sluices[i - 1].y + WaterColumns.carveFoot
+            let half = WaterColumns.tolerance * WaterColumns.carveHeight, mid = base + WaterColumns.carveHeight * T[i]
+            if abs((b.min.y + b.max.y) / 2 - mid) > 0.005 || abs((b.max.y - b.min.y) - (2 * half + 0.14)) > 0.005 { notchOK = false }
+        }
+        check(notchOK, "columns: each gate's notch is centred on its target and as tall inside as the tolerance, on the column's own scale (a tenth of the tide is \(String(format: "%.2f", WaterColumns.waterHeight / 10)) m on both)")
         let beat = { (i: Int, off: Float) in abs(WaterColumns.hz(i, level: T[i] + off) - ToneTable.stoneHz[i - 1]) }
         check((1...3).allSatisfy { beat($0, 0.02) < beat($0, 0.06) && beat($0, 0.06) < beat($0, 0.3) && WaterColumns.hz($0, level: 0.8) > WaterColumns.hz($0, level: 0.3) },
               "columns: the beat against the reed slows as the water nears the line, and higher water sings higher")
