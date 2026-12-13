@@ -70,6 +70,24 @@ extension SelfTestRunner {
         let lamps = ArchiveProps.lanternSites(terrain: sc.terrain, solids: sc.colliders.cylinders)
         let nearest = lamps.flatMap { l in (0..<4).map { i in simd_length(l.centre - SIMD2(ArchiveLayout.column(i).x, ArchiveLayout.column(i).z)) } }.min() ?? 0
         check(!lamps.isEmpty && nearest >= ArchiveProps.lanternClear, "columns: no route lantern stands within \(ArchiveProps.lanternClear) m of a column (nearest \(String(format: "%.1f", nearest)) m of \(lamps.count))")
+        // F11 C5 (#129, #130): standing AT a gate, on either side, the target is one look up away: nothing of the gate itself is between an eye 1.5 to 6 m off and the notch.
+        var hidden: [String] = []
+        for i in 1...3 {
+            WaterColumns.set(sc, i, level: T[i], shut: true, agree: 1)
+            let solids = [ArchiveProps.sluiceName(i - 1), ArchiveProps.gateName(i - 1), WaterColumns.plaqueName(i)].map { n -> (name: String, lo: SIMD3<Float>, hi: SIMD3<Float>, tris: [Coplanar.Tri]) in
+                let it = item(n), w = it.worldBounds
+                return (n, w.min, w.max, Coplanar.triangles(it))
+            }
+            let c = ArchiveLayout.sluices[i - 1]
+            for side: Float in [-1, 1] {
+                for d: Float in [1.5, 3, 6] {
+                    let eye = SIMD3(c.x, sc.terrain.sampleHeight(x: c.x, z: c.z + side * d) + Player.eyeHeight, c.z + side * d)
+                    let notch = c + SIMD3(-side * 0.19, WaterColumns.carveFoot + WaterColumns.carveHeight * T[i], WaterColumns.carveZ + side * (WaterColumns.boardHalf + 0.1))
+                    if let (what, _) = BeamCast.blocker(eye, notch, trim: 0.01, solids: solids) { hidden.append("gate \(i) \(side > 0 ? "sea" : "column") side \(d) m: \(what)") }
+                }
+            }
+        }
+        check(hidden.isEmpty, "columns: from 1.5 to 6 m on either side of each gate the target notch is in sight (\(hidden.joined(separator: "; ")))")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {
