@@ -51,3 +51,21 @@ Selftest 0 FAIL on main; frames at every note's camera; the **stranger test** (P
 
 ## Not in this batch
 #117 (Glass Wood folded note unreadable before its puzzle): intended since F07, unchanged, user to confirm.
+
+## Round 2: readability (stranger test 1, 2026-12-12: FAIL)
+
+A reviewer with only frames, prompts and pages 11/13 knew to turn a valve but could not tell what a gate wants or whether a valve is open. The design holds (target beside a live readout); the player cannot tell the two apart. (Its "gates stay shut at the right level" was an artifact of forced frames: a gate needs 1.5 s of still water plus the lift. Make accept frames with the game simulated at least 6 s.)
+
+### Builder A (World)
+- [ ] **C1 One scale.** Gate carving and column scale show the same ten ticks. The target is a brass notch/bracket at the exact height, not a fill that reads as water; the low (0.20) target is as legible as the others. The float's light lands on the same scale.
+- [ ] **C2 A match shows.** While the light is in the notch the notch changes colour distinctly; the gate then visibly latches and lifts. Frames: off, matched, open.
+- [ ] **C3 Valve state.** A clear quarter turn: handle along the pipe = open, across = shut, legible from where the valve is turned. Water seen moving when it moves.
+- [ ] **C4 Clutter.** The float's sky beam is dimmer than the gate beam or gone; the teaching column's pipe end (white ring on the ground) reads as what it is; no lantern hides column 3's pipework; identify the distant orbs seen behind columns 1 and 2 and remove them if they are leftovers.
+- [ ] **C5 (#129, #130) Seen from the gate.** From the cameras of #129 and #130 at eye height (y + 1.7) today only door and wall are in frame. Standing at each gate, the target and the current level must be in view or one obvious look away.
+- [ ] **C6** = A10 above.
+
+### Builder B (Game)
+- [ ] **C7 Prompts say which way.** "Open the valve" / "Shut the valve" from the valve's state.
+- [ ] **C8 Arrival.** `ArchiveLayout.arrivalYaw` still faces the retired tide gauge, so the player arrives looking at empty sea. Face inland so the first thing seen leads to column 0; update the Q120 pin.
+
+Then: stranger test again (reviewer), rebundle, user plays.
