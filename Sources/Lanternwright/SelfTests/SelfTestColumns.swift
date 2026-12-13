@@ -66,6 +66,10 @@ extension SelfTestRunner {
             if glow(T[i], holds: false) != off || off.y > 0.8 || on.y < 0.99 || on.w < 3 * off.w || latched != on || glow(T[i] + 0.3) != off { shows = false }
         }
         check(shows, "columns: a gate's notch turns green and bright when the light is in it, stays so once the gate has opened, and is dull brass otherwise (also on the line while the water still follows the sea)")
+        // F11 C4: nothing crowds a column (a route lantern stood in front of column 3's pipework).
+        let lamps = ArchiveProps.lanternSites(terrain: sc.terrain, solids: sc.colliders.cylinders)
+        let nearest = lamps.flatMap { l in (0..<4).map { i in simd_length(l.centre - SIMD2(ArchiveLayout.column(i).x, ArchiveLayout.column(i).z)) } }.min() ?? 0
+        check(!lamps.isEmpty && nearest >= ArchiveProps.lanternClear, "columns: no route lantern stands within \(ArchiveProps.lanternClear) m of a column (nearest \(String(format: "%.1f", nearest)) m of \(lamps.count))")
         // F11 C1: one scale. The gate's notch is the tolerance window at the target's height on the column's own scale: the light is inside it exactly when the level would open the gate.
         var notchOK = WaterColumns.carveHeight == WaterColumns.waterHeight
         for i in 1...3 {

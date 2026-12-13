@@ -441,6 +441,7 @@ enum ArchiveProps {
     /// The route lanterns' places: every 20 m of the path, alternating sides 2.6 m out, on ground above 1.2 m and outside the gallery's court. A place whose lamp body would be inside the ground (a steep terrace
     /// face: the footing stands at the highest ground under 0.36 m, the roof reaches 0.46 m out and 1.7 m up) or inside another solid (a collider: the dome's drum) is moved: to the path's other side, then along the path in steps of 1 m to 4 m either way, then
     /// out to 3.4 m, taking the first that is clear. Deterministic: the same terrain gives the same sites.
+    static let lanternClear: Float = 5.5
     static func lanternSites(terrain: Terrain, solids: [CylinderCollider] = [], relocate: Bool = true) -> [LanternSite] {
         var sites: [LanternSite] = []
         var side: Float = 1
@@ -465,15 +466,17 @@ enum ArchiveProps {
                 let c = a + dir * s + nrm * 2.6 * side
                 let wanted = side
                 side = -side
+                // F11 C4: no lantern within `lanternClear` of a column: it stood in front of column 3's pipework.
+                func crowds(_ q: SIMD2<Float>) -> Bool { (0..<4).contains { let p = ArchiveLayout.column($0); return simd_length(q - SIMD2(p.x, p.z)) < lanternClear } }
                 if usable(c) {
                     var chosen = site(c)
-                    if relocate && lampIntrusion(terrain: terrain, transform: chosen.transform, solids: solids) > 0 {
+                    if relocate && (crowds(c) || lampIntrusion(terrain: terrain, transform: chosen.transform, solids: solids) > 0) {
                         var candidates: [SIMD2<Float>] = [a + dir * s - nrm * 2.6 * wanted]
                         for d: Float in [1, -1, 2, -2, 3, -3, 4, -4] { candidates.append(a + dir * (s + d) + nrm * 2.6 * wanted); candidates.append(a + dir * (s + d) - nrm * 2.6 * wanted) }
                         for d: Float in [0, 1, -1, 2, -2] { candidates.append(a + dir * (s + d) + nrm * 3.4 * wanted); candidates.append(a + dir * (s + d) - nrm * 3.4 * wanted) }
-                        if let ok = candidates.first(where: { usable($0) && lampIntrusion(terrain: terrain, transform: site($0).transform, solids: solids) == 0 }) { chosen = site(ok) }
+                        if let ok = candidates.first(where: { usable($0) && !crowds($0) && lampIntrusion(terrain: terrain, transform: site($0).transform, solids: solids) == 0 }) { chosen = site(ok) }
                     }
-                    sites.append(chosen)
+                    if !(relocate && crowds(chosen.centre)) { sites.append(chosen) }
                 }
                 s += 20
             }

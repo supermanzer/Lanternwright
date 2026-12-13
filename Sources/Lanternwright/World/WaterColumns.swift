@@ -25,7 +25,6 @@ enum WaterColumns {
     static let flowRings = 8, flowSpacing: Float = 0.29
     static func spotName(_ i: Int) -> String { "ta_column_spot_\(i)" }
     static func notchName(_ i: Int) -> String { "ta_column_notch_\(i)" }
-    static func beamInName(_ i: Int) -> String { "ta_column_beam_in_\(i)" }
     static func beamOutName(_ i: Int) -> String { "ta_column_beam_out_\(i)" }
 
     /// The sea valve of column i (0...2; column 3 has no sea valve).
@@ -151,7 +150,13 @@ enum WaterColumns {
         let y = p.y - 0.1, end = p.x + 1.25
         b.tube(points: [SIMD3(f.x + 0.2, y, p.z), SIMD3(p.x, y, p.z), SIMD3(p.x + 0.95, y, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
         b.tube(points: [SIMD3(p.x + 0.95, y, p.z), SIMD3(end, y - 0.22, p.z), SIMD3(end, ground(scene, end, p.z) - 0.3, p.z)], radii: [0.08, 0.08, 0.08], sides: 10, caps: false, surface: ArchiveProps.brass)
-        b.torus(major: 0.14, minor: 0.05, segments: 16, sides: 6, surface: ArchiveProps.slateLight, transform: translation(SIMD3(end, ground(scene, end, p.z) + 0.05, p.z)))
+        // F11 C4: the pipe ends in a small stone well with water in it (the sea's), not a bare white ring.
+        let gy = ground(scene, end, p.z)
+        for s: Float in [-1, 1] {
+            b.chamferBox(size: SIMD3(0.78, 0.34, 0.14), chamfer: 0.03, surface: ArchiveProps.slate, transform: translation(SIMD3(end, gy + 0.02, p.z + s * 0.32)))
+            b.chamferBox(size: SIMD3(0.14, 0.34, 0.50), chamfer: 0.03, surface: ArchiveProps.slate, transform: translation(SIMD3(end + s * 0.32, gy + 0.02, p.z)))
+        }
+        b.box(size: SIMD3(0.50, 0.02, 0.50), surface: Surface(color: SIMD3(0.10, 0.30, 0.55), roughness: 0.08, material: .paint), transform: translation(SIMD3(end, gy + 0.12, p.z)))
         scene.add("ta_column_seapipe_\(i)", mesh: b.build(device: device, label: "sea pipe \(i)"))
         scene.add(leverName(i), mesh: leverMesh(device: device, leverName(i)))
     }
@@ -221,7 +226,7 @@ enum WaterColumns {
         var bar = MeshBuilder()
         bar.box(size: SIMD3(0.022, 1, 0.022), surface: Surface(color: light, roughness: 0.3, material: .emissiveGlass), transform: translation(SIMD3(0, 0.5, 0)))
         let barMesh = bar.build(device: device, label: "column shaft \(i)")
-        for name in [beamInName(i), beamOutName(i)] { scene.add(name, mesh: barMesh, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 1.6))) }
+        for name in [beamOutName(i)] { scene.add(name, mesh: barMesh, uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(light, 1.6))) }
     }
 
     private static func span(_ scene: Scene, _ name: String, _ from: SIMD3<Float>, _ to: SIMD3<Float>) {
@@ -258,7 +263,6 @@ enum WaterColumns {
         if i > 0 {
             let spot = spotPoint(i, level: l), mirror = floatAt + SIMD3(0, 0.1, 0)
             scene.update(spotName(i)) { $0.uniforms.model = translation(spot); $0.uniforms.emissive = SIMD4(light, 2.5 + 3.5 * a) }
-            span(scene, beamInName(i), mirror + SIMD3(-2.9, 2.3, -1.7), mirror)          // low enough to pass under the cap, between the rods
             span(scene, beamOutName(i), mirror, spot)
             let gateOpen = scene.items.first { $0.name == ArchiveProps.gateName(i - 1) }.map { $0.uniforms.emissive.w > 0.5 } ?? false
             let matched = gateOpen || (holds && abs(l - targets[i]) <= tolerance)          // never green on a gate that cannot open (water still following the sea)
