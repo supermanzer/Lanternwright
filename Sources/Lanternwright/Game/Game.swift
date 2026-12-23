@@ -39,7 +39,7 @@ final class Game {
     private(set) var isTraveling = false
     /// A line of text shown over the world for a few seconds (nil = none).
     private(set) var banner: String?
-    /// F05 S1: a small card of text being read in the world (the door note). Not modal: movement goes on, a click or Esc puts it away, and so does walking away from it.
+    /// F05 S1: a small card of text being read in the world (the door note). Not modal: movement goes on, a click or the pause key puts it away, and so does walking away from it.
     private(set) var reading: String?
     private var readingFrom = SIMD3<Float>(0, 0, 0)
     private(set) var bannerSerial = 0
@@ -969,9 +969,9 @@ final class Game {
         // UI-level input first: the journal is modal (the mouse is released while it is open).
         if input.feedbackPressed { pending.append(.feedbackRequested) }
         if input.journalPressed { toggleJournal() }
-        if input.escapePressed && journal.isOpen { journal.isOpen = false; pending.append(.journalClosed) }
+        if input.pausePressed && journal.isOpen { journal.isOpen = false; pending.append(.journalClosed) }
         if reading != nil || readingMap {
-            if input.click || input.escapePressed || input.journalPressed || simd_distance(camera.position, readingFrom) > 2.5 { if input.click { input.click = false }; putAwayReading() }
+            if input.click || input.pausePressed || input.journalPressed || simd_distance(camera.position, readingFrom) > 2.5 { if input.click { input.click = false }; putAwayReading() }
         }
         if journal.isOpen && input.tabPressed { journal.cycleTab() }
         if journal.isOpen && input.pageFlip != 0 { journal.flip(input.pageFlip) }

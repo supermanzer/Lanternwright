@@ -758,3 +758,10 @@ More Refractions (3–4 total), the ending choice, credits, an app icon, notariz
 
 ## F11 (2026-12-12): ninth playtest, notes #120-#141
 Tasks, owners and Accept lines are in `docs/plans/F11-ninth-playtest.md` (builder A and B queues); design rules in `docs/plans/P03-one-law-per-world.md`.
+
+## K01 (2026-12-23): game keys must not collide with macOS keys (user's request)
+- [x] **K01.1** "Using Esc to exit notebook or settings menus sometimes conflicts with exiting full screen mode. We need to make sure the shortcuts we use don't conflict with OS level keys."
+  Files: App/{Controls,GameView,AppDelegate,IntroScreen,Overlay}.swift, Core/Input.swift, Game/Game.swift, selftests, README, docs/{DESIGN,INSPECT}.md.
+  **Accept:** no game action is bound to Esc; Esc and ⌘/⌃/⌥ chords reach the window and do nothing in the game; every place Esc used to work has another key, named on screen; selftest 0 FAIL.
+  > done: Esc is no longer a game key; it goes through `interpretKeyEvents` so the window gets the standard cancel. Pause/back = P (`PauseShortcut`), feedback cancel = ⌘., ⌘/⌃/⌥ chords pass through (`SystemKeys`). Selftest 2332/0. **UNVERIFIED:** whether Esc really leaves full screen (human check in INSPECT.md, K01.1). Later tasks: never bind Esc or a modifier chord to a game action. Reviewer note, not done: a returning player skips the controls screen, and nothing during play names P.
+  review: pass

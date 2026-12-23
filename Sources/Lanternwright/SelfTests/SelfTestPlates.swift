@@ -51,9 +51,9 @@ extension SelfTestRunner {
         check(u.reading == Story.doorNote, "plates: the card stays while the player does nothing")
         u.advance(now: 5000.1, input: click)
         check(u.reading == nil, "plates: a click puts the card away")
-        u.activate(DoorNote.itemName); var esc = InputState(); esc.escapePressed = true
-        u.advance(now: 5000.2, input: esc)
-        check(u.reading == nil, "plates: so does Esc")
+        u.activate(DoorNote.itemName); var pauseKey = InputState(); pauseKey.pausePressed = true
+        u.advance(now: 5000.2, input: pauseKey)
+        check(u.reading == nil, "plates: so does the pause key")
         u.activate(DoorNote.itemName); u.player.position += SIMD3(0, 0, 4)
         u.advance(now: 5000.3, input: InputState())
         check(u.reading == nil, "plates: and so does walking away from it")

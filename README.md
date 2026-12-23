@@ -23,10 +23,10 @@ Requires macOS 15+ and the Swift toolchain (Command Line Tools are enough; Xcode
 | Click | Touch or use what the ring marks: stones, pages, the lens. The ring is quieter once a thing is finished. |
 | Right mouse or Z | Look closer (hold) to see distant detail. |
 | J | Open or close the journal. Pages you find are added by themselves. |
-| J or Esc | Close a page you are reading. |
+| J or P | Close a page you are reading. |
 | ← → | Turn pages. |
 | Tab | Switch between Pages and Notebook. In the Notebook, click a struck stone's rubbing to hear its tone again. |
-| Esc | Free the mouse and pause (settings, controls, new game). Press again to resume. |
+| P | Free the mouse and pause (settings, controls, new game). Press again to resume. |
 | F | Send feedback: saves your note, a screenshot and where you were. |
 | Ctrl ⌘ F | Full screen. |
 <!-- controls:end -->
@@ -50,7 +50,7 @@ Debug views for the renderer: `--debug depth|shadow|albedo|ambient`.
 **The Isle of Varrow** (golden hour): solve the stones, walk the causeway, touch the floating lens. **The Glass Wood** (moonlit): a crystal forest with a mirror puzzle (set the mirrors and glass so the beam meets tide, wind, stone in order) and a chime puzzle (strike the three glass chimes that match the stones' tones, by ear). Solving both wakes the altar of two accounts. The ring beside your arrival pad takes you back. Quick-jump flags for inspecting: `--args --state solved` (Varrow solved, at the start), `--args --world glass`, `--args --state mirrors|chimes|both`. See `docs/INSPECT.md` for everything worth trying yourself.
 
 ## Settings and saves
-The pause menu (Esc) has mouse sensitivity, volume, render resolution and invert-Y. Progress autosaves to `~/Library/Application Support/Lanternwright/save.json`; start fresh with `--new` or the menu's *New game…*.
+The pause menu (P) has mouse sensitivity, volume, render resolution and invert-Y. Progress autosaves to `~/Library/Application Support/Lanternwright/save.json`; start fresh with `--new` or the menu's *New game…*.
 
 ## Not yet verified by a human
 Mouse capture feel, the new surf and footstep/run sounds (`afplay shots/ambience.wav`), the pause menu and title screen in the real window, and whether the puzzle can be deduced without hints. Everything else is covered by the self-tests or by looking at rendered frames.

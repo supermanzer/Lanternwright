@@ -106,7 +106,7 @@ Audio      ─ AVAudioEngine source nodes: wind, surf, synthesized chimes
 
 ## 8. Controls
 
-WASD move · Mouse look · Click interact · J journal · Shift run (brisk, not a sprint) · Esc release mouse / close journal · Cmd-Q quit
+WASD move · Mouse look · Click interact · J journal · Shift run (brisk, not a sprint) · P pause / release mouse / close journal (Esc is left to macOS) · Cmd-Q quit
 
 **Pace and look (M10.1, M10.2).** Walking is 2.6 m/s and running 5.5 m/s (4.4 before F07 B-pace) (a stroll: the island is a few hundred metres across, so landmarks are a minute or two apart; dock to lighthouse is about 143 s walking, about 68 s running along the trails (85 s at the old 4.4 m/s)). The look is smoothed (about 70 ms) with a soft limit on flicks (about 240 degrees/s) and pitch limited to +-65 degrees. The pause menu has *Look speed* (0.5 to 1.5, default 0.7 of the old sensitivity), *Camera calm* (0 = raw mouse to 1) and *Walking pace* (0.7 to 1.3). Every amount is a setting because the F key is how a player corrects it.
 

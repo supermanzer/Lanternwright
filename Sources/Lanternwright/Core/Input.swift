@@ -7,7 +7,7 @@ struct InputState {
     var look = SIMD2<Float>(0, 0)      // radians this frame: x = yaw (right +), y = pitch (up +)
     var click = false                  // primary click edge (one frame)
     var journalPressed = false         // J edge
-    var escapePressed = false          // Esc edge
+    var pausePressed = false           // pause / back edge (PauseShortcut)
     var feedbackPressed = false        // F edge
     var zoom = false                   // right mouse button or Z held: look closer
     var autoRunPressed = false         // R edge: toggle auto-run
@@ -29,7 +29,7 @@ final class Input {
     private var mouse = SIMD2<Float>(0, 0)
     private var clickEdge = false
     private var journalEdge = false
-    private var escapeEdge = false
+    private var pauseEdge = false
     private var flipEdge = 0
     private var tabEdge = false
     private var autoRunEdge = false
@@ -44,7 +44,7 @@ final class Input {
     func keyDown(_ code: UInt16) {
         down.insert(code)
         if code == Key.j { journalEdge = true }
-        if code == Key.escape { escapeEdge = true }
+        if code == PauseShortcut.keyCode { pauseEdge = true }
         if code == FeedbackShortcut.keyCode { feedbackEdge = true }
         if code == Key.tab { tabEdge = true }
         if code == Key.r { autoRunEdge = true }
@@ -80,12 +80,12 @@ final class Input {
             s.zoom = rightMouseDown || down.contains(Key.z)
         }
         s.journalPressed = journalEdge
-        s.escapePressed = escapeEdge
+        s.pausePressed = pauseEdge
         s.pageFlip = flipEdge
         s.tabPressed = tabEdge
         s.autoRunPressed = autoRunEdge
         s.feedbackPressed = feedbackEdge
-        mouse = .zero; clickEdge = false; journalEdge = false; escapeEdge = false; flipEdge = 0; tabEdge = false; autoRunEdge = false; feedbackEdge = false
+        mouse = .zero; clickEdge = false; journalEdge = false; pauseEdge = false; flipEdge = 0; tabEdge = false; autoRunEdge = false; feedbackEdge = false
         return s
     }
 }

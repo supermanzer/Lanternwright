@@ -9,7 +9,7 @@ extension SelfTestRunner {
         guard name == "all" || name == "controls" else { return }
         func sampled(_ setup: (Input) -> Void) -> InputState { let i = Input(); setup(i); return i.sample(captured: true) }
         func changed(_ s: InputState) -> Bool {
-            simd_length(s.move) > 0 || s.run || simd_length(s.look) > 0 || s.click || s.journalPressed || s.escapePressed || s.feedbackPressed
+            simd_length(s.move) > 0 || s.run || simd_length(s.look) > 0 || s.click || s.journalPressed || s.pausePressed || s.feedbackPressed
                 || s.zoom || s.autoRunPressed || s.tabPressed || s.pageFlip != 0
         }
         let menu = MainActor.assumeIsolated { AppDelegate.makeMenu() }
@@ -53,7 +53,7 @@ extension SelfTestRunner {
         // Menus: Help has Controls and Send Feedback; Send Feedback shows F but has no key equivalent (a plain f would fire while typing in the panel).
         let controlsItem = items.first { $0.title.hasPrefix("Controls") }, feedbackItem = items.first { $0.title.hasPrefix("Send Feedback") }
         check(controlsItem != nil && feedbackItem != nil && feedbackItem!.title.contains(FeedbackShortcut.label) && feedbackItem!.keyEquivalent.isEmpty, "Help > Controls… and Send Feedback… (F) exist; feedback has no typing-clashing key equivalent")
-        // The intro screen: Enter, keypad Enter, Space and Esc close it, other keys do not, and it reports where it was opened from.
+        // The intro screen: Enter, keypad Enter, Space and the pause key close it, other keys do not, and it reports where it was opened from.
         MainActor.assumeIsolated {
             let v = OverlayView(frame: NSRect(x: 0, y: 0, width: 1600, height: 900))
             var done: [Bool] = []
@@ -64,12 +64,39 @@ extension SelfTestRunner {
             check(!v.handleKey(Input.Key.w) && !v.handleKey(Input.Key.j) && v.introOpen, "other keys do not close it")
             check(v.handleKey(36) && !v.introOpen && done == [true], "Enter closes it and reports it came from the title")
             v.showIntro(fromTitle: false); check(v.handleKey(Input.Key.space) && done == [true, false], "Space closes it, reporting it came from the pause menu")
-            v.showIntro(fromTitle: false); check(v.handleKey(Input.Key.escape) && done.count == 3, "Esc closes it")
+            v.showIntro(fromTitle: false); check(v.handleKey(PauseShortcut.keyCode) && done.count == 3, "the pause key closes it")
             v.showIntro(fromTitle: true); check(v.handleKey(76) && done.count == 4, "keypad Enter closes it")
             v.showIntro(fromTitle: true); v.dismissIntro(); v.dismissIntro()
             check(done.count == 5, "closing twice reports once")
             v.showIntro(fromTitle: true); v.step(dt: 0.3)
             check(v.introFade > 0.3 && v.introFade < 0.8, "it fades in softly (\(v.introFade))")
+        }
+        // macOS keys (Esc leaves full screen): no control uses them, and the game view hands them on up to the window untouched.
+        check(tableCodes.allSatisfy { !SystemKeys.claims(code: $0, modifiers: []) } && !Controls.rows.contains { $0.keys.contains(.cap("Esc")) },
+              "no control is bound to a key macOS claims")
+        MainActor.assumeIsolated {
+            final class SpyWindow: NSWindow {
+                var received: [UInt16] = []
+                var cancels = 0
+                override func cancelOperation(_ sender: Any?) { cancels += 1 }
+                override func keyDown(with event: NSEvent) { received.append(event.keyCode) }
+            }
+            _ = NSApplication.shared
+            let w = SpyWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+            let v = GameView(frame: NSRect(x: 0, y: 0, width: 100, height: 100), device: nil)
+            w.contentView?.addSubview(v)
+            @MainActor func press(_ code: UInt16, _ mods: NSEvent.ModifierFlags = []) {
+                if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: 0, windowNumber: w.windowNumber, context: nil,
+                                            characters: code == Input.Key.escape ? "\u{1b}" : "", charactersIgnoringModifiers: code == Input.Key.escape ? "\u{1b}" : "", isARepeat: false, keyCode: code) { v.keyDown(with: e) }
+            }
+            press(Input.Key.escape); press(Input.Key.w, .command); press(Input.Key.j, .control); press(FeedbackShortcut.keyCode, .option)
+            let passed = v.input.sample(captured: true)
+            check(w.cancels == 1, "Esc sends the window the standard cancel (\(w.cancels))")
+            check(w.received == [Input.Key.w, Input.Key.j, FeedbackShortcut.keyCode] && !changed(passed),
+                  "⌘ ⌃ ⌥ chords reach the window, and neither they nor Esc do anything in the game (\(w.received))")
+            press(PauseShortcut.keyCode); press(Input.Key.w, .shift)
+            let ours = v.input.sample(captured: true)
+            check(w.received.count == 3 && w.cancels == 1 && ours.pausePressed && simd_length(ours.move) > 0, "the pause key and Shift + W stay in the game")
         }
         // Settings: introSeen persists, and settings saved before the field existed still load with their values.
         var st = Settings(); st.introSeen = true; st.sensitivity = 0.004

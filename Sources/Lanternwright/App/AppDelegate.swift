@@ -130,8 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate {
         }
         var sampled = self.view.input.sample(captured: self.view.isCaptured)
         if titleActive || overlay.introOpen { sampled = InputState() }    // the world waits behind the title and the controls screen
-        // Esc while the pause menu is showing resumes (the Esc that opened the menu never reaches here: see GameView).
-        if sampled.escapePressed && overlay.menuOpen { resumePlaying() }
+        // The pause key while the menu is showing resumes (the press that opened the menu never reaches here: see GameView).
+        if sampled.pausePressed && overlay.menuOpen { resumePlaying() }
         game.uiPaused = !titleActive && (overlay.feedbackOpen || overlay.menuOpen || overlay.introOpen)          // F11 B2 (#121): nothing times out while the player is typing or in a menu
         game.advance(now: now, input: sampled)
         renderer.world = game.world                                        // draw the world the player is in

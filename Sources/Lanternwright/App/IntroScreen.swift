@@ -18,9 +18,9 @@ extension OverlayView {
         onIntroDone?(introFromTitle)
     }
 
-    /// Enter, keypad Enter, Space and Esc close the screen. Called by the game view before the key reaches the game. Returns true if consumed.
+    /// Enter, keypad Enter, Space and the pause key close the screen. Called by the game view before the key reaches the game. Returns true if consumed.
     func handleKey(_ code: UInt16) -> Bool {
-        guard introOpen, [36, 76, Input.Key.space, Input.Key.escape].contains(code) else { return false }
+        guard introOpen, [36, 76, Input.Key.space, PauseShortcut.keyCode].contains(code) else { return false }
         dismissIntro()
         return true
     }
@@ -108,7 +108,7 @@ extension OverlayView {
             }
         }
         text(Controls.reassurance, NSFont(name: "Baskerville-Italic", size: 17) ?? serif(17), ink, in: NSRect(x: 0, y: H - 100, width: W, height: 24), align: .center)
-        text(introFromTitle ? "Click, or press Enter or Space, to begin" : "Click, or press Enter, Space or Esc, to close", .systemFont(ofSize: 13, weight: .medium), faded,
+        text(introFromTitle ? "Click, or press Enter or Space, to begin" : "Click, or press Enter, Space or \(PauseShortcut.label), to close", .systemFont(ofSize: 13, weight: .medium), faded,
              in: NSRect(x: 0, y: H - 62, width: W, height: 18), align: .center, kern: 1.2)
         ctx.restoreGraphicsState()
     }

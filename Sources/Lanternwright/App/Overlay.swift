@@ -247,7 +247,7 @@ final class OverlayView: NSView {
         }
         if journalTab != .notebook { drawSlots(ink: ink, faded: faded, text: text) }
         if journalTab != .notebook {
-            text("← →  turn pages     Esc or J  close", font: .systemFont(ofSize: 11), color: faded,
+            text("← →  turn pages     J or \(PauseShortcut.label)  close", font: .systemFont(ofSize: 11), color: faded,
                  in: NSRect(x: p.minX, y: p.maxY - 26, width: p.width, height: 16), align: .center)
         }
     }
@@ -327,7 +327,7 @@ final class OverlayView: NSView {
         if !notebookNotes.isEmpty {
             text(notebookNotes.joined(separator: "\n"), serif(15), ink, NSRect(x: p.minX + 56, y: p.minY + (claimCards.isEmpty ? 270 : 604), width: p.width - 112, height: 30), .left, 2)
         }
-        text("Tab  next tab     Esc or J  close", .systemFont(ofSize: 11), faded, NSRect(x: p.minX, y: p.maxY - 26, width: p.width, height: 16), .center, 0)
+        text("Tab  next tab     J or \(PauseShortcut.label)  close", .systemFont(ofSize: 11), faded, NSRect(x: p.minX, y: p.maxY - 26, width: p.width, height: 16), .center, 0)
     }
 
     /// P02.2: the island profile (page 3): the sea, the land's height along the climb as a soft line, and a mark at each stone's real altitude: its rubbing once the Notebook holds it, else a bare ring.
@@ -570,7 +570,7 @@ final class OverlayView: NSView {
         send.bezelStyle = .rounded; send.keyEquivalent = "\r"; send.keyEquivalentModifierMask = .command
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelFeedback))
         cancel.frame = NSRect(x: c.maxX - 28 - 90 - 100, y: c.minY + 262, width: 90, height: 32)
-        cancel.bezelStyle = .rounded; cancel.keyEquivalent = "\u{1b}"
+        cancel.bezelStyle = .rounded; cancel.keyEquivalent = "."; cancel.keyEquivalentModifierMask = .command      // ⌘. is the Mac "Cancel"; Esc stays with macOS
         feedbackViews = [scroll, send, cancel]
         feedbackViews.forEach(addSubview)
         window?.makeFirstResponder(tv)
@@ -608,7 +608,7 @@ final class OverlayView: NSView {
         let hint: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.white.withAlphaComponent(0.65)]
         ("Tell me how it feels" as NSString).draw(at: NSPoint(x: c.minX + 28, y: c.minY + 24), withAttributes: title)
         ("What felt wrong, or right? A screenshot of this moment is saved with it." as NSString).draw(at: NSPoint(x: c.minX + 28, y: c.minY + 58), withAttributes: hint)
-        ("⌘↩ send     Esc cancel" as NSString).draw(at: NSPoint(x: c.minX + 28, y: c.maxY - 34), withAttributes: hint)
+        ("⌘↩ send     ⌘. cancel" as NSString).draw(at: NSPoint(x: c.minX + 28, y: c.maxY - 34), withAttributes: hint)
     }
 
     /// The chain: a slate card with a brass pin for each link, the first named, a thin line between them, the last an empty ring.

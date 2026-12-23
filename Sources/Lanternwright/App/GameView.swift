@@ -15,7 +15,7 @@ final class GameView: MTKView {
     /// Called when capture changes (the overlay shows/hides the crosshair).
     var onCaptureChange: ((Bool) -> Void)?
     private var observers: [NSObjectProtocol] = []
-    /// Lets the overlay take a key before the game sees it (the controls screen closes on Enter, Space or Esc). Return true to consume it.
+    /// Lets the overlay take a key before the game sees it (the controls screen closes on Enter, Space or the pause key). Return true to consume it.
     var interceptKey: ((UInt16) -> Bool)?
 
     override var acceptsFirstResponder: Bool { true }
@@ -72,9 +72,15 @@ final class GameView: MTKView {
 
     override func keyDown(with event: NSEvent) {
         if event.isARepeat { return }
+        // Esc and ⌘ / ⌃ / ⌥ chords are macOS's: pass them on, do nothing here. Esc goes through the key bindings, which send the window
+        // the standard "cancel" (what leaves full screen); super.keyDown would only end in a beep.
+        if SystemKeys.claims(code: event.keyCode, modifiers: event.modifierFlags) {
+            if event.keyCode == Input.Key.escape { interpretKeyEvents([event]) } else { super.keyDown(with: event) }
+            return
+        }
         if interceptKey?(event.keyCode) == true { return }
-        // The Esc that RELEASES the mouse (opening the pause menu) must not also count as the Esc that closes it.
-        if event.keyCode == Input.Key.escape && isCaptured { releaseMouse(); return }
+        // The press that RELEASES the mouse (opening the pause menu) must not also count as the press that closes it.
+        if event.keyCode == PauseShortcut.keyCode && isCaptured { releaseMouse(); return }
         input.keyDown(event.keyCode)
     }
     override func keyUp(with event: NSEvent) { input.keyUp(event.keyCode) }

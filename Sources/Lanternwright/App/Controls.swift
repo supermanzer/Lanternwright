@@ -12,6 +12,19 @@ enum FeedbackShortcut {
     static let label = "F"
 }
 
+/// Pause / back, in one line like the feedback key. Not Esc: that is how macOS leaves full screen, so the game leaves it alone.
+enum PauseShortcut {
+    static let keyCode: UInt16 = 35         // P (ANSI)
+    static let label = "P"
+}
+
+/// Key presses that belong to macOS: the game does not act on them, it passes them up the responder chain.
+enum SystemKeys {
+    static func claims(code: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        code == Input.Key.escape || !modifiers.intersection([.command, .control, .option]).isEmpty      // Shift is ours (run)
+    }
+}
+
 enum ControlGroup: String, CaseIterable {
     case moving = "Moving", interacting = "Looking and interacting", journal = "Your journal", game = "The game"
 }
@@ -74,15 +87,15 @@ enum Controls {
         // Journal
         ControlRow(group: .journal, action: "Open or close the journal. Pages you find are added by themselves.", keys: [.cap("J")],
                    triggers: [.key(Input.Key.j)], check: { $0.journalPressed }),
-        ControlRow(group: .journal, action: "Close a page you are reading.", keys: [.cap("J"), .or, .cap("Esc")],
-                   triggers: [.key(Input.Key.j), .key(Input.Key.escape)], check: { $0.journalPressed || $0.escapePressed }),
+        ControlRow(group: .journal, action: "Close a page you are reading.", keys: [.cap("J"), .or, .cap(PauseShortcut.label)],
+                   triggers: [.key(Input.Key.j), .key(PauseShortcut.keyCode)], check: { $0.journalPressed || $0.pausePressed }),
         ControlRow(group: .journal, action: "Turn pages.", keys: [.cap("←"), .cap("→")],
                    triggers: [.key(Input.Key.left), .key(Input.Key.right)], check: { $0.pageFlip != 0 }),
         ControlRow(group: .journal, action: "Switch between Pages and Notebook. In the Notebook, click a struck stone's rubbing to hear its tone again.", keys: [.cap("Tab")],
                    triggers: [.key(Input.Key.tab)], check: { $0.tabPressed }),
         // The game
-        ControlRow(group: .game, action: "Free the mouse and pause (settings, controls, new game). Press again to resume.", keys: [.cap("Esc")],
-                   triggers: [.key(Input.Key.escape)], check: { $0.escapePressed }),
+        ControlRow(group: .game, action: "Free the mouse and pause (settings, controls, new game). Press again to resume.", keys: [.cap(PauseShortcut.label)],
+                   triggers: [.key(PauseShortcut.keyCode)], check: { $0.pausePressed }),
         ControlRow(group: .game, action: "Send feedback: saves your note, a screenshot and where you were.", keys: [.cap(FeedbackShortcut.label)],
                    triggers: [.key(FeedbackShortcut.keyCode)], check: { $0.feedbackPressed }),
         ControlRow(group: .game, action: "Full screen.", keys: [.cap("Ctrl"), .cap("⌘"), .cap("F")],
@@ -92,7 +105,7 @@ enum Controls {
     static var groups: [(ControlGroup, [ControlRow])] { ControlGroup.allCases.map { g in (g, rows.filter { $0.group == g }) } }
 
     /// The one-line reminder under the pause menu's title.
-    static var pauseHint: String { "Esc resumes.  \(FeedbackShortcut.label) sends feedback.  J opens the journal." }
+    static var pauseHint: String { "\(PauseShortcut.label) resumes.  \(FeedbackShortcut.label) sends feedback.  J opens the journal." }
     static let reassurance = "There is no timer and no way to lose. The island saves by itself."
 
     /// The README controls table, generated (a selftest compares it to the README between its markers).
