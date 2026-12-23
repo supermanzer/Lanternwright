@@ -49,11 +49,11 @@ For any option: every world's plan names its law first, is grey-boxed and played
 |---|---|---|---|
 | F12.1 | #159 | The lens and doorway lead back into a solved Archive | done |
 | F12.2 | #156 | After the drain, the gallery door and page 15 are plainly the next thing (sight line, light, sound); until the finale exists, one closing line says the built story ends here | ready |
-| F12.3 | #144, #145, #146 | Audio: no outright dissonance as tones fade; check the Glass Wood chimes against the island's `ToneTable` pitches (minor and unresolved are fine) | ready |
-| F12.4 | #143 | Glass Wood: beam and pane colours match the three stone glyphs again | ready |
+| F12.3 | #144, #145, #146 | Audio: no outright dissonance as tones fade; check the Glass Wood chimes against the island's `ToneTable` pitches (minor and unresolved are fine) | blocked |
+| F12.4 | #143 | Glass Wood: beam and pane colours match the three stone glyphs again | done |
 | F12.5 | #149 | Valves turn slowly, with weight and sound; the water starts when the wheel does | ready |
 | F12.6 | #150 | The chain map's corner stands proud of the curved dome wall; seat it | done |
-| F12.7 | #142 | The stones wake on an interaction at the quay, not on arriving | ready |
+| F12.7 | #142 | The stones wake on an interaction at the quay, not on arriving | done |
 | F12.8 | #151 | Sluice doors show the water they hold back | ready |
 | F12.9 | #157, #158 | Return lenses: the unwalked sibling's quay lens stays dark; the islet lens says where it goes before it takes you | ready |
 | F12.10 | #155 | The tableau lanterns are tied to a clue, so the wall pictures read as that night | ready |
