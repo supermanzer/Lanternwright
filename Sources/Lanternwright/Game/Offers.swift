@@ -16,6 +16,7 @@ extension Game {
         case QuayMarker.interactableName: return !puzzle.isSolved
         default: break
         }
+        if let s = shelves, s.handles(id) { return s.offers(id) }
         guard let t = tideArchive else { return true }
         if TideArchivePuzzle.sluiceNames.contains(id) { return !(t.hasFork && !t.touchHolds()) }          // with the fork on Ilse's route the wheel is not her way (the pipes are)
         if id == TideArchivePuzzle.ringName { return t.hasLens && t.ringWorks() && !t.isSolved && (0..<3).contains { t.componentLit($0) } }

@@ -25,6 +25,7 @@ enum NavigationAudit {
         let game = Game(scenes: scenes)
         return WorldKind.allCases.map { kind in
             if game.world != kind { game.travel(to: kind) }
+            if kind == .tideArchive { DomeHall.setDoor(scenes[kind]!, open: 1) }          // F12.12: its valves are met with the dome open
             return audit(kind, scene: scenes[kind]!, interactables: game.interactables)
         }
     }

@@ -100,6 +100,22 @@ enum Screenshot {
                 g.travel(to: .tideArchive)
                 if name == "gateopen" { g.simulate(seconds: 7) }          // (`gatematch`: loaded and drawn, the settle not yet run)
             }
+        case "drained", "lifthigh", "lifthome", "domeopen", "lamplow", "lamplit":          // F12.11/12: the gallery drained and the shelf room open; the lift one pour up; the ledger home (dome open); the lamp one pour up; the ending done
+            g.state.set(TideArchivePuzzle.drainedFlag)
+            for f in TideArchivePuzzle.sluiceFlags { g.state.set(f) }
+            if ["lifthome", "domeopen", "lamplow", "lamplit"].contains(name) { g.state.set(ShelfAndDome.liftFlag) }
+            if ["domeopen", "lamplow", "lamplit"].contains(name) { g.state.set(ShelfAndDome.readFlag) }
+            if name == "lamplit" { g.state.set(ShelfAndDome.lampFlag); g.state.set(ShelfAndDome.endFlag); g.state.set(Game.routeSolvedFlag) }
+            if name == "lifthigh" { g.state.set(ShelfAndDome.liftTurned[0]) }
+            if name == "lamplow" { g.state.set(ShelfAndDome.lampTurned[0]) }
+            scenesForState[.tideArchive]?.applyRetirement()
+            for p in g.puzzles where p is TideArchivePuzzle { p.restore(from: g.state.flags) }
+            // As the game shows it, the guide light with it: at the gallery's door after the drain; at the shelf room's once the ledger is read.
+            g.state.set(Game.pathIlseFlag); g.travel(to: .tideArchive)
+            let at = name == "drained" ? TideSpots.galleryDoor - SIMD2(3, 0) : SIMD2(ArchiveLayout.ledgerDoor.x, ArchiveLayout.ledgerDoor.z + 3)
+            g.player.position = SIMD3(at.x, g.scene.groundHeight(x: at.x, z: at.y), at.y)
+            for k in 0..<60 { g.advance(now: 5000 + Double(k) * 0.05, input: InputState()) }
+            g.shelves?.load(name == "lifthigh" ? [[0.45, 0.9, 0.45]] : (name == "lamplit" ? [[0.75, 0.75, 0.75], [0.60, 0.20, 0.60, 0.60]] : (name == "lamplow" ? [[0.75, 0.75, 0.75], [0.45, 0.2, 0.45, 0.45]] : nil)))
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open

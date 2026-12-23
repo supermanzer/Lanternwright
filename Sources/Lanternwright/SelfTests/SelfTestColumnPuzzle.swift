@@ -120,7 +120,7 @@ extension SelfTestRunner {
         awaitTide(back, 0.2); back.activate(sea[2]); run(back, 3)
         back.activate(link[0]); run(back, 4)
         run(back, TideArchivePuzzle.Timing.drainDelay + 1)
-        check(open(back, 1) && open(back, 2) && back.routeSolved, "columnpuzzle: the third gate drains the gallery (\(b.shown), solved \(back.routeSolved))")
+        check(open(back, 1) && open(back, 2) && back.state.has(TideArchivePuzzle.drainedFlag) && !back.routeSolved, "columnpuzzle: the third gate drains the gallery, and does not yet solve the Archive (F12.12) (\(b.shown))")
         // Old saves: a drained one stays drained; a half opened one starts again.
         var old = m.makeSave(); old.columns = nil
         for (k, v) in old.worldFlags { old.worldFlags[k] = v.filter { !ColumnPuzzle.seaFlags.contains($0) && !ColumnPuzzle.linkFlags.contains($0) } }          // a save that old has no valve flags
@@ -130,6 +130,6 @@ extension SelfTestRunner {
         check((0..<3).allSatisfy { !open(redo, $0) && !r.isShut($0) } && !r.isLinked(0) && !r.isLinked(1) && r.shown[3] == 0, "columnpuzzle: a half solved save from before the columns starts again: gates shut, sea valves open, column 3 dry")
         var done = back.makeSave(); done.columns = nil
         let kept = world3(); kept.restore(done)
-        check(kept.routeSolved && (0..<3).allSatisfy { open(kept, $0) }, "columnpuzzle: a drained save from before the columns stays drained")
+        check(kept.state.has(TideArchivePuzzle.drainedFlag) && (0..<3).allSatisfy { open(kept, $0) }, "columnpuzzle: a drained save from before the columns stays drained")
     }
 }

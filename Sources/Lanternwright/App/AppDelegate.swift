@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate {
         if engine.start() { audio = engine }
         // Resume from the last save (unless --new, --view or --camera ask for something specific).
         let debugLaunch = options.state != nil || options.world != nil
-        if !options.newGame, !debugLaunch, options.camera == nil, options.viewName == nil, let save = SaveStore.load() { game.restore(save) }
+        if !options.newGame, !debugLaunch, options.camera == nil, options.viewName == nil, let save = SaveStore.load() { game.behindTitle = true; game.restore(save) }          // (restoring runs a tick; `draw` keeps the flag from here on)
         // `--state solved` / `--world glass` jump straight to the interesting place for inspection. They never touch the save.
         if options.state == "solved" || options.state == "travelled" { game.puzzle.forceSolved(); if options.state == "travelled" { game.state.set("lensTouched") }; game.settleAtmosphere(); game.simulate(seconds: 0.1); _ = game.drainEvents() }
         if options.state == "mirrors" || options.state == "both" { game.glass?.forceMirrorsSolved() }
@@ -133,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MTKViewDelegate {
         // The pause key while the menu is showing resumes (the press that opened the menu never reaches here: see GameView).
         if sampled.pausePressed && overlay.menuOpen { resumePlaying() }
         game.uiPaused = !titleActive && (overlay.feedbackOpen || overlay.menuOpen || overlay.introOpen)          // F11 B2 (#121): nothing times out while the player is typing or in a menu
+        game.behindTitle = titleActive          // the sea and the birds go on behind the title; a story moment does not (F12.2)
         game.advance(now: now, input: sampled)
         renderer.world = game.world                                        // draw the world the player is in
         renderer.mistScale = game.mistScale; renderer.beamIntensity = game.beamAmount; renderer.marginPressure = game.player.marginPressure; renderer.beamSignal = game.lighthouseSignal; renderer.signalClock = game.signalClock; renderer.interiorOpen = game.interiorApplied; renderer.worldTime = Renderer.windClock(game: game)

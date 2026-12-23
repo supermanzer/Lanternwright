@@ -30,7 +30,14 @@ enum Story {
     /// stating it. Draft wording for the user to edit.
     static let platesHint = "I learned the stones as water, wind, stone. The lamp does not keep that order. It rings its own each time it calls: listen at the door, and give it back."
 
+    /// F12.11: the lower half of Maren's last entry, found in the ledger the lift brings home (page 15 breaks off at "to the"). It must not say what became of her, nor whose fault anything was (S02 decision 3; F13).
+    /// Its last sentence is the Chain Lamp's height. Draft wording for the user to edit (docs/OPEN-QUESTIONS.md, Q170); the drawing under it is `OverlayView.drawDomeSketch`.
+    static let ledgerHalfID = "ledger_half"
+    static let ledgerHalf = "\u{2026}two lights. One is where it has always been. The other I had never seen from here, and tonight I mean to make for them both.\nThe empty ring on the chain has no name yet and no lamp. If the chain is dark, float a light up to it. It hangs one mark above the half, and a little more."
+    /// F12.2: the one line after the Chain Lamp's light has left the dome. Draft wording (Q171).
+    static let archiveEndLine = "The light has gone on ahead, toward the lighthouse. For now, the story is built as far as this."
+
     /// Notebook lines by id (what `StoryState.notes` holds), in the order they would be shown.
-    static let notes: [(id: String, text: String)] = [("door_note_first", doorNoteFirst), ("door_note", doorNote), ("plates_hint", platesHint)]
+    static let notes: [(id: String, text: String)] = [("door_note_first", doorNoteFirst), ("door_note", doorNote), ("plates_hint", platesHint), (ledgerHalfID, ledgerHalf)]
     static func noteText(_ id: String) -> String? { notes.first { $0.id == id }?.text }
 }

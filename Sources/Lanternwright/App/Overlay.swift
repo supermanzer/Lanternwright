@@ -637,6 +637,40 @@ final class OverlayView: NSView {
         }
     }
 
+    /// F12.11: the drawing in Maren's ledger: the dome cut open, the chain on its wall, the lamp standing in its column under it, and beside the last pin (an empty ring) the ten marks with a line at the ring's height.
+    /// Heights come from the machine itself (`Vessels.lamp.target`), so the drawing cannot disagree with it. (The overlay's y runs down.)
+    private func drawDomeSketch(in r: NSRect, ink: NSColor) {
+        ink.withAlphaComponent(0.75).setStroke()
+        let base = r.maxY, unit = r.height * 0.52          // a full column's height
+        func y(_ level: Double) -> CGFloat { base - 14 - unit * CGFloat(level) }
+        let shell = NSBezierPath(); shell.lineWidth = 1.6
+        let left = r.minX + 20, right = r.maxX - 60, spring = y(1.15)
+        shell.move(to: NSPoint(x: left, y: base)); shell.line(to: NSPoint(x: left, y: spring))
+        shell.curve(to: NSPoint(x: right, y: spring), controlPoint1: NSPoint(x: left + 40, y: r.minY - 18), controlPoint2: NSPoint(x: right - 40, y: r.minY - 18))
+        shell.line(to: NSPoint(x: right, y: base)); shell.line(to: NSPoint(x: left, y: base)); shell.stroke()
+        let target = Double(Vessels.lamp.target), last = ChainMap.pins.count - 1
+        func onWall(_ p: (x: Double, y: Double)) -> NSPoint { NSPoint(x: left + 26 + CGFloat(p.x) * (right - left - 52), y: y(target + (ChainMap.pins[last].y - p.y) * 1.3)) }
+        let pts = ChainMap.pins.map(onWall)
+        let line = NSBezierPath(); line.lineWidth = 1; for s in ChainMap.strokes { line.move(to: onWall(s.a)); line.line(to: onWall(s.b)) }; line.stroke()
+        ink.setFill()
+        for p in pts.dropLast() { NSBezierPath(ovalIn: NSRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)).fill() }
+        let red = NSColor(calibratedRed: 0.62, green: 0.10, blue: 0.06, alpha: 1)
+        red.setStroke()
+        let ring = NSBezierPath(ovalIn: NSRect(x: pts[last].x - 6, y: pts[last].y - 6, width: 12, height: 12)); ring.lineWidth = 2; ring.stroke()
+        // The lamp's column, the lamp level with the ring.
+        ink.withAlphaComponent(0.75).setStroke()
+        let mid = (pts[0].x + pts[1].x) / 2, tube = NSBezierPath(rect: NSRect(x: mid - 8, y: y(1), width: 16, height: base - y(1))); tube.lineWidth = 1.2; tube.stroke()
+        let level = NSBezierPath(); level.lineWidth = 1; level.setLineDash([4, 3], count: 2, phase: 0)
+        level.move(to: NSPoint(x: mid - 8, y: y(target))); level.line(to: NSPoint(x: right + 46, y: y(target))); red.setStroke(); level.stroke()
+        red.setFill(); NSBezierPath(ovalIn: NSRect(x: mid - 5, y: y(target) - 5, width: 10, height: 10)).fill()
+        // The ten marks, long at both ends and the half, as on every column.
+        ink.withAlphaComponent(0.75).setStroke()
+        let ticks = NSBezierPath(); ticks.lineWidth = 1.4
+        ticks.move(to: NSPoint(x: right + 22, y: y(0))); ticks.line(to: NSPoint(x: right + 22, y: y(1)))
+        for t in 0...10 { ticks.move(to: NSPoint(x: right + 22, y: y(Double(t) / 10))); ticks.line(to: NSPoint(x: right + (t % 5 == 0 ? 40 : 33), y: y(Double(t) / 10))) }
+        ticks.stroke()
+    }
+
     /// A small sheet of paper, centred, with the note's words and a quiet line saying how to put it away.
     private func drawReading(_ text: String) {
         let width = min(460, bounds.width * 0.6)
@@ -644,7 +678,8 @@ final class OverlayView: NSView {
         let ink = NSColor(calibratedRed: 0.20, green: 0.15, blue: 0.09, alpha: 1)
         let attrs: [NSAttributedString.Key: Any] = [.font: serif(24), .foregroundColor: ink, .paragraphStyle: para]
         let size = (text as NSString).boundingRect(with: NSSize(width: width - 80, height: 600), options: [.usesLineFragmentOrigin], attributes: attrs).size
-        let r = NSRect(x: bounds.midX - width / 2, y: bounds.midY - (size.height + 110) / 2, width: width, height: size.height + 110)
+        let sketch: CGFloat = text == Story.ledgerHalf ? 190 : 0          // F12.11: Maren's drawing under her words
+        let r = NSRect(x: bounds.midX - width / 2, y: bounds.midY - (size.height + 110 + sketch) / 2, width: width, height: size.height + 110 + sketch)
         let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.5); shadow.shadowBlurRadius = 18; shadow.shadowOffset = NSSize(width: 0, height: -4)
         NSGraphicsContext.saveGraphicsState(); shadow.set()
         NSColor(calibratedRed: 0.91, green: 0.86, blue: 0.73, alpha: 1).setFill()
@@ -653,6 +688,7 @@ final class OverlayView: NSView {
         ink.withAlphaComponent(0.25).setStroke()
         let edge = NSBezierPath(roundedRect: r.insetBy(dx: 8, dy: 8), xRadius: 4, yRadius: 4); edge.lineWidth = 1; edge.stroke()
         (text as NSString).draw(in: NSRect(x: r.minX + 40, y: r.minY + 34, width: width - 80, height: size.height + 4), withAttributes: attrs)
+        if sketch > 0 { drawDomeSketch(in: NSRect(x: r.minX + 50, y: r.minY + 34 + size.height + 14, width: width - 100, height: sketch - 24), ink: ink) }
         let hint = "click to put it back" as NSString
         hint.draw(in: NSRect(x: r.minX, y: r.maxY - 38, width: width, height: 20), withAttributes: [.font: serif(13), .foregroundColor: ink.withAlphaComponent(0.55), .paragraphStyle: para])
     }
@@ -777,6 +813,8 @@ enum OverlayDump {
         try v.snapshot(to: base + "-chainmap.png")
         v = make(); v.readingText = Story.doorNote
         try v.snapshot(to: base + "-reading.png")
+        v = make(); v.readingText = Story.ledgerHalf
+        try v.snapshot(to: base + "-ledger.png")
         v = make(); v.bannerText = "Oren: \"She would not follow, so I went ahead, and I have waited here since.\""
         try v.snapshot(to: base + "-banner.png")
         v = make(); v.captured = true; v.pageWaiting = true; v.step(dt: 1)

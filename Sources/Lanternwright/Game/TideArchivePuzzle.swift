@@ -42,6 +42,8 @@ final class TideArchivePuzzle: WorldPuzzle {
     private let animator: Animator
     private let emit: (GameEvent) -> Void
     private let level: () -> Float
+    /// F12.12: the drain solves the Archive (`route_solved`) only where nothing follows it (the retired devices, the stand-in world); with the shelves and the dome built, the Chain Lamp does.
+    var drainSolvesRoute = true
     /// A's authored strength of each outgoing beam (`ArchiveProps` builds them at 5; a test pins the two together); the aimed or opened beam is 1.6 times it.
     static let beamStrength: Float = 5
     private let scene: () -> Scene?
@@ -75,7 +77,7 @@ final class TideArchivePuzzle: WorldPuzzle {
         wheelTurns = TideArchivePuzzle.sluiceFlags.map { state.has($0) ? 2 : 0 }
         snapGates = true; syncVisuals(drain: state.has(TideArchivePuzzle.drainedFlag) ? 1 : 0); snapGates = false
         // A save taken between the third gate and the drain (the 2.5 s delay) has all three gates open and the world not yet solved: finish it, or nothing ever would.
-        if opened == TideArchivePuzzle.sluiceFlags.count && !state.has(Game.routeSolvedFlag) { complete() }
+        if opened == TideArchivePuzzle.sluiceFlags.count && !state.has(drainSolvesRoute ? Game.routeSolvedFlag : TideArchivePuzzle.drainedFlag) { complete() }
     }
     func handles(_ id: String) -> Bool { TideArchivePuzzle.sluiceNames.contains(id) || TideArchivePuzzle.tableauLightNames.contains(id) || id == TideArchivePuzzle.ringName || id == TideArchivePuzzle.findForkName || id == TideArchivePuzzle.findLensName }
     func activate(_ id: String) {
@@ -212,7 +214,7 @@ final class TideArchivePuzzle: WorldPuzzle {
         emit(.droneBloom)
         animator.after(Timing.drainDelay) { [weak self] in
             guard let self else { return }
-            self.state.set(Game.routeSolvedFlag)
+            if self.drainSolvesRoute { self.state.set(Game.routeSolvedFlag) }
             self.state.set(TideArchivePuzzle.drainedFlag)
             self.animator.tween(duration: Timing.drainDuration, ease: .inOutCubic) { [weak self] t in self?.syncVisuals(drain: t) }
             self.animator.after(Timing.drainDuration) { [weak self] in self?.emit(.chime(.lens)) }                                  // F09.7: the floor is clear, and something says so

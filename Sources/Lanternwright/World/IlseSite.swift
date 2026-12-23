@@ -153,16 +153,10 @@ enum LedgerRoom {
         for sx: Float in [-1, 1] { wall(SIMD3(0.4, jambHead - jambFoot, t + 0.14), SIMD3(sx * (dh + 0.2), (jambHead + jambFoot) / 2, half.y), light: true) }   // the dressed jambs
         for sx: Float in [-1, 1] { b.box(size: SIMD3(t + 0.2, 0.16, 2 * half.y + t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(sx * half.x, h + 0.08, 0))) }
         for sz: Float in [-1, 1] { b.box(size: SIMD3(2 * half.x - t - 0.2, 0.16, t + 0.2), surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, h + 0.08, sz * half.y))) }
-        // The floor: a dressed slab; the page's desk (a slate block with a sloped brass-edged top) and the key's stand; ledger shelves along the two side walls.
+        // The floor: a dressed slab.
         b.chamferBox(size: SIMD3(2 * half.x - 0.1, 0.14, 2 * half.y - 0.1), chamfer: 0.03, surface: Surface(color: SIMD3(1.0, 0.86, 0.66), roughness: 0.85, material: .slab), transform: translation(SIMD3(0, 0.0, 0)))
-        b.chamferBox(size: SIMD3(1.1, 0.8, 0.7), chamfer: 0.03, surface: ArchiveProps.slate, transform: translation(SIMD3(0, 0.4, -1.2)))
-        b.box(size: SIMD3(1.2, 0.05, 0.8), surface: ArchiveProps.oak, transform: translation(SIMD3(0, 0.84, -1.2)) * rotationX(-0.18))
-        b.box(size: SIMD3(1.24, 0.03, 0.04), surface: ArchiveProps.brass, transform: translation(SIMD3(0, 0.78, -0.82)))
-        b.chamferBox(size: SIMD3(0.5, 0.8, 0.5), chamfer: 0.03, surface: ArchiveProps.slate, transform: translation(SIMD3(1.2, 0.4, -1.3)))
-        for (i, sx) in [Float(-1), 1].enumerated() {
-            let shelf = ArchiveProps.shelfUnit(seed: 301 + Int32(i), width: 2.4)
-            b.append(shelf, transform: translation(SIMD3(sx * (half.x - t / 2 - 0.3), 0.07, 0.5)) * rotationY(sx < 0 ? .pi / 2 : -.pi / 2))
-        }
+        // F12.11: the desk and the key's stand made way for the Ledger Lift (`Vessels`); one shelf of ledgers stays by the door, on the west wall.
+        b.append(ArchiveProps.shelfUnit(seed: 302, width: 1.4), transform: translation(SIMD3(-(half.x - t / 2 - 0.3), 0.07, 1.75)) * rotationY(.pi / 2))
         scene.add(roomName, mesh: b.build(device: device, label: "ledger room"), uniforms: ObjectUniforms(model: translation(rm)))
         // The door: oak with iron straps, in the doorway's plane; it sinks.
         var d = MeshBuilder()
@@ -177,7 +171,7 @@ enum LedgerRoom {
         scene.add(keyName, mesh: key.build(device: device, label: "ledger key"), uniforms: ObjectUniforms(model: translation(rm + SIMD3(1.2, 0.8, -1.3))))
         // A lamp in the corner: the route lanterns' own stone body and a warm core (always lit: the room is the one place in the stacks that wants reading by).
         let (lampBody, lampCore) = Props.stoneLantern()
-        let lampAt = rm + SIMD3(-1.7, 0.07, -1.5)
+        let lampAt = rm + SIMD3(2.6, 0.07, 2.1)
         scene.add("ta_ledger_lamp_body", mesh: { var m = MeshBuilder(); m.append(lampBody, transform: translation(lampAt)); return m.build(device: device, label: "ledger lamp body") }(), uniforms: ObjectUniforms(model: matrix_identity_float4x4))
         scene.add("ta_ledger_lamp", mesh: { var m = MeshBuilder(); m.append(lampCore, transform: translation(lampAt)); return m.build(device: device, label: "ledger lamp") }(), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(1.0, 0.62, 0.25, 3.0)))
         scene.colliders.addCylinder(center: SIMD2(lampAt.x, lampAt.z), radius: 0.3, minY: rm.y - 1, maxY: rm.y + 2)
@@ -193,11 +187,9 @@ enum LedgerRoom {
             while q > dh + 0.5 + 0.2 { wallCol(sx * q, half.y); q -= 0.9 }
             wallCol(sx * (dh + 0.5), half.y)
         }
-        for sx: Float in [-1, 1] { for dz: Float in [-0.6, 0.6] { scene.colliders.addCylinder(center: SIMD2(rm.x + sx * (half.x - t / 2 - 0.3 + 0.1), rm.z + 0.5 + dz), radius: 0.42, minY: y - 1, maxY: y + 2.4) } }   // the two side shelves
+        for dz: Float in [-0.35, 0.35] { scene.colliders.addCylinder(center: SIMD2(rm.x - (half.x - t / 2 - 0.3 + 0.1), rm.z + 1.75 + dz), radius: 0.42, minY: y - 1, maxY: y + 2.4) }   // the side shelf
         let dc = doorCollider
         scene.colliders.addCylinder(center: dc.center, radius: dc.radius, minY: y - 1, maxY: y + doorHeight)
-        scene.colliders.addCylinder(center: SIMD2(rm.x, rm.z - 1.2), radius: 0.62, minY: y - 1, maxY: y + 1.2)
-        scene.colliders.addCylinder(center: SIMD2(rm.x + 1.2, rm.z - 1.3), radius: 0.35, minY: y - 1, maxY: y + 1.2)
     }
 }
 

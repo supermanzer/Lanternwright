@@ -77,7 +77,7 @@ final class Game {
         puzzles = [puzzle] + [tonePlates as WorldPuzzle, lensPortal as WorldPuzzle] + (glass.map { [$0] } ?? [])
         if Game.tideArchiveEnabled {
             let t = TideArchivePuzzle(state: state, animator: animator, emit: { [weak self] in self?.pending.append($0) }, level: { [weak self] in Tide.level(self?.time ?? 0) },
-                                      scene: { [weak self] in self.flatMap { $0.scenes[$0.routeWorld] } }, solved: { [weak self] in self?.routeSolved ?? false })
+                                      scene: { [weak self] in self.flatMap { $0.scenes[$0.routeWorld] } }, solved: { [weak self] in self.map { $0.shelves == nil ? $0.routeSolved : $0.state.has(TideArchivePuzzle.drainedFlag) } ?? false })
             tideArchive = t
             puzzles.append(t)
             let r = IlseRoute(state: state, animator: animator, emit: { [weak self] in self?.pending.append($0) }, scene: { [weak self] in self?.scenes[.tideArchive] }, tide: t,
@@ -97,6 +97,13 @@ final class Game {
                                      sea: { [weak self] in Tide.level(self?.time ?? 0) }, clock: { [weak self] in self?.time ?? 0 })
                 c.load([])
                 columns = c; puzzles.append(c)
+                let d = ShelfAndDome(state: state, emit: { [weak self] in self?.pending.append($0) }, scene: { [weak self] in self?.scenes[.tideArchive] }, sea: { [weak self] in Tide.level(self?.time ?? 0) })
+                d.onRead = { [weak self] in self?.readNote(Story.ledgerHalfID) }
+                d.watched = { [weak self] in self.map { $0.world == .tideArchive && !$0.isTraveling && !$0.behindTitle } ?? false }
+                d.onEnd = { [weak self] in self?.showBanner(Story.archiveEndLine) }
+                d.load(nil)
+                t.drainSolvesRoute = false
+                shelves = d; puzzles.append(d)
             } else { puzzles.append(r); puzzles.append(o) }
         }
         if tideArchive != nil, scenes[.tideArchive] == nil { scenes[.glassWood]?.update(ChainMap.interactableName) { $0.hidden = false } }          // S04.9: with no Archive built the Glass Wood's own chain map stands in
@@ -108,6 +115,8 @@ final class Game {
     private(set) var tideArchive: TideArchivePuzzle?
     /// F11 B6: the Archive's water columns; nil without the Archive's scene (or with them switched off for the old devices' tests).
     private(set) var columns: ColumnPuzzle?
+    /// F12.11/12: what follows the drain (the Ledger Lift, the Chain Lamp); nil exactly when `columns` is.
+    private(set) var shelves: ShelfAndDome?
     /// S05.3: Ilse's site (A0 marks, I1 catalogue, I2 pipes); nil with the Archive switched off.
     private(set) var ilseRoute: IlseRoute?
     /// S05.3 (B5): Oren's site (O1 the orrery; O2 is the ring, fed by its windows); nil with the Archive switched off.
@@ -584,12 +593,14 @@ final class Game {
     private var guideKey: String?
     var guideLightParked: Bool { guideLight?.parked ?? false }
     var guideLightKey: String? { guideKey }
-    /// What the guide light points at now (Archive): Ilse's way, the first sluice not yet open; once the gallery has drained, its door, then (page 15 taken) the quay's lens back. Oren's way has Ilse's lamps until then.
+    /// What the guide light points at now (Archive): Ilse's way, the first sluice not yet open; once the gallery has drained, its door, then (page 15 taken) the quay's lens back; with the water columns, only what comes after the drain: the shelf room, then the dome. Oren's way has Ilse's lamps until then.
     private func guideObjective(_ route: PageAuthor) -> (key: String, at: SIMD2<Float>)? {
         guard routeWorld == .tideArchive, let t = tideArchive else { return nil }
-        if columns != nil {                                                             // F11 B6 (P03 rule 3; #131, #132): no light leads through the puzzle; only, once the water is down, to the gallery's door
-            guard routeSolved, !state.has("page_15") else { return nil }
-            let d = TideSpots.galleryDoor; return ("gallery", SIMD2(d.x, d.y))
+        if columns != nil {                                                             // F11 B6 (P03 rule 3; #131, #132): no light leads through the puzzle
+            // F12.2 (#156): the water down, it leads to the shelf room's open door; the ledger read there, to the dome's; the lamp lit, nowhere: the chain's own light goes on from there.
+            guard let s = shelves, s.shelvesOpen, !s.lampLit else { return nil }
+            if !s.ledgerRead { let d = ArchiveLayout.ledgerDoor; return ("shelves", SIMD2(d.x - 1.8, d.z + 1.6)) }
+            return ("dome", SIMD2(ArchiveLayout.dome.x - 2.2, ArchiveLayout.dome.z + 13.4))
         }
         if !routeSolved {
             guard route == .ilse else { return nil }
@@ -609,7 +620,7 @@ final class Game {
     }
     private func syncGuides(dt: Float = 0) {
         guard tideArchive != nil, let sc = scenes[routeWorld] else { return }
-        if routeSolved, scenes[.tideArchive] != nil, !state.has("page_15") { setInteractable("page_15", enabled: true) }          // the Great Ledger page on the gallery floor, once the water is down
+        if routeSolved || state.has(TideArchivePuzzle.drainedFlag), scenes[.tideArchive] != nil, !state.has("page_15") { setInteractable("page_15", enabled: true) }          // the Great Ledger page on the gallery floor, once the water is down
         let here = world == routeWorld && chosenPath != nil
         let on = here && !routeSolved
         let path = on ? routeGuidePath() : nil
@@ -913,6 +924,8 @@ final class Game {
     /// F11 B2 (#121): set by the app while the feedback box, the pause menu or the controls screen is up. With the journal open it stops the clocks: no game time, no tweens or timers, no tide, no guide light.
     /// A lens crossing is the exception: its fade runs on under a panel (frozen part way it would leave the white drawn over the panel).
     var uiPaused = false
+    /// The title is up: the world moves behind it, but the player is not in it yet.
+    var behindTitle = false
     var clocksStopped: Bool { !isTraveling && (uiPaused || journal.isOpen) }
 
     /// One fixed 1/120 s step of everything that moves.

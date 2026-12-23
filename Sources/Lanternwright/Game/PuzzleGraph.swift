@@ -457,9 +457,21 @@ extension PuzzleGraph {
             let valves = ColumnPuzzle.seaNames.dropFirst() + ColumnPuzzle.linkNames
             nodes.append(PuzzleNode(
                 id: "water-columns", title: "the water columns (Archive, both routes)", world: .tideArchive, verb: "shut and join", channel: .watch,
-                answer: (1...3).map { String(format: "level%d:%.2f", $0, WaterColumns.targets[$0]) }, manipulations: 3, requires: ["route_begun"], sets: Game.routeSolvedFlag,
+                answer: (1...3).map { String(format: "level%d:%.2f", $0, WaterColumns.targets[$0]) }, manipulations: 3, requires: ["route_begun"], sets: TideArchivePuzzle.drainedFlag,
                 machine: centres(Array(valves), .tideArchive), machineIDs: Array(valves),
                 feedback: [sight(.progress, 0.0, "the water stands or moves at once; the gate's carving carries the line and the float's light; on the line the gate lifts"), sound(.progress, 0.0, "the column sings the air above its water against the gate's reed: the beats slow as it nears")]))
+            // F12.11/12: the same law twice more, each with its answer reached by pouring, not by shutting.
+            func line(_ s: Vessels.Site) -> [String] { ["\(s.key):\(String(format: "%.2f", s.target))"] }
+            nodes.append(PuzzleNode(
+                id: "ledger-lift", title: "the Ledger Lift (the shelf room, both routes)", world: .tideArchive, verb: "fill and pour again", channel: .watch,
+                answer: line(Vessels.lift), manipulations: 3, requires: [TideArchivePuzzle.drainedFlag], sets: ShelfAndDome.liftFlag,
+                machine: centres(Vessels.liftCocks, .tideArchive), machineIDs: Vessels.liftCocks,
+                feedback: [sight(.progress, 0.0, "the ledger rides the water and stops below, on or above its bay; on the line the notch turns green and the book moves into the bay"), sound(.binary, 0.0, "the valve's turn; a chime when it is home")]))
+            nodes.append(PuzzleNode(
+                id: "chain-lamp", title: "the Chain Lamp (the dome, both routes)", world: .tideArchive, verb: "mix three waters", channel: .watch,
+                answer: line(Vessels.lamp), manipulations: 4, requires: [ShelfAndDome.liftFlag], sets: Game.routeSolvedFlag,
+                machine: centres(Vessels.lampCocks, .tideArchive), machineIDs: Vessels.lampCocks,
+                feedback: [sight(.progress, 0.0, "the lamp's light moves on the last pin's board as the water moves; on the line the chain lights pin by pin"), sound(.binary, 0.0, "the valve's turn; a tick for each pin")]))
         } else {
         let marksQuay: [SIMD3<Float>] = [ArchiveLayout.lampEnd, ArchiveLayout.openEnd]
         nodes.append(PuzzleNode(
@@ -490,7 +502,7 @@ extension PuzzleGraph {
         }
         nodes.append(PuzzleNode(
             id: "gallery-chain", title: "F: the gallery and the chain map (Archive, both routes)", world: .tideArchive, kind: .story, verb: "read", channel: .see, manipulations: 1,
-            requires: [Game.routeSolvedFlag], machine: centres([ChainMap.interactableName], .tideArchive), machineIDs: [ChainMap.interactableName]))
+            requires: [game.columns != nil ? TideArchivePuzzle.drainedFlag : Game.routeSolvedFlag], machine: centres([ChainMap.interactableName], .tideArchive), machineIDs: [ChainMap.interactableName]))
         nodes.append(PuzzleNode(
             id: "contradiction", title: "the Notebook's two accounts (optional)", world: .varrow, kind: .story, optional: true, verb: "set", channel: .see,
             manipulations: Contradictions.groupSize, requires: ["returned"], sets: "contradiction",

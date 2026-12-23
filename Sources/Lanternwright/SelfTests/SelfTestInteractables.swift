@@ -10,6 +10,7 @@ extension SelfTestRunner {
         let game = Game(scenes: scenes)
         for p in 0..<2 { scenes[.glassWood]!.update("gw_altar_\(p == 0 ? "ilse" : "oren")") { $0.uniforms.model = GlassPuzzleProps.pedestalModel(p, rise: 1) } }
         var results: [WorldKind: InteractableAudit.Result] = [:]
+        DomeHall.setDoor(scenes[.tideArchive]!, open: 1)          // F12.12: the Chain Lamp's valves are met with the dome open
         for kind in WorldKind.allCases {
             if game.world != kind { game.travel(to: kind) }
             let list = game.interactables

@@ -47,6 +47,7 @@ enum ArchiveProps {
         var gatesDone = false                                                     // A7 (Q84 pt 3): all three sluice gates are open; the flood no longer walks the player out
         var retiredNames: [String] = [], retiredColliders: [CylinderCollider] = []      // P03 (`ArchiveRetired`)
         var lampLit: [Bool?] = [nil, nil, nil]                                    // A6: each sluice room's lamp as last written
+        var domeBlocking = true, vesselShown: [String: [Float]] = [:], vesselFlow: [String: [Float]] = [:]          // F12.11/12: the dome's door collider is in; the lift's and the lamp's water as last drawn
         var ledgerBlocking = true                                                 // S05.1: the ledger room's door collider is in (`LedgerRoom.setDoor` takes it out when the door is open)
     }
     static func gateCollider(_ k: Int) -> (center: SIMD2<Float>, radius: Float) { (SIMD2(ArchiveLayout.sluices[k].x, ArchiveLayout.sluices[k].z), 0.9) }
@@ -107,6 +108,7 @@ enum ArchiveProps {
         ArchiveStory.populate(scene, device: device)
         IlseSite.populate(scene, device: device)                                     // S05.1: the shelf bays, the ledger room, the bell pipes
         OrenSite.populate(scene, device: device)                                     // S05.2: the dome's orrery and windows
+        Vessels.build(into: scene, device: device)                                 // F12.11/12: the Ledger Lift and the Chain Lamp (grey-box)
         scene.retired {                                                            // P03: the tide-mark count and the wading puzzle's signs
             TideMarks.add(to: scene, device: device)
             SluiceLines.add(to: scene, device: device)
@@ -202,9 +204,13 @@ enum ArchiveProps {
         let drop = f.depth + 0.3
         let drumProfile: [SIMD2<Float>] = [
             SIMD2<Float>(drum + 0.25, -drop), SIMD2<Float>(drum + 0.25, 0.5), SIMD2<Float>(drum + 0.45, 0.55), SIMD2<Float>(drum + 0.45, 0.8), SIMD2<Float>(drum, 0.85),
-            SIMD2<Float>(drum, drumH), SIMD2<Float>(drum + 0.3, drumH), SIMD2<Float>(drum + 0.3, drumH + 0.35), SIMD2<Float>(drum - 0.3, drumH + 0.4),
+            SIMD2<Float>(drum, DomeHall.doorHeight),
         ]
-        b.lathe(profile: drumProfile, segments: 48, smooth: true, surface: slate)
+        let upperProfile: [SIMD2<Float>] = [
+            SIMD2<Float>(drum, DomeHall.doorHeight), SIMD2<Float>(drum, drumH), SIMD2<Float>(drum + 0.3, drumH), SIMD2<Float>(drum + 0.3, drumH + 0.35), SIMD2<Float>(drum - 0.3, drumH + 0.4),
+        ]
+        b.lathe(profile: drumProfile, segments: 48, smooth: true, surface: slate, omit: DomeHall.doorway)          // F12.12: a real doorway (it was a dark panel on a solid drum: #154)
+        b.lathe(profile: upperProfile, segments: 48, smooth: true, surface: slate)
         // The brass dome: a shallow ogive, twelve ribs, a door-wide slit facing the sky to the south, a ring at its crown.
         func domePoint(_ k: Int, _ inset: Float) -> SIMD2<Float> { ArchiveProps.domePoint(k, inset) }
         var profile: [SIMD2<Float>] = []
@@ -225,12 +231,11 @@ enum ArchiveProps {
             let bar = ArchiveProps.slitBar(k)
             b.box(size: SIMD3(1.1, bar.length, 0.08), surface: panel, transform: translation(SIMD3(0, bar.mid.y, bar.mid.x)) * rotationX(bar.turn))
         }
-        // The door on the south: a recess in an arch of dressed stone.
-        b.box(size: SIMD3(2.0, 2.8, 0.5), surface: panel, transform: translation(SIMD3(0, 1.4, drum + 0.1)))
-        for sx: Float in [-1, 1] { b.chamferBox(size: SIMD3(0.55, 3.2, 0.7), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(sx * 1.3, 1.6, drum + 0.15))) }
-        b.chamferBox(size: SIMD3(3.2, 0.5, 0.7), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.25, drum + 0.15)))
+        // The doorway on the south: an arch of dressed stone through the wall.
+        for sx: Float in [-1, 1] { b.chamferBox(size: SIMD3(0.55, 3.2 + drop, 1.7), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(sx * 1.32, 1.6 - drop / 2, 8.93))) }
+        b.chamferBox(size: SIMD3(3.3, 0.5, 1.74), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.25, 8.93)))
         scene.placed.append(Placement.record(kind: "ta_dome", mesh: b, transform: f.transform))
-        scene.colliders.addCylinder(center: SIMD2(c.x, c.z), radius: drum + 0.4, minY: c.y - 4, maxY: c.y + 20)
+        DomeHall.add(scene, device: device, drop: drop)
         scene.add("ta_dome", mesh: b.build(device: device, label: "observatory dome"), uniforms: ObjectUniforms(model: f.transform))
     }
 
@@ -328,9 +333,14 @@ enum ArchiveProps {
             marks.box(size: SIMD3(len, 0.03, 0.34), surface: Surface(color: beamColours[k] * 0.5, roughness: 0.6, material: .paint), transform: translation(SIMD3(cos(a) * (1.2 + len / 2), 0.05, sin(a) * (1.2 + len / 2))) * rotationY(-a)) }
         scene.add(floorMarksName, mesh: marks.build(device: device, label: "prism chamber floor marks"), uniforms: ObjectUniforms(model: place, emissive: floorEmissive), hidden: true)
         scene.add(floorName, mesh: fl.build(device: device, label: "prism chamber floor"), uniforms: ObjectUniforms(model: place, emissive: floorEmissive))
-        b.cylinder(radiusTop: 0.42, radiusBottom: 0.55, height: 1.15, segments: 16, smooth: true, surface: brass, transform: translation(SIMD3(0, 0, 0)))
-        b.torus(major: 0.55, minor: 0.05, segments: 24, sides: 6, surface: brass, transform: translation(SIMD3(0, 1.15, 0)))
-        scene.colliders.addCylinder(center: SIMD2(c.x, c.z), radius: 0.7, minY: c.y - 1, maxY: c.y + 3)
+        // F12.12 (#153: "there is nothing to interact with here"): the empty pedestal went with the prism it carried; its lamp stands in the dome now.
+        scene.retired {
+            var ped = MeshBuilder()
+            ped.cylinder(radiusTop: 0.42, radiusBottom: 0.55, height: 1.15, segments: 16, smooth: true, surface: brass, transform: translation(SIMD3(0, 0, 0)))
+            ped.torus(major: 0.55, minor: 0.05, segments: 24, sides: 6, surface: brass, transform: translation(SIMD3(0, 1.15, 0)))
+            scene.add("ta_chamber_pedestal", mesh: ped.build(device: device, label: "prism pedestal"), uniforms: ObjectUniforms(model: place))
+            scene.colliders.addCylinder(center: SIMD2(c.x, c.z), radius: 0.7, minY: c.y - 1, maxY: c.y + 3)
+        }
         // The wall itself blocks the player outside the doorway: cylinders round it, the doorway's span left open.
         for k in 0..<24 {
             let a = Float(k) / 24 * 2 * Float.pi
@@ -490,7 +500,7 @@ enum ArchiveProps {
     static func addLanterns(_ scene: Scene, device: MTLDevice) {
         let (bodyProto, coreProto) = Props.stoneLantern()
         var body = MeshBuilder(), core = MeshBuilder()
-        for st in lanternSites(terrain: scene.terrain, solids: scene.colliders.cylinders) {
+        for st in lanternSites(terrain: scene.terrain, solids: scene.colliders.cylinders + [DomeHall.solid(scene)]) {
             body.append(bodyProto, transform: st.transform)
             core.append(coreProto, transform: st.transform)
             var foot = MeshBuilder()

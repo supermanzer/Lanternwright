@@ -512,3 +512,8 @@ Nothing here has been played by a person; the numbers and frames are in `shots/f
 
 ## K01.1: Esc belongs to macOS
 - In full screen press **Esc** during play, in the pause menu, with the journal open and in the feedback panel: each time the window should leave full screen. P pauses and resumes; J or P closes the journal; ⌘. cancels feedback. In a normal window, note any system beep on Esc.
+
+## F12.11, F12.12, F12.2: the shelf room and the dome (grey-box)
+- From a save whose gallery is drained, follow the floating light from the gallery's door. Is the shelf room plainly next, and then the dome (its lamp stands as a short light over the crown until the chain is lit)?
+- In each room: can you tell which way every valve is open (the red arrow lies over the joined pipe)? In the dome, does it occur to you that the lamp may have to go down first?
+- Frames: `--view ta-ledger-in --state drained|lifthigh|lifthome`, `--view ta-dome-in --state domeopen|lamplow|lamplit`, `--view ta-dome-board`, `ta-dome-door`, `ta-dome-up`, `ta-ledger-out --state domeopen`.

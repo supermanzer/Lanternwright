@@ -101,8 +101,9 @@ extension SelfTestRunner {
             }
             return false
         }
-        me.play(until: { g.routeSolved }, limit: 25000)
-        run.solved = g.routeSolved; run.clock = eyes.clock; run.presses = me.presses
+        // F12.12: the drain, not `route_solved`: the two machines after it are read by eye (a level against a line), which this bot cannot do; `shelfdome` and the whole-game bots play them.
+        me.play(until: { g.state.has(TideArchivePuzzle.drainedFlag) }, limit: 25000)
+        run.solved = g.state.has(TideArchivePuzzle.drainedFlag); run.clock = eyes.clock; run.presses = me.presses
         run.records = me.records; run.stalls = me.stalls; run.gaveUp = me.gaveUp
         run.endedIn = "\(g.world)"
         for n in run.graph.puzzles { if let f = n.sets, g.state.has(f), run.flagAt[f] == nil { run.flagAt[f] = eyes.clock } }
@@ -111,7 +112,8 @@ extension SelfTestRunner {
 
     /// The puzzles this route meets, in the order the bot solved them (by when the game's own flag was first seen), then those it never solved.
     func nokNodes(_ run: NokRun) -> [PuzzleNode] {
-        run.graph.puzzles.filter { $0.kind != .transit && $0.sets != nil && ($0.route == nil || $0.route == run.route) && !($0.optional && run.flagAt[$0.sets ?? ""] == nil) }
+        run.graph.puzzles.filter { !["ledger-lift", "chain-lamp"].contains($0.id) && $0.kind != .transit && $0.sets != nil &&          // (after the drain, where this bot stops: F12.12)
+            ($0.route == nil || $0.route == run.route) && !($0.optional && run.flagAt[$0.sets ?? ""] == nil) }
             .sorted { (run.flagAt[$0.sets ?? ""] ?? .infinity) < (run.flagAt[$1.sets ?? ""] ?? .infinity) }
     }
     /// What the blind player did at one puzzle: the presses and seconds its machines took, and whether anyone helped.
@@ -131,7 +133,7 @@ extension SelfTestRunner {
         ## What the bot is, and is not
         A scripted player that holds only a **`Perception`** (`SelfTests/NoKnowledge/Perception.swift`) and never the game: what is in sight (a thing, the words the crosshair shows on it, whether the crosshair shows it done, how brightly the place around it glows), the guide light and the lamps, the trails (where the lanterns' path goes), what it hears (each sound reduced to a tone by identity, a sour note, a held tone, a full chord, a rumble), and its hands (walk, face, click, arrow keys, wait). `SelfTests/NoKnowledge/BlindPlayer.swift` is the brain; a selftest reads its text and fails if it names any puzzle, layout constant, flag or answer (`nokbot: the brain's file names no puzzle ...`).
 
-        It plays from a **fresh game at the spawn** at the end of the dock, with no teleport, through Varrow, the Glass Wood, the return, the lighthouse and the Archive, until the gallery drains (`routeSolved`). It works what it finds with three generic hands:
+        It plays from a **fresh game at the spawn** at the end of the dock, with no teleport, through Varrow, the Glass Wood, the return, the lighthouse and the Archive, until the gallery drains (`ti_drained`). It works what it finds with three generic hands:
         - **a row** of presses (strike, ring, touch): try each, keep what rings true and stays lit, learn from a sour note (everything resets, so it replays what held) and rule out what did nothing;
         - **a dial** (turn, change): for each element click round its cycle watching how bright the place gets, settle on the brightest, go round again; and for a single dial that nothing answered, watch it and press as it brightens;
         - **hold and wait** (the fork at a pipe): press, then wait a tide for the thing to say it is done; and **wait and listen** at the guide light where nothing can be pressed (the tide marks).

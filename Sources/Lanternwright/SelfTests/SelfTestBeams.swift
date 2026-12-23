@@ -65,6 +65,7 @@ extension SelfTestRunner {
             // What a beam ends or turns on is not in its way: the float's mirror, the gate's own carving, the chamber's slit, the court's mirrors, the lantern and its lens.
             func ownEnds(_ beam: String) -> [String] {
                 if beam.hasPrefix("ta_column_beam") { return ["ta_column_float", "ta_column_plaque_" + String(beam.suffix(1))] }
+                if beam == Vessels.beamName { return ["ta_chain_wall"] }          // it ends on the last pin's board
                 if beam.hasPrefix("ta_") { return [ArchiveProps.slitName] }
                 if beam.hasPrefix("gw_beam") { return ["gw_mirror_", "gw_crystal_0", "gw_crystal_1", "gw_crystal_2"] }          // (not their stone bases)          // (the crystals are glass: light goes into and through them)
                 return ["lighthouse_glass", "lighthouse_lens", "trees_", "needles_"]          // (pine needles are not stone: the wind beam passes a crown)

@@ -314,7 +314,7 @@ extension ArchiveLayout {
     static func bay(_ k: Int) -> SIMD3<Float> { let p = bayXZ(k); return point(p.x, p.y) }
     /// The ledger room: centre of its floor, half sizes (x, z), the door's half width. The door is in the south wall (+z).
     static let ledgerRoom = point(-63, 16)
-    static let ledgerHalf = SIMD2<Float>(2.6, 2.1)
+    static let ledgerHalf = SIMD2<Float>(3.4, 2.9)          // F12.11: wide enough for the Ledger Lift and its two columns (was 2.6 x 2.1)
     static let ledgerDoorHalf: Float = 0.9
     /// The middle of the door's opening on the floor, and the two things inside: the page on its desk and the sluice-room key's stand.
     static var ledgerDoor: SIMD3<Float> { ledgerRoom + SIMD3(0, 0, ledgerHalf.y) }
@@ -347,7 +347,8 @@ extension ArchiveLayout {
     /// Grass-free discs beyond the pads' own (`Renderer`'s terrain texture reads them): the ledger room's floor (S05.2: grass came up through the slab, Q62) with a short soft edge.
     /// A8 (Q123): and a second disc for the apron in front of the ledger room's door (blades stood right at the sill, a8-ledger-before.png): centred 1.2 m out from the door's line, 2.4 m radius.
     static var bareDiscs: [(center: SIMD2<Float>, radius: Float)] {
-        [(SIMD2(ledgerRoom.x, ledgerRoom.z), simd_length(ledgerHalf) + 0.6), (SIMD2(ledgerDoor.x, ledgerDoor.z + ledgerApron.offset), ledgerApron.radius)]
+        [(SIMD2(ledgerRoom.x, ledgerRoom.z), simd_length(ledgerHalf) + 0.6), (SIMD2(ledgerDoor.x, ledgerDoor.z + ledgerApron.offset), ledgerApron.radius),
+         (SIMD2(dome.x, dome.z + 12), 2.6)]          // F12.12: the ramp to the dome's door
     }
     static let ledgerApron: (offset: Float, radius: Float) = (1.2, 2.4)
 }

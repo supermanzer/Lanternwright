@@ -739,3 +739,30 @@ Numbered from 180 so they do not collide with the two F12 builders, who are also
 - **Q183 (SPOILER): does the route decide the ending?** Default: yes, as S02 decided (the choice is the fork, not a finale menu). Only the chosen sibling's cradle is open, so each playthrough offers that sibling's ending or the third. Alternative: open both cradles and let the player choose again here. *If the answer differs:* one cradle opens; the closing pages need a rule for who writes. *Status:* open.
 - **Q184 (no spoilers): are near-identical machines on both routes acceptable here?** Note #106 asked for different puzzles per sibling. Default: the routes differ in landing, voice, which lamp slides and ending, to keep the world small enough to test. *If the answer differs:* add one sibling-only puzzle per route on the same law. *Status:* open.
 - **Q185 (page wording, SPOILER): pages 16 to 20.** Drafts are in the plan's appendix, not applied. *Status:* open, for the user to edit.
+
+### Q170 (2026-12-23, F12.11, draft wording, needs your eye): the lower half of Maren's last entry
+Read in the ledger the lift brings home, and kept in the Notebook. Page 15 breaks off at "to the"; this goes on from there. It does not say what became of her or whose fault anything was. Verbatim (`Story.ledgerHalf`):
+
+> …two lights. One is where it has always been. The other I had never seen from here, and tonight I mean to make for them both.
+> The empty ring on the chain has no name yet and no lamp. If the chain is dark, float a light up to it. It hangs one mark above the half, and a little more.
+
+Under it is a drawing: the dome cut open, the chain on its wall, the lamp level with the empty ring, and the ten marks with a line at that height.
+
+### Q171 (2026-12-23, F12.2, draft wording, needs your eye): the closing line
+Said once, when the last light has left the dome (`Story.archiveEndLine`): "The light has gone on ahead, toward the lighthouse. For now, the story is built as far as this."
+
+### Q172 (2026-12-23, F12.11 / F12.12, defaults taken): how the two machines differ from the plan
+- **Prompts.** The new valves say "Turn the valve" (they have two open sides, so neither "open" nor "shut" is true). The ledger says "Read the ledger".
+- **One two-way valve per column** instead of a sea valve and a link valve: a column is joined to its supply or to the lift, never both. With two separate valves the lift could be filled from an open column and shut off at the line, which skips the puzzle.
+- **The lift's line is 0.75, not 0.70.** One column poured gives at most 0.50, both poured once at most 0.67; the player has to see that the lift keeps its water, and fill and pour again. One column is enough if it is poured twice near high tide (0.50, then 0.75); the second only saves waiting for it to refill. The plan had the player choose two heights and join them, so say if the second column should be needed.
+- **The lamp's line is 0.62, tolerance 0.035 (gates: 0.06).** Its sources are the three gates' own waters at 0.90, 0.20 and 0.45. They stand at those lines in the dome whatever the columns outside do now, so nobody has to walk back and reset them. The narrow tolerance is what keeps any single source from reaching it.
+- **A valve cannot be turned while water is running** (its prompt is gone for up to a second and a half). Otherwise a quick hand could stop the water on the line and the levels would not matter.
+- **The dome is hollow now**, with a door, a ramp and a hole in its crown. The lamp stands there, not on the pedestal in the roofless chamber behind it; that pedestal is gone, so the chamber is an empty court again and wants a purpose or removal.
+- **The chain on the dome's wall is the map's** (`ChainMap.strokes`): Varrow and the Archive alight from the start, a broken line, the empty ring, a loose end past it. The lamp lights the broken line link by link and the ring last; the loose end stays dark, so nothing says this ring is the end of the chain.
+- **The desk and the key's stand left the shelf room**, which is 1.6 m wider and deeper; the ledger's place is a lit, empty bay in a bookcase.
+
+### Q173 (2026-12-23, F12.2): what the stranger test said (P03 rule 7)
+A fresh agent was given 14 frames and the prompt texts in play order, and wrote down its plan before each answer frame. Limits: it saw two frames in one step, and its session had loaded the project guide, changed file names and a note mentioning "two lights". It judged that it would have solved both rooms, and worked out both answers (0 to 5 to 7.5; and 4.5, 3.25, 6.125) before seeing them.
+- **Fixed after it:** the valve's handle did not show which way it was open (it is now an arrow over the pipe the column is joined to); the dome was not findable from the shelf room (while its lamp waits unlit, a short thin light stands over its crown); the back valve was hidden behind the lamp's column (moved into view); a gate's line in the dome stayed green when its water had left (it goes dark). These four were checked by frame, not by a second stranger.
+- **Left as they are, for your eye:** that the dome's side columns refill when turned back is only learnt by turning one back; nothing hints that the lamp must go DOWN before it goes up (left twice stops a little too high, which is the puzzle's trap and its likeliest place to stick); the guide light is faint against the sun from the gallery's door; the last beam does not visibly land on anything, only the closing line names the lighthouse; the ledger has no prompt until its shelf is home, though it is within reach; "the chain" and "if the chain is dark" were found a little unclear.
+- **Page 15 has no lead of its own now.** The guide light goes from the gallery's door to the shelf room, not to the page, whose broken sentence the ledger finishes. The page can be seen now (F12.15) on the gallery's floor, where the player already stands; say if the light should stop at it first.

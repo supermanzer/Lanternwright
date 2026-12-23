@@ -78,7 +78,7 @@ extension SelfTestRunner {
             game = loaded; gbot = lbot; gp = loaded.tideArchive!
             check(answer(1) && answer(2), "\(label): and from the loaded game the second and third gates answer")
             gbot.wait(T.Timing.drainDelay + 1)
-            check(game.routeSolved && gp.opened == 3, "\(label): the gallery drains")
+            check(game.state.has(T.drainedFlag) && !game.routeSolved && gp.opened == 3, "\(label): the gallery drains (the Archive is not solved by that alone)")
             gbot.wait(T.Timing.drainDuration + 1)
             // Page 15 lies on the gallery floor once the water is down.
             let p15 = TideSpots.page(15)
@@ -93,6 +93,12 @@ extension SelfTestRunner {
             if !walked { print("\(label): could not walk to page 15: ended at \(gbot.feet) for \(p15)") }
             _ = gbot.click("page_15"); gbot.wait(0.5); gbot.closeJournal()
             check(walked && game.state.has("page_15") && game.journal.collectedPages.contains { $0.number == 15 }, "\(label): the bot walks to page 15 on the Great Ledger's floor and takes it")
+            // F12.11/12: the shelf room and the dome, on foot and by clicks; the Chain Lamp solves the Archive.
+            let end = playShelvesAndDome(game, gbot, label: label)
+            check(end.lift && end.read && end.lamp && game.routeSolved, "\(label): the Ledger Lift and the Chain Lamp are solved by walking and clicking, and the Archive with them")
+            gbot.wait(ShelfAndDome.endingSeconds)
+            _ = gbot.walk(to: ArchiveLayout.dome + SIMD3(0, 0, 5), within: 0.5, timeout: 20, straight: true)
+            _ = gbot.walk(to: ArchiveLayout.dome + SIMD3(0, 0, 14.5), within: 0.6, timeout: 20, straight: true)
             // Back through the quay's ring.
             let ret = TideSpots.quayReturn(route)
             let back = patient(SIMD3(ret.x, 0, ret.z + 1.5), within: 2.5)
