@@ -297,6 +297,7 @@ final class Game {
         list.append(Interactable(id: DoorNote.firstItemName, min: SIMD3(fn.x - fns.x / 2 - 0.05, fn.y - fns.y / 2 - 0.05, fn.z - 0.05), max: SIMD3(fn.x + fns.x / 2 + 0.05, fn.y + fns.y / 2 + 0.05, fn.z + 0.08),
                                  prompt: "Read the note", reach: 3.4, enabled: true))
         list.append({ var q = QuayMarker.interactable(scene: varrow); q.reach = Game.quayLampReach; return q }())          // F09.8: the unfinished quay's dark lamp
+        list.append(QuayMarker.postInteractable(terrain: varrow.terrain!))          // F12.7: and the mooring post's lantern at the water's edge
         // S03.7: the lens ring in the lens room (enabled while the lighthouse is open: `syncInterior`).
         let ringC = Layout.lighthouse + SIMD3(0, LensPortalProps.ringY, 0), rr = LighthouseInterior.ringOuter + 0.15
         list.append(Interactable(id: "lens_ring", min: ringC - SIMD3(rr, 0.3, rr), max: ringC + SIMD3(rr, 0.3, rr), prompt: "Turn the ring  \u{2039} \u{203A}", reach: 3.4, enabled: false))
@@ -387,9 +388,11 @@ final class Game {
             collectPage(n)
         } else if id == DoorNote.itemName || id == DoorNote.firstItemName {
             readNote(id)
-        } else if id == QuayMarker.interactableName {
+        } else if id == QuayMarker.interactableName || id == QuayMarker.postInteractableName {
+            let waking = !state.has(Game.quaySeenFlag)                  // F12.7 (#142): this touch, not the walk up, is what wakes the stones
             state.set(Game.quaySeenFlag)
-            showBanner("Nothing answers. Whatever raises the quay is somewhere else on the island.")
+            let struckEarly = StoneID.allCases.contains { state.has(Notebook.struckFlag($0)) }          // saved, so it holds after quit and resume
+            showBanner(waking && struckEarly ? Story.quayLampAfterStrikeLine : Story.quayLampLine)
         } else if id == ChainMap.interactableName {
             readMap()
         } else if id == Game.lampLensName {
@@ -413,7 +416,7 @@ final class Game {
 
     /// Set when the lighthouse door is open (S03.6's tone plates set it; a test hook can too). Saved with the game's own flags.
     static let doorOpenFlag = "door_open", portalOpenFlag = "portal_open"
-    /// F09.8 (#113): set once the player has stood at the unfinished quay. Until then the three stones only ring (they are not yet awake: the order is quay, "it does not rise", then the search for what raises it).
+    /// F09.8 (#113), F12.7 (#142): set once the player has touched the unfinished quay's lamp (the name is older, and is kept for saves). Until then the three stones only ring (they are not yet awake: the order is quay, "it does not rise", then the search for what raises it).
     static let quaySeenFlag = "quay_seen"
     /// Debug/revert switch: false makes the stones answer from the start, as before F09.8.
     nonisolated(unsafe) static var stonesWaitForQuay = true
@@ -736,9 +739,10 @@ final class Game {
     /// B8 (Q132): the quay's lamp is never fully dark before the quay is up: an ember (slow pulse, period about 7 s) that reads against daylight and dusk, well below `QuayMarker.lit`.
     static let quayEmber: Float = 0.9, quayEmberSwing: Float = 0.25
     static func quayEmberGlow(time: Float) -> Float { quayEmber + quayEmberSwing * sin(time * 0.9) }
-    /// B8 (Q133): the quay is "seen" within this many metres of `causewayStart` (was 9). Measured: the nearest wadeable shore point is 22.0 m from it (x -35, z -247), the shore within 17 m either side of that is 22-28 m,
+    /// B8 (Q133): the shore line is said within this many metres of `causewayStart` (was 9). Measured: the nearest wadeable shore point is 22.0 m from it (x -35, z -247), the shore within 17 m either side of that is 22-28 m,
     /// so 9 m was never met by a player who stopped at the water's edge. 28 m covers the nearest stretch of shore and nothing farther along the coast.
-    static let quaySeenRadius: Float = 28
+    static let quayShoreRadius: Float = 28
+    private var quayShoreSaid = false
     /// B8 (Q133): the lamp stands 4.0 m from `causewayStart`, where the guide light parks; the box's own reach (3.4 m from the eye) fell short of it, so the prompt did not show there.
     static let quayLampReach: Float = 5.5
     /// B10 (Q142): Varrow's guide light bobs slowly about `ground + 1.5` m, so the eye catches it on a bright hillside (the Archive's keeps its small quick bob). Metres, and radians per second (period about 7.9 s).
@@ -772,13 +776,14 @@ final class Game {
         setInteractable(DoorNote.firstItemName, enabled: firstOn)
         let up = state.has("causewayUp")
         setInteractable(QuayMarker.interactableName, enabled: !up)
+        setInteractable(QuayMarker.postInteractableName, enabled: !up)
         let want: Float = up ? QuayMarker.lit : Game.quayEmberGlow(time: time)
         if abs(want - quayLampLit) > 0.003 { quayLampLit = want; sc.update(QuayMarker.lampName) { $0.uniforms.emissive.w = want } }
-        if world == .varrow, !state.has(Game.quaySeenFlag) {
+        if world == .varrow, !quayShoreSaid, !up, !state.has(Game.quaySeenFlag) {
             let d = simd_length(SIMD2(player.position.x - Layout.causewayStart.x, player.position.z - Layout.causewayStart.z))
-            if d < Game.quaySeenRadius {
-                state.set(Game.quaySeenFlag)
-                showBanner(earlyStrikes > 0 ? Story.quaySeenAfterStrikeLine : Story.quaySeenLine)          // B9 (Q135): the shore tells the player what it has told them; the banner is one slot, so this replaces whatever is up (and the lamp's own line replaces this)
+            if d < Game.quayShoreRadius {
+                quayShoreSaid = true                                                   // once a session, not saved: a player who has not touched the lamp is told again after a reload
+                showBanner(Story.quayShoreLine)
             }
         }
     }

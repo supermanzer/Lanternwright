@@ -22,6 +22,9 @@ enum ReceiverGlow {
     /// Where the crystal's body sits above the court floor (its centre), and its emissive strength dormant / lit / blazing.
     static let crystalY: Float = 1.75
     static let dormantStrength: Float = 0.25, litStrength: Float = 3.4, blazeStrength: Float = 8.0
+    static let litPeak: Float = 1.1
+    /// A hue brighter to the eye than this (the wind's green) is drawn lower than `litPeak`, or it washes out to white.
+    static let litLumaCap: Float = 0.4
     static let dormantColor = SIMD3<Float>(0.22, 0.27, 0.40)
     /// The surface colour (the tint) dormant and lit: a dormant crystal is dark glass, a lit one clear.
     static let dormantTint = SIMD4<Float>(0.14, 0.17, 0.26, 1)
@@ -31,19 +34,29 @@ enum ReceiverGlow {
     static func emissive(level: Float, color: SIMD3<Float>, blaze: Bool) -> SIMD4<Float> {
         if blaze { return SIMD4(blazeColor, blazeStrength) }
         let l = min(max(level, 0), 1), u = l * l * (3 - 2 * l)
-        // Bloom and the tonemap wash a bright hue toward white, so a lit crystal's colour is deepened (squared, as the beams are) to stay readable as the pane's colour.
-        let deep = color * color * 1.3
-        let c = dormantColor + (deep - dormantColor) * u
+        let c = dormantColor + (deep(color) - dormantColor) * u
         return SIMD4(c, dormantStrength + (litStrength - dormantStrength) * u)
+    }
+
+    /// F12.4 (#143): the glow colour of light `color` in a crystal. A stone's light keeps its hue (`GlassPuzzleProps.light`: brighter than `litPeak` it tonemaps to white). Plain moonlight stays pale.
+    /// Lit and near share it, so near (weaker) always reads dimmer than lit.
+    static func deep(_ color: SIMD3<Float>) -> SIMD3<Float> {
+        if color == GlassPuzzleProps.moonlight { return color * color * 1.3 }
+        let hue = GlassPuzzleProps.light(color, peak: 1), luma = 0.2126 * hue.x + 0.7152 * hue.y + 0.0722 * hue.z
+        return hue * (litPeak * min(1, litLumaCap / luma) / litStrength)
+    }
+    /// The crystal's glass when fully woken by light `color`: tinted with the stone's hue, so the moonlight on its faces does not wash the hue out. White for plain moonlight and the solved blaze.
+    static func litTint(_ color: SIMD3<Float>, blaze: Bool = false) -> SIMD4<Float> {
+        blaze || color == GlassPuzzleProps.moonlight ? SIMD4(1, 1, 1, 1) : SIMD4(GlassPuzzleProps.light(color, peak: 1, power: 2), 1)
     }
 
     /// A10 (Q102): the NEAR channel, a beam that nearly reaches the crystal (`near` 0...1, builder B's per-receiver value). It is a different thing from lit, not a dimmer lit: the crystal body stays dark glass with only a faint
     /// wash of the arriving colour (at most `nearBody`, about a quarter of lit), and the INLAID RING under it wakes (`nearRing`, brighter than the body: lit does the opposite, its ring is under half its body). A flat, steady glow, no flutter.
     static let nearBody: Float = 0.9, nearRing: Float = 1.6, nearTintLift: Float = 0.22
     static func nearEmissive(near: Float, color: SIMD3<Float>) -> (body: SIMD4<Float>, ring: SIMD4<Float>) {
-        let n = min(max(near, 0), 1), u = n * n * (3 - 2 * n), deep = color * color * 1.3
-        let body = SIMD4(dormantColor + (deep * 0.7 - dormantColor) * u, dormantStrength + (nearBody - dormantStrength) * u)
-        let ring = SIMD4(dormantColor + (deep - dormantColor) * u, dormantStrength * 0.45 + (nearRing - dormantStrength * 0.45) * u)
+        let n = min(max(near, 0), 1), u = n * n * (3 - 2 * n), d = deep(color)
+        let body = SIMD4(dormantColor + (d - dormantColor) * u, dormantStrength + (nearBody - dormantStrength) * u)
+        let ring = SIMD4(dormantColor + (d - dormantColor) * u, dormantStrength * 0.45 + (nearRing - dormantStrength * 0.45) * u)
         return (body, ring)
     }
 
@@ -58,7 +71,7 @@ enum ReceiverGlow {
             if n.body.w > e.w { e = n.body; lift = max(lift, nearTintLift * nu * nu * (3 - 2 * nu)) }
             if n.ring.w > ringE.w { ringE = n.ring }
         }
-        scene.update(name(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = dormantTint + (SIMD4(1, 1, 1, 1) - dormantTint) * lift }
+        scene.update(name(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = dormantTint + (litTint(color, blaze: blaze) - dormantTint) * lift }
         scene.update(ringName(k)) { $0.uniforms.emissive = ringE }
     }
 

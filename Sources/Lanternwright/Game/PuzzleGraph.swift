@@ -104,7 +104,7 @@ struct PageFact: Equatable {
 struct PuzzleGraph {
     var puzzles: [PuzzleNode]
     var pages: [PageFact]
-    /// Flags the player's own walking grants (standing near the quay, collecting the gate's pages): no puzzle sets them.
+    /// Flags the player grants outside any puzzle node (touching the quay's lamp, collecting the gate's pages): no puzzle sets them.
     var external: Set<String>
     var keys: [PuzzleKey] = []
     func node(_ id: String) -> PuzzleNode? { puzzles.first { $0.id == id } }

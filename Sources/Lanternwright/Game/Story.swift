@@ -12,12 +12,12 @@ enum Story {
     static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first."
     /// F11 B2 (#121): the same once all three stones have been struck early, when the guide light appears.
     static let earlyStrikeLightLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
-    /// B9 (Q135): said once when the quay is first seen by walking up to it (not when its lamp is touched: that has its own line; not when a save is restored). It is TRUE of the game: the water cannot be crossed here,
-    /// the quay does not rise by itself, and what raises it is elsewhere. It names neither the stones nor the order. Wording for the user to edit.
-    static let quaySeenLine = "The water is too deep to cross here. Whatever raises this quay is somewhere on the island."
-    /// B9 (Q135): the same, for a player who has already struck a stone and been told it was not ready (`earlyStrikeLine`). Seeing the quay is what wakes the stones, so "listening now" is true; it is the answer to that
-    /// earlier line ("something comes first").
-    static let quaySeenAfterStrikeLine = "The water is too deep to cross here. Whatever raises this quay is somewhere on the island. The stones are listening now."
+    /// F12.7 (#142): said once when the player walks up to the unfinished quay. It wakes nothing: it points at the lamp, which is the thing to touch. Wording for the user to edit.
+    static let quayShoreLine = "The water is too deep to cross here. The quay's lamp still holds an ember."
+    /// F12.7: the lamp's answer. Touching it is what wakes the stones. It names neither the stones nor the order.
+    static let quayLampLine = "Nothing answers. Whatever raises the quay is somewhere else on the island."
+    /// The same, the first time, for a player who has already struck a stone and been told it was not ready (`earlyStrikeLine`: "something comes first"). This is the answer to that line.
+    static let quayLampAfterStrikeLine = quayLampLine + " The stones are listening now."
     /// The line after the second account at the altar (the "(end of the second world)" suffix is gone from the player's text).
     static let endOfWorldLine = "Two accounts, one light. You will have to choose whose you carry."
     static let ilseAccount = "Ilse: \"He took the lens and went through before the lamp was lit. I have kept it burning for him since.\""

@@ -13,7 +13,7 @@ extension Game {
         case Game.lampLensName:
             guard let route = chosenPath else { return gate.ready || gate.cue != nil }
             return route == .ilse && tideArchive != nil
-        case QuayMarker.interactableName: return !puzzle.isSolved
+        case QuayMarker.interactableName, QuayMarker.postInteractableName: return !puzzle.isSolved && !state.has(Game.quaySeenFlag)          // F12.7: once the stones are awake the lamps have nothing more to do
         default: break
         }
         if let s = shelves, s.handles(id) { return s.offers(id) }

@@ -12,11 +12,30 @@ enum GlassPuzzleProps {
         index < 0 ? moonlight : StoneID.allCases[index % 3].color
     }
 
-    /// Beams are thin and bright, so they wash out toward white. Squaring the channels deepens the hue (cyan -> blue-cyan,
-    /// amber -> orange) so the colour a pane gives the light is still readable after tonemapping and bloom.
+    /// F12.4 (#143): a stone's colour as LIGHT on this island. The Glass Wood's exposure is high (2.6), so anything much brighter than 1 tonemaps to white and every
+    /// stone colour looked alike. The channels are raised to `power` (deepens the hue: 4 for bare light, less where a lit surface is under it) and the strongest is
+    /// then set to `peak`, the HDR level to draw at.
+    static func light(_ color: SIMD3<Float>, peak: Float, power: Float = 4) -> SIMD3<Float> {
+        let c = SIMD3(pow(color.x, power), pow(color.y, power), pow(color.z, power))
+        return c / max(c.x, c.y, c.z, 1e-4) * peak
+    }
+
+    /// What each thing in the court glows at (HDR, the strongest channel).
+    static let beamPeak: Float = 0.8, markerPeak: Float = 0.7, beamStrength: Float = 2.2, markerStrength: Float = 1.2
+    static let paneStrength: Float = 0.5
+    /// The mural's carved glyphs (the key to the court): the same hues as the beams, or the key and the light would not match.
+    static let muralPeak: Float = 1.3, muralStrength: Float = 0.9, muralPower: Float = 3
+
+    /// The beam's colour, to be drawn at `beamStrength`. Moonlight (no pane met yet) stays the bright white it was.
     static func beamColor(_ index: Int) -> SIMD3<Float> {
-        let c = color(index)
-        return c * c * 1.5
+        index < 0 ? moonlight * moonlight * 1.5 : light(color(index), peak: beamPeak / beamStrength)
+    }
+
+    /// A pane's glass and glow, and the marker on its plinth: (tint, emissive) each.
+    static func paneLook(_ index: Int) -> (tint: SIMD4<Float>, glow: SIMD4<Float>) { (SIMD4(light(color(index), peak: 0.9, power: 2), 1), SIMD4(color(index), paneStrength)) }
+    static func markerLook(_ index: Int) -> (tint: SIMD4<Float>, glow: SIMD4<Float>) {
+        let c = light(color(index), peak: markerPeak / markerStrength)
+        return (SIMD4(c, 1), SIMD4(c, markerStrength))
     }
 
     static func populate(_ scene: Scene, device: MTLDevice) {
@@ -131,14 +150,14 @@ enum GlassPuzzleProps {
         for k in 0..<3 {
             scene.add("gw_mirror_\(k)", mesh: plateMesh,
                       uniforms: ObjectUniforms(model: mirrorModel(k, turns: Float(MirrorCourt.initialMirrors[k])), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(0.55, 0.66, 0.9, 0.22)))       // R07-4: a faint moonlit sheen on the mirror (it reads as a mirror, not a grey panel)
-            let col = color(MirrorCourt.initialPanes[k])
+            let look = paneLook(MirrorCourt.initialPanes[k]), mark = markerLook(MirrorCourt.initialPanes[k])
             scene.add("gw_pane_\(k)", mesh: paneMesh,
-                      uniforms: ObjectUniforms(model: translation(panePosition(k) + SIMD3(0, 1.3, 0)) * rotationY(paneYaw[k]), tint: SIMD4(col, 1), emissive: SIMD4(col, 0.7)), refractive: true)
+                      uniforms: ObjectUniforms(model: translation(panePosition(k) + SIMD3(0, 1.3, 0)) * rotationY(paneYaw[k]), tint: look.tint, emissive: look.glow), refractive: true)
             var marker = MeshBuilder()
             marker.cylinder(radiusTop: 0.17, radiusBottom: 0.2, height: 0.05, segments: 20, smooth: true, surface: Surface(color: SIMD3(1, 1, 1), roughness: 0.3))
             marker.torus(major: 0.2, minor: 0.018, segments: 24, sides: 6, surface: pale, transform: translation(SIMD3(0, 0.03, 0)))
             scene.add("gw_pane_\(k)_marker", mesh: marker.build(device: device, label: "pane marker"),
-                      uniforms: ObjectUniforms(model: translation(panePosition(k) + SIMD3(0, 0.17, 0)) * rotationY(paneYaw[k]) * translation(SIMD3(0, 0, 0.36)), tint: SIMD4(col, 1), emissive: SIMD4(col, 1.2)))
+                      uniforms: ObjectUniforms(model: translation(panePosition(k) + SIMD3(0, 0.17, 0)) * rotationY(paneYaw[k]) * translation(SIMD3(0, 0, 0.36)), tint: mark.tint, emissive: mark.glow))
         }
 
         // The receiver orb, and the column of light it releases when the puzzle is solved.
@@ -180,7 +199,7 @@ enum GlassPuzzleProps {
             panel.chamferBox(size: SIMD3(2.7, 2.7, 0.12), chamfer: 0.04, surface: Surface(color: SIMD3(0.20, 0.21, 0.32), roughness: 0.6, material: .glyphGlass),
                              transform: translation(SIMD3(0, 1.7, 0.33)))
             scene.add("\(name)_glyph_\(i)", mesh: panel.build(device: device, label: "mural panel"),
-                      uniforms: ObjectUniforms(model: model * translation(SIMD3((Float(i) - 1) * 2.9, 0, 0)), tint: SIMD4(1, 1, 1, Float(id.rawValue) + 0.45), emissive: SIMD4(id.color, 0.9)))
+                      uniforms: ObjectUniforms(model: model * translation(SIMD3((Float(i) - 1) * 2.9, 0, 0)), tint: SIMD4(1, 1, 1, Float(id.rawValue) + 0.45), emissive: SIMD4(light(id.color, peak: muralPeak, power: muralPower), muralStrength)))
         }
     }
 

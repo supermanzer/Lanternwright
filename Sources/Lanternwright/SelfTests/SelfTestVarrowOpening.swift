@@ -70,9 +70,9 @@ extension SelfTestRunner {
         let qs = Layout.causewayStart
         fresh.player = Player(position: SIMD3(qs.x, fresh.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0)
         adv(fresh, 0.3)
-        check(fresh.state.has(Game.quaySeenFlag), "varrow opening: standing at the unfinished quay wakes the stones")
+        check(!fresh.state.has(Game.quaySeenFlag), "varrow opening: standing at the unfinished quay wakes nothing (F12.7)")
         fresh.activate(QuayMarker.interactableName)
-        check(fresh.banner?.contains("Nothing answers") == true, "varrow opening: touching the quay's lamp: \"\(fresh.banner ?? "")\"")
+        check(fresh.state.has(Game.quaySeenFlag) && fresh.banner == Story.quayLampAfterStrikeLine, "varrow opening: touching the quay's lamp wakes the stones: \"\(fresh.banner ?? "")\"")
         for id in LighthousePuzzle.order { fresh.activate("stone_\(id.name)"); fresh.simulate(seconds: 0.7) }
         adv(fresh, LighthousePuzzle.Timing.total + 1)
         check(fresh.state.has("solved") && fresh.state.has("causewayUp"), "varrow opening: after the quay, the stones solve the puzzle as before and the causeway rises")
@@ -128,7 +128,9 @@ extension SelfTestRunner {
         for q in qwalk { qh.player.position = SIMD3(q.x, qh.scene.groundHeight(x: q.x, z: q.y), q.y); adv(qh, 0.6); if let v = qh.varrowGuide { let s2 = qpath.progress(of: v); qok = qok && s2 >= qprev - 0.05; qprev = s2 } else if !qh.state.has(Game.quaySeenFlag) { qok = false } }
         check(qok, "quay hint: walking the way the light only ever goes forward")
         adv(qh, 12)
-        check(qh.state.has(Game.quaySeenFlag) && qh.varrowGuide == nil, "quay hint: at the quay it is seen, and the light is gone")
+        check(!qh.state.has(Game.quaySeenFlag) && qh.varrowGuide != nil, "quay hint: at the quay, lamp untouched, the stones still sleep and the light waits")
+        qh.activate(QuayMarker.interactableName); adv(qh, 0.3)
+        check(qh.state.has(Game.quaySeenFlag) && qh.varrowGuide == nil, "quay hint: the lamp touched, the light is gone")
 
         // B8 (Q132, Q133): a stone struck too early says so once (first strike, third strike, and after a long gap), in words that name neither the quay nor a stone; the lamp holds an ember that is above dark and below lit;
         // the shore's edge counts as having seen the quay; the lamp's prompt shows from where the guide light parks.
@@ -151,55 +153,61 @@ extension SelfTestRunner {
         check(lo2 > 0.3 && hi2 < QuayMarker.lit * 0.75 && hi2 - lo2 > 0.2, "quay hint: before the quay is up the lamp holds a slow ember, above dark and well below lit (\(lo2)...\(hi2) of \(QuayMarker.lit))")
         let shore = SIMD2<Float>(-35, -247)
         eh.player = Player(position: SIMD3(shore.x, eh.scene.groundHeight(x: shore.x, z: shore.y), shore.y), yaw: 0); adv(eh, 0.3)
-        check(eh.state.has(Game.quaySeenFlag), "quay hint: a player at the nearest water's edge (\(String(format: "%.1f", simd_length(shore - quayXZ))) m from the quay's start) has seen the quay")
+        check(eh.banner == Story.quayShoreLine && !eh.state.has(Game.quaySeenFlag), "quay hint: a player at the nearest water's edge (\(String(format: "%.1f", simd_length(shore - quayXZ))) m from the quay's start) is told of the lamp, and nothing wakes")
         let lampBox = eh.interactables.first { $0.id == QuayMarker.interactableName }!
         let parkEye = SIMD3(quayXZ.x, eh.scene.groundHeight(x: quayXZ.x, z: quayXZ.y) + Player.eyeHeight, quayXZ.y), lampMid = (lampBox.min + lampBox.max) * 0.5
         check(Interaction.pick(origin: parkEye, dir: simd_normalize(lampMid - parkEye), in: eh.interactables)?.id == QuayMarker.interactableName, "quay hint: the lamp's prompt shows from where the guide light parks (\(String(format: "%.1f", simd_length(lampMid - parkEye))) m from the eye)")
         eh.state.set("causewayUp"); adv(eh, 0.3)
         check(abs(lampGlow(eh) - QuayMarker.lit) < 0.01, "quay hint: once the quay is up the lamp is lit")
 
-        // B9 (Q135): walking up to the quay says, once, that it does not rise by itself and the answer is elsewhere (and, after an early strike, that the stones are listening now). Not when the lamp is touched, not on a restore.
-        let seenWords = (Story.quaySeenLine + " " + Story.quaySeenAfterStrikeLine).lowercased().replacingOccurrences(of: "the stones are listening now", with: "")
-        check(!seenWords.contains("stone") && !seenWords.contains("order") && Story.quaySeenLine.count < 120 && Story.quaySeenAfterStrikeLine.count < 150 && Story.quaySeenAfterStrikeLine.hasPrefix(Story.quaySeenLine) && Story.quaySeenAfterStrikeLine.lowercased().contains("listening"), "quay seen: the line names neither a stone nor the order, is short, and the after-a-strike version is the same line plus that the stones are listening")
+        // B9 (Q135), F12.7 (#142): walking up to the quay says, once, where to look, and wakes nothing; touching the lamp wakes the stones. Not said on a restore that has already woken them.
+        let shoreWords = Story.quayShoreLine.lowercased()
+        check(!shoreWords.contains("stone") && !shoreWords.contains("order") && shoreWords.contains("lamp") && Story.quayShoreLine.count < 120 && Story.quayLampAfterStrikeLine.count < 150 && Story.quayLampAfterStrikeLine.hasPrefix(Story.quayLampLine) && Story.quayLampAfterStrikeLine.contains("listening") && !Story.quayLampLine.lowercased().contains("stone"), "quay: the shore line points at the lamp and names no stone; only the after-a-strike lamp line says the stones are listening")
         func atQuay(_ g: Game) { g.player = Player(position: SIMD3(qs.x, g.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0) }
         func atHill(_ g: Game) { g.player = Player(position: SIMD3(hill.x, g.scene.groundHeight(x: hill.x, z: hill.y), hill.y), yaw: 0) }
         let w1 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w1, 0.2); atHill(w1); adv(w1, 0.3)
         let s0 = w1.bannerSerial
-        check(w1.banner == nil && !w1.state.has(Game.quaySeenFlag), "quay seen: away from the quay nothing is said")
+        check(w1.banner == nil && !w1.state.has(Game.quaySeenFlag), "quay: away from the quay nothing is said")
         atQuay(w1); adv(w1, 0.3)
-        check(w1.banner == Story.quaySeenLine && w1.bannerSerial == s0 + 1 && w1.state.has(Game.quaySeenFlag), "quay seen: walking up to the quay says the line, once (\"\(w1.banner ?? "")\")")
+        check(w1.banner == Story.quayShoreLine && w1.bannerSerial == s0 + 1 && !w1.state.has(Game.quaySeenFlag), "quay: walking up says where to look, and wakes nothing (\"\(w1.banner ?? "")\")")
         adv(w1, 30); atHill(w1); adv(w1, 0.3); atQuay(w1); adv(w1, 0.3)
-        check(w1.banner == nil && w1.bannerSerial == s0 + 1, "quay seen: it fades, and going away and coming back says nothing more")
+        check(w1.banner == nil && w1.bannerSerial == s0 + 1, "quay: the line fades, and going away and coming back says nothing more")
+        w1.activate(order[0]); w1.simulate(seconds: 0.7)
+        check(!w1.state.has("lit_tide") && w1.earlyStrikes == 1, "quay: a stone struck after only walking up does not wake")
+        adv(w1, 30); let s1 = w1.bannerSerial
         w1.activate(QuayMarker.interactableName)
-        check(w1.banner?.contains("Nothing answers") == true && w1.bannerSerial == s0 + 2, "quay seen: touching the lamp inside the radius still says its own line (replacing the first, one banner at a time)")
+        check(w1.state.has(Game.quaySeenFlag) && w1.banner == Story.quayLampAfterStrikeLine && w1.bannerSerial == s1 + 1, "quay: after an early strike, the lamp wakes the stones and says they are listening")
+        w1.activate(QuayMarker.interactableName)
+        check(w1.banner == Story.quayLampLine, "quay: touched again, the lamp says only its own line")
+        w1.activate(order[0]); w1.simulate(seconds: 0.7)
+        check(w1.state.has("lit_tide") && w1.earlyStrikes == 1, "quay: and a stone struck now wakes")
         let w2 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w2, 0.2); atHill(w2); adv(w2, 0.3)
-        let t0 = w2.bannerSerial
         w2.activate(QuayMarker.interactableName)
-        check(w2.state.has(Game.quaySeenFlag) && w2.banner?.contains("Nothing answers") == true && w2.bannerSerial == t0 + 1, "quay seen: the lamp touched with no walk-up sets the flag and says only its own line")
+        check(w2.state.has(Game.quaySeenFlag) && w2.banner == Story.quayLampLine, "quay: the lamp touched with no early strike names no stone")
         atQuay(w2); adv(w2, 0.3)
-        check(w2.banner?.contains("Nothing answers") == true && w2.bannerSerial == t0 + 1, "quay seen: and walking up afterwards adds nothing (the flag is already set)")
-        let w3 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); w3.restore(w2.makeSave()); atHill(w3); adv(w3, 0.5)
-        check(w3.state.has(Game.quaySeenFlag) && w3.banner == nil && w3.bannerSerial == 0, "quay seen: a game restored from a save that had seen the quay has the flag even far from the quay (flag \(w3.state.has(Game.quaySeenFlag)))")
-        atQuay(w3); adv(w3, 0.5)
-        check(w3.banner == nil && w3.bannerSerial == 0, "quay seen: and says nothing at load or when it then walks up to the quay (banner \(w3.banner ?? "nil"), serial \(w3.bannerSerial))")
-        let w4 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w4, 0.2); atHill(w4); adv(w4, 0.3)
-        w4.activate(order[0]); check(w4.banner == Story.earlyStrikeLine && w4.earlyStrikes == 1, "quay seen: (strike first) the early strike says its line")
-        atQuay(w4); adv(w4, 0.3)
-        check(w4.banner == Story.quaySeenAfterStrikeLine && w4.state.has(Game.quaySeenFlag), "quay seen: after an early strike, walking up replaces that line with the one that says the stones are listening now")
-        w4.activate(order[0]); w4.simulate(seconds: 0.7)
-        check(w4.state.has("lit_tide") && w4.earlyStrikes == 1, "quay seen: and a stone struck now wakes (it is not another early strike)")
-        let w5 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w5, 0.2); atHill(w5); adv(w5, 0.3); atQuay(w5); adv(w5, 0.3)
-        check(w5.banner == Story.quaySeenLine, "quay seen: (walk up first) the plain line, with no mention of the stones")
+        check(w2.banner == Story.quayLampLine, "quay: and walking about the quay afterwards adds nothing")
         var sawEarly = false
-        for o in order { w5.activate(o); w5.simulate(seconds: 0.7); sawEarly = sawEarly || w5.banner == Story.earlyStrikeLine }
-        check(w5.state.has("lit_tide") && w5.state.has("lit_wind") && w5.earlyStrikes == 0 && !sawEarly, "quay seen: the stones struck after the walk-up wake, and the early-strike line never appears")
+        for o in order { w2.activate(o); w2.simulate(seconds: 0.7); sawEarly = sawEarly || w2.banner == Story.earlyStrikeLine }
+        check(w2.state.has("lit_tide") && w2.state.has("lit_wind") && w2.earlyStrikes == 0 && !sawEarly, "quay: the stones struck after the lamp wake, and the early-strike line never appears")
+        let r1 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(r1, 0.2); r1.activate(order[0])
+        let r2 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); r2.restore(r1.makeSave()); atQuay(r2); adv(r2, 0.3)
+        r2.activate(QuayMarker.postInteractableName)
+        check(r2.state.has(Game.quaySeenFlag) && r2.banner == Story.quayLampAfterStrikeLine, "quay: struck early, quit and resumed, the post lantern wakes the stones and still says they are listening")
+        check(!r2.offers(QuayMarker.interactableName) && !r2.offers(QuayMarker.postInteractableName), "quay: once the stones are awake neither lamp offers a prompt")
+        let post = r2.interactables.first { $0.id == QuayMarker.postInteractableName }!, mid = (post.min + post.max) * 0.5
+        let edge = SIMD2(mid.x + 0.5, mid.z + 3), eye = SIMD3(edge.x, r2.scene.groundHeight(x: edge.x, z: edge.y) + Player.eyeHeight, edge.y)
+        check(Interaction.pick(origin: eye, dir: simd_normalize(mid - eye), in: r2.interactables)?.id == QuayMarker.postInteractableName, "quay: the post lantern's prompt shows to a player at the water's edge")
+        let w3 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); w3.restore(w2.makeSave()); atHill(w3); adv(w3, 0.5)
+        check(w3.state.has(Game.quaySeenFlag) && w3.banner == nil && w3.bannerSerial == 0, "quay: a save that has woken the stones stays woken, even far from the quay")
+        atQuay(w3); adv(w3, 0.5)
+        check(w3.banner == nil && w3.bannerSerial == 0, "quay: and says nothing at load or when it then walks up (banner \(w3.banner ?? "nil"))")
         // Q135: where the 28 m radius can fire. Along the walking route (dock, dock shore, tide, wind, summit stones, lighthouse) the nearest approach to the quay's start, then the three stones and the dock themselves.
         let rt = Layout.lanternPath.map { SIMD2($0.x, $0.z) }
         func segDist(_ p: SIMD2<Float>, _ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Float { let ab = b - a, t = max(0, min(1, simd_dot(p - a, ab) / simd_dot(ab, ab))); return simd_length(p - (a + ab * t)) }
         let routeMin = zip(rt, rt.dropFirst()).map { segDist(quayXZ, $0, $1) }.min() ?? 0
         let landmarks: [(String, SIMD3<Float>)] = [("dock end", Layout.dockEnd), ("tide stone", Layout.tideStone), ("wind stone", Layout.windStone), ("summit stone", Layout.summitStone), ("lighthouse", Layout.lighthouse)]
         let nearest = landmarks.map { (n: $0.0, d: simd_length(SIMD2($0.1.x, $0.1.z) - quayXZ)) }.min { $0.d < $1.d }!
-        check(routeMin > Game.quaySeenRadius * 5 && nearest.d > Game.quaySeenRadius * 5, "quay seen: the radius (\(Int(Game.quaySeenRadius)) m) cannot fire from the dock, the stones or the lighthouse: the walking route comes no nearer than \(String(format: "%.1f", routeMin)) m to the quay's start, the nearest landmark is the \(nearest.n) at \(String(format: "%.1f", nearest.d)) m")
+        check(routeMin > Game.quayShoreRadius * 5 && nearest.d > Game.quayShoreRadius * 5, "quay: the radius (\(Int(Game.quayShoreRadius)) m) cannot fire from the dock, the stones or the lighthouse: the walking route comes no nearer than \(String(format: "%.1f", routeMin)) m to the quay's start, the nearest landmark is the \(nearest.n) at \(String(format: "%.1f", nearest.d)) m")
         // A12 (Q140, Q141, Q142): the quay is findable from the water's edge (the piles), the screenshot state for the early strike runs the game's own sync, and Varrow's guide light is big enough to find by day.
         let piles = QuayMarker.piles(terrain: t), planA = PuzzleProps.causewayPlan(terrain: t), acrossA = SIMD2(planA.dir.y, -planA.dir.x)
         let offAxis = piles.map { abs(simd_dot($0.pos - planA.start, acrossA)) }

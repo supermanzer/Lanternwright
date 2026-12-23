@@ -149,7 +149,7 @@ extension SelfTestRunner {
         let graphOnly: Set<String> = ["returned", "route_begun", "gate_pages", "contradiction"]
         let strange = g.puzzles.flatMap { n in (n.requires + (n.sets.map { [$0] } ?? [])).filter { !gameFlags.contains($0) && !graphOnly.contains($0) }.map { "\(n.id): \($0)" } }
         check(strange.isEmpty, "puzzlegraph: every flag a puzzle needs or sets is a flag the game keeps, or one of the graph's own markers (\(strange))")
-        check(g.external.subtracting(gameFlags).subtracting(graphOnly).isEmpty, "puzzlegraph: the flags walking grants are real (quay_seen) or the graph's own (gate_pages)")
+        check(g.external.subtracting(gameFlags).subtracting(graphOnly).isEmpty, "puzzlegraph: the flags granted outside a puzzle are real (quay_seen, by the quay lamp) or the graph's own (gate_pages)")
         func answer(_ id: String) -> [String] { g.node(id)?.answer ?? [] }
         check(answer("stones") == LighthousePuzzle.order.map(\.name), "puzzlegraph: the stones' answer is LighthousePuzzle.order")
         check(answer("door-plates") == TonePlatePuzzle.order.map { StoneID(rawValue: $0)!.name }, "puzzlegraph: the plates' answer is TonePlatePuzzle.order")

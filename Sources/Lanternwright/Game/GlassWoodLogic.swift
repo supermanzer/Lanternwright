@@ -135,16 +135,16 @@ final class GlassWoodLogic: WorldPuzzle {
                     $0.hidden = false
                     $0.uniforms.model = translation(a) * rotation(aligningYTo: d) * scaling(SIMD3(1, len, 1))
                     $0.uniforms.tint = SIMD4(col, 1)
-                    $0.uniforms.emissive = SIMD4(col, 2.2)
+                    $0.uniforms.emissive = SIMD4(col, GlassPuzzleProps.beamStrength)
                 }
             } else {
                 scene.update("gw_beam_\(i)") { $0.hidden = true }
             }
         }
         for k in 0..<3 {
-            let col = GlassPuzzleProps.color(panes[k])
-            scene.update("gw_pane_\(k)") { $0.uniforms.tint = SIMD4(col, 1); $0.uniforms.emissive = SIMD4(col, 0.7) }
-            scene.update("gw_pane_\(k)_marker") { $0.uniforms.tint = SIMD4(col, 1); $0.uniforms.emissive = SIMD4(col, 1.2) }
+            let look = GlassPuzzleProps.paneLook(panes[k]), mark = GlassPuzzleProps.markerLook(panes[k])
+            scene.update("gw_pane_\(k)") { $0.uniforms.tint = look.tint; $0.uniforms.emissive = look.glow }
+            scene.update("gw_pane_\(k)_marker") { $0.uniforms.tint = mark.tint; $0.uniforms.emissive = mark.glow }
         }
     }
 
