@@ -1079,6 +1079,9 @@ extension SelfTestRunner {
         }
         check(StoryPages.archiveIDs.count == 6 && pagesOK, "archivestory: pages 10-15 (ti_page_<n>) lie on the ground at their six spots, each resting within 5 mm (worst \(String(format: "%.1f", worstClear * 1000)) mm)")
         checkPageFloors(sc)
+        // F12.6 (#150): the whole stand is outside the dome's wall (the plate's half diagonal is 0.94 m; the drum's widest course is 0.45 m over its radius).
+        let fromAxis = simd_length(SIMD2(ArchiveLayout.chainMap.x - ArchiveLayout.dome.x, ArchiveLayout.chainMap.z - ArchiveLayout.dome.z))
+        check(fromAxis - 0.94 > ArchiveProps.domeDrum + 0.45, "archivestory: the chain map's plate stands clear of the dome's wall (\(String(format: "%.1f", fromAxis)) m from the dome's axis)")
         // F12.14: on the stone plate, as on the card, a reader (south of the stand, facing north) has Varrow on the left and the further stand on the right, and the card's bottom is the near edge.
         if let map = item("ti_chain_map") {
             let at = ChainMap.pins.map { map.uniforms.model.act(ArchiveStory.chainPlateTilt.act(ArchiveStory.chainPlatePoint($0, lift: 0.05))) }

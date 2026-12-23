@@ -52,12 +52,12 @@ For any option: every world's plan names its law first, is grey-boxed and played
 | F12.3 | #144, #145, #146 | Audio: no outright dissonance as tones fade; check the Glass Wood chimes against the island's `ToneTable` pitches (minor and unresolved are fine) | ready |
 | F12.4 | #143 | Glass Wood: beam and pane colours match the three stone glyphs again | ready |
 | F12.5 | #149 | Valves turn slowly, with weight and sound; the water starts when the wheel does | ready |
-| F12.6 | #150 | The chain map's corner stands proud of the curved dome wall; seat it | ready |
+| F12.6 | #150 | The chain map's corner stands proud of the curved dome wall; seat it | done |
 | F12.7 | #142 | The stones wake on an interaction at the quay, not on arriving | ready |
 | F12.8 | #151 | Sluice doors show the water they hold back | ready |
 | F12.9 | #157, #158 | Return lenses: the unwalked sibling's quay lens stays dark; the islet lens says where it goes before it takes you | ready |
 | F12.10 | #155 | The tableau lanterns are tied to a clue, so the wall pictures read as that night | ready |
-| F12.14 | | Change the Archive chain map (section 5) | ready |
+| F12.14 | | Change the Archive chain map (section 5) | done |
 | F12.11 | #152 | Ledger Lift (2.1), grey-box then art | approved |
 | F12.12 | #153, #154 | Chain Lamp (2.2), grey-box then art | approved |
 | F12.13 | | Plan the finale (option chosen in section 3) | approved |

@@ -69,7 +69,7 @@ enum ArchiveStory {
         b.chamferBox(size: SIMD3(0.9, drop + 0.86, 0.8), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, (0.86 - drop) / 2, 0)))          // under the plate's low edge (at 1.0 it came through the map)
         let plate = chainPlateTilt
         b.chamferBox(size: SIMD3(0.7, 0.24, 0.6), chamfer: 0.02, surface: ArchiveProps.slateLight, transform: plate * translation(SIMD3(0, -0.16, 0)))          // the tilted cap that carries the plate
-        b.chamferBox(size: SIMD3(1.5, 0.06, 1.0), chamfer: 0.02, surface: ArchiveProps.slate, transform: plate)
+        b.chamferBox(size: SIMD3(1.5, 0.06, 1.0), chamfer: 0.02, surface: Surface(color: SIMD3(0.05, 0.065, 0.072), roughness: 0.75, material: .standard), transform: plate)          // plain dark slate, as on the card: the slab material's seams read as more links
         b.chamferBox(size: SIMD3(1.56, 0.03, 1.06), chamfer: 0.01, surface: ArchiveProps.brass, transform: plate * translation(SIMD3(0, -0.035, 0)))
         for (k, pin) in ChainMap.pins.enumerated() {
             if k < ChainMap.reached { b.cylinder(radiusTop: 0.055, radiusBottom: 0.055, height: 0.05, segments: 16, smooth: true, surface: ArchiveProps.brass, transform: plate * translation(chainPlatePoint(pin, lift: 0.05))) }

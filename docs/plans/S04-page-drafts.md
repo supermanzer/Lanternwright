@@ -44,9 +44,9 @@ Draft for the reviewer and the user to read **before** the texts are final (the 
 
 ## Page 14: the chain
 
-**Ilse's route.** The map is on the rim of the dome, in brass pins on slate. Varrow, then a line, then this Archive, then a broken line to an empty ring with no name, a stand I have not reached. A loose end of chain runs on past it. The lighthouse is the first link. The lamp was never for ships. It is the place the chain is held from, and every keeper since has held it by answering.
+**Ilse's route.** The map stands beside the path at the foot of the dome, in brass pins on slate. Varrow, then a line, then this Archive, then a broken line to an empty ring with no name, a stand still ahead. A loose end of chain runs on past it. The lighthouse is the first link. The lamp was never for ships. It is the place the chain is held from, and every keeper since has held it by answering.
 
-**Oren's route.** On the rim of the dome, in brass pins on slate: a chain. Varrow is the first link, and the lens at the top of our lighthouse is the hook it hangs from. The Archive is the second. One stand further on, not yet reached: an empty ring with no name, and a loose end of chain running past it. So that is what the light was for. Not ships. A road laid out in lamps, with someone at each end of it.
+**Oren's route.** Beside the path at the foot of the dome, in brass pins on slate: a chain. Varrow is the first link, and the lens at the top of our lighthouse is the hook it hangs from. The Archive is the second. One stand further on, not yet reached: an empty ring with no name, and a loose end of chain running past it. So that is what the light was for. Not ships. A road laid out in lamps, with someone at each end of it.
 
 ## Page 15: the Great Ledger (with a trace)
 
