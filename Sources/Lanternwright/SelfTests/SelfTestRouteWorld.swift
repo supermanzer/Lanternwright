@@ -43,14 +43,16 @@ extension SelfTestRunner {
         check(a.isTraveling && a.chosenPath == .ilse, "route world: touching the lens again opens her world again (nothing is chosen twice)")
         fade(a)
         check(a.world == a.routeWorld && a.chosenPath == .ilse && !a.state.has(Game.pathOrenFlag) && a.portalSealed && !a.platesSealed, "route world: she is back in it, still Ilse's route, Oren's exit still sealed")
-        // Solved: the lens no longer leads there; the next lens shows, dim, no text.
+        // Solved (F12.1): the next lens shows, dim, no text, and the lens still leads back.
         a.state.set(Game.routeSolvedFlag)
         backToLensRoom(a)
         let bannerBefore = a.banner
-        a.touchLampLens()
-        check(!a.isTraveling && a.world == .varrow && a.banner == bannerBefore, "route world: once solved, touching the lens does nothing and says nothing new")
         check(a.nextLensShown && item(a, LensPortalProps.nextLensName)?.hidden == false && (item(a, LensPortalProps.nextLensName)?.uniforms.emissive.w ?? 1) == 0, "route world: and the next lens is on the collar, dull, with no light of its own")
-        check(!a.reenterRoute(), "route world: nor can the way in be forced")
+        check(a.offers(Game.lampLensName), "route world: once solved the lens is still offered")
+        a.touchLampLens()
+        check(a.isTraveling && a.banner == bannerBefore, "route world: and touching it opens her world again, with nothing new said")
+        fade(a)
+        check(a.world == a.routeWorld && a.routeSolved && a.chosenPath == .ilse, "route world: she is back in the solved world")
 
         // Oren's route: the doorway stays open and leads back in until the world is solved.
         let o = lensGame(); let obot = PlaythroughBot(o)
@@ -67,9 +69,11 @@ extension SelfTestRunner {
         check(o.isTraveling && o.chosenPath == .oren, "route world: walking into the open doorway again enters his world again")
         obot.wait(Game.fadeOutSeconds + Game.holdSeconds + Game.fadeInSeconds + 0.8)
         check(o.world == o.routeWorld, "route world: and he is there")
-        o.state.set(Game.routeSolvedFlag); backToLensRoom(o)
+        obot.wait(0.1); o.state.set(Game.routeSolvedFlag); backToLensRoom(o)
+        check(o.nextLensShown && o.offers(Game.portalStepName), "route world: solved, the next lens shows and the doorway is still offered")
+        o.player = Player(position: SIMD3(lh.x - 0.2, lh.y + I.lensFloorY, lh.z - 1.45), yaw: 0)
         for _ in 0..<120 { var fwd = InputState(); fwd.move = SIMD2(0, 1); o.player.yaw = 0; obot.tick(fwd) }
-        check(!o.isTraveling && o.world == .varrow && o.nextLensShown, "route world: once solved the doorway no longer leads in and the next lens shows")
+        check(o.isTraveling || o.world == o.routeWorld, "route world: once solved the doorway still leads in")
 
         // Saves: the world, the route and the solved state come back; the way in still works from a loaded save; the sealed exit stays sealed.
         let mid = lensGame(); _ = mid.beginRoute(.ilse); fade(mid)

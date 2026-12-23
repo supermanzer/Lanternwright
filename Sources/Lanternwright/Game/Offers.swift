@@ -9,10 +9,10 @@ extension Game {
         switch id {
         case "lens": return state.has("causewayUp")
         case "lens_ring": return !lensPortal.isOpen && !portalSealed
-        case Game.portalStepName: return lensPortal.isOpen && (chosenPath == nil ? gate.ready : chosenPath == .oren && !routeSolved && tideArchive != nil)
+        case Game.portalStepName: return lensPortal.isOpen && (chosenPath == nil ? gate.ready : chosenPath == .oren && tideArchive != nil)
         case Game.lampLensName:
             guard let route = chosenPath else { return gate.ready || gate.cue != nil }
-            return route == .ilse && !routeSolved && tideArchive != nil
+            return route == .ilse && tideArchive != nil
         case QuayMarker.interactableName: return !puzzle.isSolved
         default: break
         }

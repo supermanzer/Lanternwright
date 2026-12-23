@@ -21,7 +21,7 @@ extension Game {
     /// which stands in for it (the one switch: set `routeWorldOverride` when the Archive's scene is passed to `Game(scenes:)`).
     nonisolated(unsafe) static var routeWorldOverride: WorldKind?
     var routeWorld: WorldKind { Game.routeWorldOverride ?? (Game.tideArchiveEnabled && scenes[.tideArchive] != nil ? .tideArchive : .glassWood) }
-    /// Set by the route world's puzzle when it is solved (S04.6; for the stand-in, a test or tool sets it): the lens and the doorway then no longer lead there, and the next lens on the ring is shown dim.
+    /// Set by the route world's puzzle when it is solved (S04.6; for the stand-in, a test or tool sets it): the next lens on the ring is shown dim.
     static let routeSolvedFlag = "route_solved"
     var routeSolved: Bool { state.has(Game.routeSolvedFlag) }
 
@@ -41,11 +41,12 @@ extension Game {
         return true
     }
 
-    /// S04.5: back from the route world before it is solved, the way in is the same one: Ilse's lens, Oren's open doorway. It leads there again (to the same end) until `routeSolved`; nothing is chosen
-    /// again and the sealed exit stays sealed. Returns false if it does not (not on Varrow, travelling, no route, already solved, or no such world).
+    /// S04.5, F12.1 (#159): back from the route world the way in is the same one: Ilse's lens, Oren's open doorway. It leads there again (to the same end), solved or not: the player returns
+    /// between worlds (S02 section 1), and the drained gallery still has things to find. Nothing is chosen again and the sealed exit stays sealed. Returns false if it does not (not on
+    /// Varrow, travelling, no route, or no such world).
     @discardableResult
     func reenterRoute() -> Bool {
-        guard tideArchive != nil, world == .varrow, !isTraveling, let route = chosenPath, !routeSolved, scenes[routeWorld] != nil else { return false }           // behind the flag: with it off nothing sets route_solved, so the old end state (the lens does nothing once a route is begun) stays
+        guard tideArchive != nil, world == .varrow, !isTraveling, let route = chosenPath, scenes[routeWorld] != nil else { return false }           // behind the flag: with it off nothing sets route_solved, so the old end state (the lens does nothing once a route is begun) stays
         pendingEntry = route
         fadeThrough(to: routeWorld)
         return true
@@ -54,7 +55,7 @@ extension Game {
     /// Touching the lens in the lens room: Ilse's route if the gate is ready; otherwise the gate's quiet line (nothing before the altar), and nothing once a route is begun.
     func touchLampLens() {
         if let route = chosenPath {
-            if route == .ilse { reenterRoute() }                                       // S04.5: Ilse's lens opens her world again until it is solved; once solved it does nothing
+            if route == .ilse { reenterRoute() }                                       // S04.5: Ilse's lens opens her world again
             return
         }
         if gate.ready { beginRoute(.ilse) } else if let cue = gate.cue { showBanner(cue) }
@@ -62,13 +63,13 @@ extension Game {
 
     /// The player standing in the open portal's doorway steps through (checked every frame).
     func checkPortalStep() {
-        guard lensPortal.isOpen, chosenPath == nil || (chosenPath == .oren && !routeSolved && tideArchive != nil), world == .varrow, !isTraveling, !journal.isOpen else { return }
+        guard lensPortal.isOpen, chosenPath == nil || (chosenPath == .oren && tideArchive != nil), world == .varrow, !isTraveling, !journal.isOpen else { return }
         let p = player.position - Layout.lighthouse
         let r = (p.x * p.x + p.z * p.z).squareRoot()
         var d = abs(atan2(p.z, p.x) - LighthouseInterior.portalAngle).truncatingRemainder(dividingBy: 2 * .pi)
         if d > .pi { d = 2 * .pi - d }
         guard r >= Game.portalZone.minRadius, d <= Game.portalZone.halfAngle, abs(p.y - LighthouseInterior.lensFloorY) < 0.3 else { return }
-        if chosenPath == nil { beginRoute(.oren) } else { reenterRoute() }               // S04.5: Oren's doorway stays open and leads back in until the world is solved
+        if chosenPath == nil { beginRoute(.oren) } else { reenterRoute() }               // S04.5: Oren's doorway stays open and leads back in
     }
 
     /// The sealed exit is dimmed (and dead: the plates and the ring check `platesSealed` / `portalSealed`): the plates' stone darkens, the receiver and its lamps go dark.

@@ -765,3 +765,13 @@ Tasks, owners and Accept lines are in `docs/plans/F11-ninth-playtest.md` (builde
   **Accept:** no game action is bound to Esc; Esc and ⌘/⌃/⌥ chords reach the window and do nothing in the game; every place Esc used to work has another key, named on screen; selftest 0 FAIL.
   > done: Esc is no longer a game key; it goes through `interpretKeyEvents` so the window gets the standard cancel. Pause/back = P (`PauseShortcut`), feedback cancel = ⌘., ⌘/⌃/⌥ chords pass through (`SystemKeys`). Selftest 2332/0. **UNVERIFIED:** whether Esc really leaves full screen (human check in INSPECT.md, K01.1). Later tasks: never bind Esc or a modifier chord to a game action. Reviewer note, not done: a returning player skips the controls screen, and nothing during play names P.
   review: pass
+
+## F12 (2026-12-23): tenth playtest, notes #142-#159
+Triage, puzzle design and the way to an ending: `docs/plans/F12-tenth-playtest.md` (tasks F12.2-F12.10 are ready; the user approved F12.11-F12.14 on 2026-12-23).
+- [x] **F12.1** (#159) The lens and Oren's doorway lead back into a solved Archive, so page 15 can still be taken.
+  Files: Game/{Fork,Offers}.swift, SelfTests/SelfTestRouteWorld.swift. **Accept:** after `route_solved` the lens/doorway is offered and re-enters the Archive; nothing is chosen again; selftest 0 FAIL.
+  > done: the `!routeSolved` conditions are gone from `reenterRoute`, `checkPortalStep` and `offers`. Selftest 2334/0. Changes S04.5 in favour of S02 section 1. The reviewer found page 15 buried under the court floor (F12.15).
+  review: pass
+- [ ] **F12.14** Archive chain map and page 14 show Varrow, the Archive and one further stand (`docs/plans/F12-tenth-playtest.md` section 5).
+- [ ] **F12.15** (#159) Page 15 lies under the gallery's slate floor and cannot be seen (`World/ArchiveStory.swift` settles it on `groundHeight`, 12-17 cm below the court slab). Check every `ti_page_*` sheet the same way. **Accept:** a frame showing each sheet, and a selftest that fails when a sheet is under its floor.
+

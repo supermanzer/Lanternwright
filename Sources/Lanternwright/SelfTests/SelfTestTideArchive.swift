@@ -70,7 +70,7 @@ extension SelfTestRunner {
         check(tideA.opened == 3 && !a.routeSolved, "archive: the stone tone at high water opens the third: the gallery has yet to drain")
         a.simulate(seconds: T.Timing.drainDelay + 0.2)
         check(a.routeSolved && a.state.has(T.drainedFlag) && tideA.knowsTones && !tideA.knowsBeam, "archive: then the gallery drains and the world is solved; Ilse's way is known, Oren's is not")
-        // Solved, the lens leads nowhere more (S04.5) and the next lens shows.
+        // Solved, the player is back on Varrow with the route kept (F12.1: the lens still leads back).
         a.travel(to: .varrow); a.simulate(seconds: 0.1)
         check(a.routeSolved && a.chosenPath == .ilse, "archive: back on Varrow with the Archive solved")
 
