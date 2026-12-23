@@ -78,7 +78,7 @@ struct LaunchOptions {
 
     Usage: Lanternwright [options]
       --screenshot <path.png>      Render headless to a PNG and exit (no window)
-      --view <name>                Viewpoint: dock overview summit shore islet; ta-overview ta-quay ta-terraces ta-stacks ta-gallery ta-sluice ta-dome ta-chamber ta-prism ta-bays ta-bay1 ta-ledger ta-ledger-in ta-pipe0 ta-pipe2 ta-col0..3 ta-col1-gate..3 ta-columns (the Tide Archive); gw-arrival gw-overview gw-court gw-court-high gw-chimes gw-altar
+      --view <name>                Viewpoint: dock overview summit shore islet; ta-overview ta-quay ta-terraces ta-stacks ta-gallery ta-sluice ta-dome ta-chamber ta-prism ta-bays ta-bay1 ta-ledger ta-ledger-in ta-pipe0 ta-pipe2 ta-col0..3 ta-col1-gate..3 ta-columns ta-page10..15 ta-map (the Tide Archive); gw-arrival gw-overview gw-court gw-court-high gw-chimes gw-altar
       --camera x,y,z,yaw,pitch     Explicit camera (radians for yaw/pitch)
       --size WxH                   Output size for --screenshot (default 1600x900)
       --auto-exposure              Let screenshots adapt their exposure to the scene (default: fixed)
@@ -545,6 +545,10 @@ enum Viewpoints {
             return Self.lookFrom(SIMD3(Layout.lighthouse.x + cos(a) * 0.9, y, Layout.lighthouse.z + sin(a) * 0.9), at: SIMD3(Layout.lighthouse.x + cos(a) * 1.92, y, Layout.lighthouse.z + sin(a) * 1.92))
         case "ta-tableau":  return Self.lookFrom(ArchiveLayout.tableauWall + SIMD3(0, 3.2, 12), at: ArchiveLayout.tableauWall + SIMD3(0, 1.7, 0))
         case "ta-pages":    return Self.lookFrom(ArchiveLayout.pageSpots[1] + SIMD3(0.4, 2.6, 2.2), at: ArchiveLayout.pageSpots[1])
+        case "ta-page10", "ta-page11", "ta-page12", "ta-page13", "ta-page14", "ta-page15":          // F12.15: each sheet where it lies (15 is under the gallery's water until `--hide ti_gallery_water`)
+            var p = ArchiveLayout.pageSpots[Int(name.suffix(2))! - 10]
+            p.y = name == "ta-page15" ? ArchiveStory.galleryPaving : Terrain(spec: .tideArchive).sampleHeight(x: p.x, z: p.z)          // the sheet's own height: a spot's y can be metres off on a riser
+            return Self.lookFrom(p + SIMD3(0.3, 1.3, 1.0), at: p)
         case "ta-map":      return Self.lookFrom(ArchiveLayout.chainMap + SIMD3(0, 1.9, 2.4), at: ArchiveLayout.chainMap + SIMD3(0, 1.05, 0))
         case "ta-chamber":  return Self.lookFrom(ArchiveLayout.prismChamber + SIMD3(0, Player.eyeHeight, 16), at: ArchiveLayout.prismChamber + SIMD3(0, 2.0, 0))
         case "gw-arrival":  return Camera(position: GlassLayout.arrival + SIMD3(0, Player.eyeHeight, 4), yaw: 0, pitch: 0.06)

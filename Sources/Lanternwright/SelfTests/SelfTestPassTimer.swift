@@ -1072,12 +1072,18 @@ extension SelfTestRunner {
         var worstClear: Float = 0, pagesOK = true
         for (i, n) in StoryPages.archiveIDs.enumerated() {
             guard let p = item(ArchiveStory.pageName(n)) else { pagesOK = false; continue }
-            let c = DroppedPages.lowestClearance(vertices: sheet, model: p.uniforms.model, ground: { sc.groundHeight(x: $0, z: $1) })
+            let c = DroppedPages.lowestClearance(vertices: sheet, model: p.uniforms.model, ground: { ArchiveStory.floorHeight(sc, x: $0, z: $1) })
             worstClear = max(worstClear, c); if c < 0.0005 || c > 0.005 { pagesOK = false }
             let o = SIMD2(p.uniforms.model.columns.3.x, p.uniforms.model.columns.3.z), s = ArchiveLayout.pageSpots[i]
             if simd_length(o - SIMD2(s.x, s.z)) > 0.6 { pagesOK = false }
         }
         check(StoryPages.archiveIDs.count == 6 && pagesOK, "archivestory: pages 10-15 (ti_page_<n>) lie on the ground at their six spots, each resting within 5 mm (worst \(String(format: "%.1f", worstClear * 1000)) mm)")
+        checkPageFloors(sc)
+        // F12.14: on the stone plate, as on the card, a reader (south of the stand, facing north) has Varrow on the left and the further stand on the right, and the card's bottom is the near edge.
+        if let map = item("ti_chain_map") {
+            let at = ChainMap.pins.map { map.uniforms.model.act(ArchiveStory.chainPlateTilt.act(ArchiveStory.chainPlatePoint($0, lift: 0.05))) }
+            check(at[0].x < at[1].x && at[1].x < at[2].x && at[0].z > at[1].z, "archivestory: the plate reads the same way round as the card (Varrow left and near, the further stand right)")
+        }
         check(["ti_chain_map", "ti_find_fork", "ti_find_lens", ArchiveStory.wallName, ArchiveStory.lanternName(.ilse), ArchiveStory.lanternName(.oren), ArchiveStory.glowName, ArchiveStory.waterName, ArchiveProps.ringName, ArchiveProps.markName(0), ArchiveProps.markName(2)].allSatisfy { item($0) != nil }, "archivestory: the chain map, the two tools, the tableau's wall and lanterns, the gallery water, the prism ring and its marks exist")
         // The tableau: dark until a version is shown; then exactly that version's two figures (their postures) and the glow.
         func shownFigures() -> [String] { sc.items.filter { $0.name.hasPrefix("ta_tableau_fig_") && !$0.hidden }.map(\.name).sorted() }

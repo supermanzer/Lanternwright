@@ -10,6 +10,8 @@ enum ArchiveStory {
     static let waterDepth: Float = 3.4, drainDepth: Float = 3.5
     static var galleryFloor: Float { ArchiveTerrain.gallery.floor }
     static var galleryFull: Float { galleryFloor + waterDepth }
+    /// The top of the court's slate slab (`addGallery`): 2 cm over the floor height. The slab is only a mesh, and the terrain under it lies 12-17 cm lower.
+    static var galleryPaving: Float { galleryFloor + 0.02 }
     /// How far the gallery's water rises and falls with the tide while it is held (m, either way).
     static let galleryTide: Float = 0.45
     static func galleryTideRise(clock: Float) -> Float { galleryTide * (2 * Tide.level(clock) - 1) }
@@ -40,32 +42,41 @@ enum ArchiveStory {
         let sheet = mesh.vertices.map { SIMD3<Float>($0.position.x, $0.position.y, $0.position.z) }
         for (i, n) in StoryPages.archiveIDs.enumerated() where i < ArchiveLayout.pageSpots.count {
             let s = ArchiveLayout.pageSpots[i]
-            let lie = DroppedPages.settle(vertices: sheet, x: s.x, z: s.z, yaw: 0.7 + 1.3 * Float(i), lean: 0.02 + 0.01 * Float(i % 3), ground: { scene.groundHeight(x: $0, z: $1) })
+            let lie = DroppedPages.settle(vertices: sheet, x: s.x, z: s.z, yaw: 0.7 + 1.3 * Float(i), lean: 0.02 + 0.01 * Float(i % 3), ground: { floorHeight(scene, x: $0, z: $1) })
             scene.add(pageName(n), mesh: built, uniforms: ObjectUniforms(model: lie.model, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(0, 0, 0, 0)))
         }
     }
 
+    /// What a loose sheet rests on at (x, z): the ground, or inside the gallery court the slab laid over it (F12.15, #159: page 15 settled on the terrain and lay under the floor).
+    static func floorHeight(_ scene: Scene, x: Float, z: Float) -> Float {
+        let g = ArchiveTerrain.gallery, d = simd_abs(SIMD2(x, z) - g.centre)
+        let ground = scene.groundHeight(x: x, z: z)
+        return d.x < g.half.x && d.y < g.half.y ? max(ground, galleryPaving) : ground
+    }
+
     // MARK: The chain map
 
-    /// A stone plinth with a slate plate tilted toward the reader, brass pins on it at `ChainMap.pins` and a brass chain between them; the last pin is an empty ring (the pin with no name).
+    /// A card point of `ChainMap` on the plate, in the stand's frame. The stand is yawed half round to face its reader, so BOTH axes are turned: the card's left is the reader's left and its top is the far edge.
+    static func chainPlatePoint(_ p: (x: Double, y: Double), lift: Float) -> SIMD3<Float> { SIMD3((0.5 - Float(p.x)) * 1.35, lift, (0.5 - Float(p.y)) * 0.85) }
+    static let chainPlateTilt = translation(SIMD3(0, 1.1, 0)) * rotationX(-0.45)          // top edge away from the reader
+
+    /// A stone plinth with a slate plate tilted toward the reader: a brass stud for each stand reached (`ChainMap.pins`), an empty ring for the one further on, and the chain as `ChainMap.strokes`.
     static func addChainMap(_ scene: Scene, device: MTLDevice) {
         let p = ArchiveLayout.chainMap
         let up = Placement.upright(terrain: scene.terrain, x: p.x, z: p.z, radius: 0.6, yaw: Float.pi)           // facing north? the reader stands south: the plate leans toward +z
         var b = MeshBuilder()
         let drop = up.depth + 0.3
-        b.chamferBox(size: SIMD3(0.9, drop + 1.0, 0.8), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, (1.0 - drop) / 2, 0)))
-        let plate = translation(SIMD3(0, 1.1, 0)) * rotationX(-0.45)                                               // top edge away from the reader
+        b.chamferBox(size: SIMD3(0.9, drop + 0.86, 0.8), chamfer: 0.03, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, (0.86 - drop) / 2, 0)))          // under the plate's low edge (at 1.0 it came through the map)
+        let plate = chainPlateTilt
+        b.chamferBox(size: SIMD3(0.7, 0.24, 0.6), chamfer: 0.02, surface: ArchiveProps.slateLight, transform: plate * translation(SIMD3(0, -0.16, 0)))          // the tilted cap that carries the plate
         b.chamferBox(size: SIMD3(1.5, 0.06, 1.0), chamfer: 0.02, surface: ArchiveProps.slate, transform: plate)
         b.chamferBox(size: SIMD3(1.56, 0.03, 1.06), chamfer: 0.01, surface: ArchiveProps.brass, transform: plate * translation(SIMD3(0, -0.035, 0)))
-        let pins = ChainMap.pins.map { SIMD3<Float>((Float($0.x) - 0.5) * 1.35, 0.05, (Float($0.y) - 0.5) * 0.85) }
-        for (k, q) in pins.enumerated() {
-            if k == pins.count - 1 { b.torus(major: 0.045, minor: 0.012, segments: 14, sides: 5, surface: ArchiveProps.brass, transform: plate * translation(q)) }
-            else { b.cylinder(radiusTop: 0.03, radiusBottom: 0.03, height: 0.05, segments: 10, smooth: true, surface: ArchiveProps.brass, transform: plate * translation(q)) }
-            if k > 0 {
-                let a = pins[k - 1], d = q - a
-                b.tube(points: [plate.act(a + SIMD3(0, 0.01, 0)), plate.act(q + SIMD3(0, 0.01, 0))], radii: [0.008, 0.008], sides: 5, caps: true, surface: ArchiveProps.brass)
-                _ = d
-            }
+        for (k, pin) in ChainMap.pins.enumerated() {
+            if k < ChainMap.reached { b.cylinder(radiusTop: 0.055, radiusBottom: 0.055, height: 0.05, segments: 16, smooth: true, surface: ArchiveProps.brass, transform: plate * translation(chainPlatePoint(pin, lift: 0.05))) }
+            else { b.torus(major: 0.07, minor: 0.016, segments: 20, sides: 6, surface: ArchiveProps.brass, transform: plate * translation(chainPlatePoint(pin, lift: 0.05))) }
+        }
+        for s in ChainMap.strokes {
+            b.tube(points: [plate.act(chainPlatePoint(s.a, lift: 0.045)), plate.act(chainPlatePoint(s.b, lift: 0.045))], radii: [0.012, 0.012], sides: 6, caps: true, surface: ArchiveProps.brass)
         }
         scene.placed.append(Placement.record(kind: "ta_chain_map", mesh: b, transform: up.transform))
         scene.colliders.addCylinder(center: SIMD2(p.x, p.z), radius: 0.7, minY: p.y - 1, maxY: p.y + 2)
@@ -271,7 +282,7 @@ enum ArchiveStory {
         wall(from: SIMD2(c.x - hx, c.y - hz), to: SIMD2(c.x + hx, c.y - hz)); wall(from: SIMD2(c.x - hx, c.y + hz), to: SIMD2(c.x + hx, c.y + hz)); wall(from: SIMD2(c.x + hx, c.y - hz), to: SIMD2(c.x + hx, c.y + hz))
         wall(from: SIMD2(c.x - hx, c.y - hz), to: SIMD2(c.x - hx, ramp - open)); wall(from: SIMD2(c.x - hx, ramp + open), to: SIMD2(c.x - hx, c.y + hz))
         // The floor: dark slate slabs (one dressed slab, a darker joint grid of boxes).
-        b.chamferBox(size: SIMD3(hx * 2, 0.12, hz * 2), chamfer: 0.02, surface: Surface(color: SIMD3(0.20, 0.23, 0.24), roughness: 0.85, material: .slab), transform: translation(SIMD3(c.x, floorY - 0.04, c.y)))
+        b.chamferBox(size: SIMD3(hx * 2, 0.12, hz * 2), chamfer: 0.02, surface: Surface(color: SIMD3(0.20, 0.23, 0.24), roughness: 0.85, material: .slab), transform: translation(SIMD3(c.x, galleryPaving - 0.06, c.y)))
         // F09.7 (#101): what the water was hiding. The lamp on its stand beside the Great Ledger ("At the stand beside it a lamp is burning", page 15): the stand is part of the court, the lamp is an item that
         // `TideArchivePuzzle` lights as the water goes down (cold while the court is flooded), so the gain of opening the gates is a light you can see on the revealed floor.
         let ledger = ledgerLamp

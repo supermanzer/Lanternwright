@@ -204,13 +204,16 @@ extension SelfTestRunner {
         let gv = routeGame(.ilse); gv.travel(to: .varrow); frame(gv)
         check(gv.guideLantern == nil, "guides: back on Varrow there are none")
 
-        // The chain map: read like the note, not the journal; no text but the first pin's name (drawn from data); put away like it.
+        // The chain map: read like the note, not the journal; no text but the names of the stands reached (drawn from data); put away like it.
         let cm = routeGame(.ilse); frame(cm)
         cm.activate(ChainMap.interactableName)
         check(cm.readingMap && cm.reading == nil && !cm.journal.isOpen, "map: reading the chain map shows the map card, not the journal or a note")
         var clickIn = InputState(); clickIn.click = true; clock += 0.05; cm.advance(now: clock, input: clickIn)
         check(!cm.readingMap, "map: a click puts it away")
-        check(ChainMap.pins.count >= 7 && ChainMap.pins.allSatisfy { $0.x >= 0 && $0.x <= 1 && $0.y >= 0 && $0.y <= 1 } && ChainMap.firstName == "Varrow", "map: the chain has its pins, all on the card, the first named Varrow")
+        check(ChainMap.pins.count == 3 && ChainMap.names == ["Varrow", "the Archive", nil] && ChainMap.reached == 2, "map: the chain is Varrow, the Archive and one further stand, not reached and not named (F12.14)")
+        let onCard = (ChainMap.pins + ChainMap.strokes.flatMap { [$0.a, $0.b] }).allSatisfy { $0.x >= 0 && $0.x <= 1 && $0.y >= 0 && $0.y <= 1 }
+        let pastRing = ChainMap.strokes.contains { $0.b.x > ChainMap.pins[2].x }
+        check(onCard && pastRing, "map: everything is on the card, and a loose end of chain runs on past the further stand")
         cm.activate(ChainMap.interactableName); let savedMap = twoWorlds(); savedMap.restore(cm.makeSave())
         check(!savedMap.readingMap, "map: and it does not survive a load")
 

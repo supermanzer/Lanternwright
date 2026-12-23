@@ -31,7 +31,7 @@ final class OverlayView: NSView {
     var bannerText: String?
     /// F05 S1: the text of a note being read in the world (the door note): a small sheet of paper over the game, not the journal.
     var readingText: String?
-    /// S04.8: the chain map being read: brass pins on slate (`ChainMap`), no text but the first pin's name.
+    /// S04.8: the chain map being read: brass pins on slate (`ChainMap`), no text but the names of the stands reached.
     var readingMap = false
     /// A page has appeared (or was announced) and has not been read yet: a small journal marker sits in the corner until it is collected (F02 P0).
     var pageWaiting = false
@@ -611,7 +611,7 @@ final class OverlayView: NSView {
         ("⌘↩ send     ⌘. cancel" as NSString).draw(at: NSPoint(x: c.minX + 28, y: c.maxY - 34), withAttributes: hint)
     }
 
-    /// The chain: a slate card with a brass pin for each link, the first named, a thin line between them, the last an empty ring.
+    /// The chain (F12.14): a slate card with a named brass pin for each stand reached, an empty ring for the one further on, and `ChainMap.strokes` between and past them.
     private func drawChainMap() {
         let w = min(600, bounds.width * 0.7), h = w * 0.58
         let r = NSRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h)
@@ -621,18 +621,20 @@ final class OverlayView: NSView {
         NSGraphicsContext.restoreGraphicsState()
         NSColor(calibratedRed: 0.7, green: 0.55, blue: 0.25, alpha: 0.35).setStroke()
         let frame = NSBezierPath(roundedRect: r.insetBy(dx: 10, dy: 10), xRadius: 5, yRadius: 5); frame.lineWidth = 1; frame.stroke()
-        let pts = ChainMap.pins.map { NSPoint(x: r.minX + 36 + CGFloat($0.x) * (r.width - 72), y: r.minY + 36 + CGFloat($0.y) * (r.height - 72)) }
+        func onCard(_ p: (x: Double, y: Double)) -> NSPoint { NSPoint(x: r.minX + 36 + CGFloat(p.x) * (r.width - 72), y: r.minY + 36 + CGFloat(p.y) * (r.height - 72)) }
         let brass = NSColor(calibratedRed: 0.78, green: 0.62, blue: 0.28, alpha: 1)
-        brass.withAlphaComponent(0.55).setStroke()
-        let line = NSBezierPath(); line.lineWidth = 1.5
-        for (i, p) in pts.enumerated() { if i == 0 { line.move(to: p) } else { line.line(to: p) } }
+        brass.withAlphaComponent(0.7).setStroke()
+        let line = NSBezierPath(); line.lineWidth = 2
+        for s in ChainMap.strokes { line.move(to: onCard(s.a)); line.line(to: onCard(s.b)) }
         line.stroke()
-        for (i, p) in pts.enumerated() {
-            let dot = NSRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)
-            if i == pts.count - 1 { brass.setStroke(); let ring = NSBezierPath(ovalIn: dot.insetBy(dx: -1, dy: -1)); ring.lineWidth = 1.5; ring.stroke() }
-            else { brass.setFill(); NSBezierPath(ovalIn: dot).fill() }
+        for (i, pin) in ChainMap.pins.enumerated() {
+            let p = onCard(pin), dot = NSRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)
+            if i < ChainMap.reached { brass.setFill(); NSBezierPath(ovalIn: dot).fill() }
+            else {                                          // the slate shows through: the links stop short of it
+                brass.setStroke(); let ring = NSBezierPath(ovalIn: dot.insetBy(dx: -2, dy: -2)); ring.lineWidth = 2; ring.stroke()
+            }
+            if let name = ChainMap.names[i] { (name as NSString).draw(at: NSPoint(x: p.x - 8, y: i == 1 ? p.y - 34 : p.y + 14), withAttributes: [.font: serif(16), .foregroundColor: brass]) }
         }
-        if let first = pts.first { (ChainMap.firstName as NSString).draw(at: NSPoint(x: first.x - 4, y: first.y + 10), withAttributes: [.font: serif(15), .foregroundColor: brass.withAlphaComponent(0.9)]) }
     }
 
     /// A small sheet of paper, centred, with the note's words and a quiet line saying how to put it away.

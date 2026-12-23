@@ -405,8 +405,8 @@ extension PuzzleGraph {
                       value: "four notes in the stones' tones, the beam flashing once with each: the plates are struck in the order rung, \(TonePlatePuzzle.order.map { stoneTokens[$0] }.joined(separator: ", "))"),
             PuzzleKey(id: "catalogue-diagram", title: "the catalogue diagram", channel: .see, learnedAt: "the catalogue diagram on page \(PageArt.cataloguePage) (Ilse's voice)", learnedWorld: .tideArchive, learnedPosition: pages.first { $0.id == PageArt.cataloguePage }?.position, usedAt: ["archive-catalogue"], planted: true,
                       value: "three glyphs joined by arrows: the shelf bays to ring, in order (\(IlseRoute.sequence.map { "bay \($0)" }.joined(separator: ", "))); drawn by the overlay, no words"),
-            PuzzleKey(id: "map-shape", title: "the map's empty last ring", channel: .see, learnedAt: "the chain map (Archive)", learnedWorld: .tideArchive, learnedPosition: nil, usedAt: [],
-                      status: .planned("the Salt Flats' first lamp (not built)"), value: "the shape of the last ring"),
+            PuzzleKey(id: "map-shape", title: "the map's empty ring", channel: .see, learnedAt: "the chain map (Archive)", learnedWorld: .tideArchive, learnedPosition: nil, usedAt: [],
+                      status: .planned("the finale world (not built)"), value: "the shape of the empty ring"),
         ]
         if game.columns != nil {                                      // F11 B6: what only the retired devices used is planted for a later puzzle
             for i in keys.indices {
