@@ -150,6 +150,7 @@ struct Player {
         if g1 - Player.sea < Player.minGround && g1 < g0 { return false }       // never wade deeper (but allow retreating)
         let rise = g1 - g0
         if rise > Player.maxStep { return false }
+        if let drop = scene.maxDrop, -rise > drop { return false }               // F13: nobody walks off a stone point onto the salt below
         let run = max(length(to - from), 1e-4)
         if rise / run > Player.maxSlope && rise > 0.02 && !scene.isOnStep(to) { return false }       // stairs and decks are steps, not slopes (F03 #35: the dock's first board was refused as a 'slope')
         return true

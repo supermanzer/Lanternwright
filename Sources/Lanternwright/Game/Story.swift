@@ -35,7 +35,9 @@ enum Story {
     static let ledgerHalfID = "ledger_half"
     static let ledgerHalf = "\u{2026}two lights. One is where it has always been. The other I had never seen from here, and tonight I mean to make for them both.\nThe empty ring on the chain has no name yet and no lamp. If the chain is dark, float a light up to it. It hangs one mark above the half, and a little more."
     /// F12.2: the one line after the Chain Lamp's light has left the dome. Draft wording (Q171).
-    static let archiveEndLine = "The light has gone on ahead, toward the lighthouse. For now, the story is built as far as this."
+    static let archiveEndLine = "The light has gone on ahead, toward the lighthouse."
+    /// F13.3 (plan section 7): the one quiet line after the closing page. Draft wording for the user to edit (Q185).
+    static let closingLine = "The other sibling\u{2019}s way is still there. A new game begins at the dock."
 
     /// Notebook lines by id (what `StoryState.notes` holds), in the order they would be shown.
     static let notes: [(id: String, text: String)] = [("door_note_first", doorNoteFirst), ("door_note", doorNote), ("plates_hint", platesHint), (ledgerHalfID, ledgerHalf)]

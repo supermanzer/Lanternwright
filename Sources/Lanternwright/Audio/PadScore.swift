@@ -29,7 +29,7 @@ struct PadScore {
         [ToneTable.stoneHz[0] / 2, ToneTable.stoneHz[2] / 2, ToneTable.stoneHz[1]],        // D3 D4 A4
     ])
     static func score(for world: WorldKind) -> PadScore {
-        switch world { case .varrow: return .varrow; case .glassWood: return .glassWood; case .tideArchive: return .tideArchive }
+        switch world { case .varrow: return .varrow; case .glassWood: return .glassWood; case .tideArchive: return .tideArchive; case .twoLamps: return .varrow }          // F13: grey-box, the island's own chords (sound is F13.6)
     }
 
     @inline(__always) private static func h(_ n: Int) -> Float {

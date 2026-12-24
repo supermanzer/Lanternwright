@@ -29,6 +29,9 @@ enum Screenshot {
         let g = Game(scenes: scenesForState)
         switch name {
         case "solved": g.puzzle.forceSolved()
+        case "nextlens":                    // F13: the lens room with the next stand's lens lit (`--camera -31.25,<eye>,-47.05,...`)
+            for f in ["gw_end", Game.doorOpenFlag, Game.routeSolvedFlag, ShelfAndDome.lampFlag] { g.state.set(f) }
+            g.syncInterior(snap: true); g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())
         case "travelled": g.puzzle.forceSolved(); g.state.set("lensTouched")
         case "mirrors": g.glass?.forceMirrorsSolved()
         case "chimes": g.glass?.forceChimesSolved()
@@ -116,6 +119,7 @@ enum Screenshot {
             g.player.position = SIMD3(at.x, g.scene.groundHeight(x: at.x, z: at.y), at.y)
             for k in 0..<60 { g.advance(now: 5000 + Double(k) * 0.05, input: InputState()) }
             g.shelves?.load(name == "lifthigh" ? [[0.45, 0.9, 0.45]] : (name == "lamplit" ? [[0.75, 0.75, 0.75], [0.60, 0.20, 0.60, 0.60]] : (name == "lamplow" ? [[0.75, 0.75, 0.75], [0.45, 0.2, 0.45, 0.45]] : nil)))
+        case let s where s.hasPrefix("lamps"): if let sc = scenesForState[.twoLamps] { TwoLamps.show(sc, LampsLook.named(s)) }          // F13: `lamps:<first pan>:<fog pan>` (see `LampsLook.named`)
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open
@@ -146,7 +150,7 @@ enum Screenshot {
         renderer.fixedTime = nil
         print("benchmark at \(options.width)x\(options.height), \(options.benchFrames ?? 0) frames per view")
         if let w = options.world { renderer.world = w }
-        var views = renderer.world == .glassWood ? ["gw-arrival", "gw-overview", "gw-court", "gw-altar"] : (renderer.world == .tideArchive ? ["ta-quay", "ta-terraces", "ta-gallery", "ta-dome"] : ["dock", "overview", "shore", "summit"])
+        var views = renderer.world == .glassWood ? ["gw-arrival", "gw-overview", "gw-court", "gw-altar"] : (renderer.world == .tideArchive ? ["ta-quay", "ta-terraces", "ta-gallery", "ta-dome"] : renderer.world == .twoLamps ? ["tl-landing", "tl-lower", "tl-upper"] : ["dock", "overview", "shore", "summit"])
         if let v = options.viewName { views = [v] }                // --bench N --view NAME: just that view (F02 T66.13: the cost near trees)
         let glassTris = renderer.scene.items.filter { $0.refractive }.reduce(0) { $0 + $1.mesh.indexCount / 3 }
         let allTris = renderer.scene.items.reduce(0) { $0 + $1.mesh.indexCount / 3 }
@@ -208,8 +212,9 @@ enum Screenshot {
         guard let target = renderer.device.makeTexture(descriptor: desc) else { throw Failure.texture }
 
         renderer.fixedTime = options.clock
+        LampsLook.stillClock = options.clock
         renderer.autoExposure = options.autoExposure
-        if let w = options.world { renderer.world = w } else if options.viewName?.hasPrefix("gw-") == true { renderer.world = .glassWood } else if options.viewName?.hasPrefix("ta-") == true { renderer.world = .tideArchive }
+        if let w = options.world { renderer.world = w } else if options.viewName?.hasPrefix("gw-") == true { renderer.world = .glassWood } else if options.viewName?.hasPrefix("ta-") == true { renderer.world = .tideArchive } else if options.viewName?.hasPrefix("tl-") == true { renderer.world = .twoLamps }
         if let g = applyState(options.state, scenes: renderer.scenes) { renderer.mistScale = g.mistScale; renderer.beamIntensity = g.beamAmount }
         if renderer.world == .tideArchive {                                              // S04.3: the Archive's moving items for a still frame (the game drives them in play)
             let sc = renderer.scene

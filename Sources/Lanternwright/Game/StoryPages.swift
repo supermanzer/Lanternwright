@@ -71,9 +71,34 @@ extension StoryPages {
                   location: "tidearchive.ledger"),
     ]
     static let archiveIDs = archive.map(\.id)
-    static func archivePage(_ id: Int) -> RoutePage? { archive.first { $0.id == id } }
+
+    /// F13.5: the Two Lamps' four pages in the voice of the route, and the closing page, which the ending writes. The plan's drafts word for word (docs/plans/F13-finale-world.md, appendix); the wording is the user's to change (Q185).
+    static let lamps: [RoutePage] = [
+        RoutePage(id: 16, ilse: "Salt, and a sheet of water over it, and no wind at all. He has been here. There is a float hung up beside the basin the way he hangs everything, as if he meant to come straight back.",
+                  oren: "White to the edge of the world, and the water so flat I was sorry to step near it. Someone has scrubbed the basin and hung the second float up to dry. I know only one person who would tidy a pond.",
+                  location: "twolamps.landing"),
+        RoutePage(id: 17, ilse: "Two lamps on one shaft. They cannot help but keep time. He would have hated that.",
+                  oren: "One shaft, two lamps. Move one and the whole water changes its mind.",
+                  location: "twolamps.lower-point"),
+        RoutePage(id: 18, ilse: "My stand, and the salt worn down in front of it. I had forgotten how long I stood.",
+                  oren: "My stand, where the wood ends. The salt is worn through to the stone. It did not seem so long at the time.",
+                  location: "twolamps.upper-point"),
+        RoutePage(id: 19, ilse: "Her lantern, set down level, as she taught me to set one down. The rope is coiled. I will not write what I think that means.",
+                  oren: "Her lantern, still lit, and the rope coiled beside it. People who are lost do not coil rope. But I would think that, wouldn't I.",
+                  location: "twolamps.hull"),
+    ]
+    static let lampsIDs = lamps.map(\.id) + [20]
+    /// Written by the other sibling; the third by both, whose hands are marked as in the draft (its italics are not, the journal has none).
+    static func closing(_ e: LampEnding) -> (author: PageAuthor, text: String) {
+        switch e {
+        case .ilse: return (.oren, "I told you she would not follow. That night the water at my stand was moving before my own lamp was wet. I knew the beat. She taught it to me. I thought: she is here, she will come round the shore and find me. So I stood and waited to be found. I should have told you that first.")
+        case .oren: return (.ilse, "I told you he left me. I did not tell you I went after him, as far as this shore, and lit a lamp. Something was already moving in the water. I knew whose it was. I could have called across. I counted his beat until morning, and went home, and wrote that he had gone.")
+        case .both: return (.neutral, "We were half a ring apart.\n(hers) That is all it was.\n(his) I will have to stay where she can find me.\n(hers) And I will have to move the lamp when he asks.\n(both) Someone must keep the two of us in step. We thought it might be you.")
+        }
+    }
+    static func archivePage(_ id: Int) -> RoutePage? { (archive + lamps).first { $0.id == id } }
     /// The text of a page in the journal of a player on `route` (the nine pages are the same on both routes).
-    static func text(_ id: Int, route: PageAuthor) -> String? { page(id)?.text ?? archivePage(id)?.text(route: route) }
+    static func text(_ id: Int, route: PageAuthor, ending: LampEnding? = nil) -> String? { id == 20 ? ending.map { closing($0).text } : page(id)?.text ?? archivePage(id)?.text(route: route) }
     /// Who wrote it: the nine have their own authors; an Archive page is in the voice of the route's sibling.
-    static func author(_ id: Int, route: PageAuthor) -> PageAuthor? { page(id)?.author ?? (archivePage(id) != nil ? (route == .oren ? .oren : .ilse) : nil) }
+    static func author(_ id: Int, route: PageAuthor, ending: LampEnding? = nil) -> PageAuthor? { id == 20 ? ending.map { closing($0).author } : page(id)?.author ?? (archivePage(id) != nil ? (route == .oren ? .oren : .ilse) : nil) }
 }

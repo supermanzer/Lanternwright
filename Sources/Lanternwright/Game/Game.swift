@@ -108,7 +108,18 @@ final class Game {
         }
         if tideArchive != nil, scenes[.tideArchive] == nil { scenes[.glassWood]?.update(ChainMap.interactableName) { $0.hidden = false } }          // S04.9: with no Archive built the Glass Wood's own chain map stands in
         buildInteractables()
+        if scenes[.twoLamps] != nil {                                                   // F13: the finale
+            let l = TwoLampsPuzzle(state: state, emit: { [weak self] in self?.pending.append($0) }, scene: { [weak self] in self?.scenes[.twoLamps] }, route: { [weak self] in self?.chosenPath })
+            l.here = { [weak self] in self.map { $0.world == .twoLamps && !$0.behindTitle } ?? false }
+            l.feet = { [weak self] in self?.player.position ?? .zero }
+            l.place = { [weak self] id, at in self?.moveInteractable(id, to: at) }
+            l.enable = { [weak self] id, on in self?.setInteractable(id, enabled: on) }
+            l.onEnd = { [weak self] e in self?.closeStory(e) }
+            lamps = l; puzzles.append(l); l.load(nil)
+        }
     }
+    /// F13: the Two Lamps; nil without that world's scene.
+    private(set) var lamps: TwoLampsPuzzle?
 
     /// S04.6/S04.9: the Tide Archive's key puzzle. ON by default since S04.9; `LW_TIDE_ARCHIVE=0` is the dev switch back to the old placeholder (the route leads to the Glass Wood and nothing is solved there). Without the Archive's scene in `Game(scenes:)` the Glass Wood stands in for it.
     nonisolated(unsafe) static var tideArchiveEnabled = ProcessInfo.processInfo.environment["LW_TIDE_ARCHIVE"] != "0"
@@ -325,9 +336,21 @@ final class Game {
             if tideArchive != nil, routeWorld == .glassWood { gwList += TideStandIn.interactables(scene: scenes[.glassWood]!) }          // the stand-in's gates, ring and finds
             worldInteractables[.glassWood] = gwList
         }
+        if scenes[.twoLamps] != nil {
+            worldInteractables[.twoLamps] = TwoLampsPuzzle.interactables()
+            let c = Game.newLensCentre, h = SIMD3<Float>(repeating: 0.24)
+            worldInteractables[.varrow]!.append(Interactable(id: Game.newLensName, min: c - h, max: c + h, prompt: "Touch the new lens", reach: 3.4, enabled: false))
+        }
         if scenes[.tideArchive] != nil { worldInteractables[.tideArchive] = TideSpots.interactables(scene: scenes[.tideArchive]!) }
     }
 
+    private func moveInteractable(_ id: String, to c: SIMD3<Float>) {
+        for kind in worldInteractables.keys {
+            guard let i = worldInteractables[kind]?.firstIndex(where: { $0.id == id }) else { continue }
+            let it = worldInteractables[kind]![i], d = c - (it.min + it.max) / 2
+            worldInteractables[kind]![i].min += d; worldInteractables[kind]![i].max += d
+        }
+    }
     private func setInteractable(_ id: String, enabled: Bool) {
         for kind in worldInteractables.keys {
             if let i = worldInteractables[kind]?.firstIndex(where: { $0.id == id }) { worldInteractables[kind]![i].enabled = enabled }
@@ -344,6 +367,7 @@ final class Game {
     func displayPrompt(for h: Interactable) -> String? {
         guard offers(h.id) else { return nil }                                  // F11 B5: no words for what cannot happen
         if let p = columns?.prompt(h.id) { return p }                           // F11 C7: a valve says which way it will turn
+        if let l = lamps, l.handles(h.id), let p = l.prompt(h.id, right: slideRight) { return p }          // F13
         guard exitLightsOn else { return h.id == Game.portalStepName ? nil : h.prompt }
         switch h.id {
         case Game.lampLensName: return "Ilse\u{2019}s way: touch the lens"
@@ -382,6 +406,8 @@ final class Game {
             if lit { quayHintUntil = time + Game.quayHintSeconds; nudgeGuide() }                // B7 (Q106): a light shows the way to the quay, as the Archive's does for a puzzle asked too early (Q86)
             return
         }
+        if let l = lamps, id.hasPrefix("tl_slider") { l.slide(id, by: ringClickSteps(for: id) * slideRight, click: true); return }          // F13
+        if id == Game.newLensName { fadeThrough(to: .twoLamps); return }
         if let owner = puzzles.first(where: { $0.handles(id) }) {
             owner.activate(id)
         } else if id.hasPrefix("page_"), let n = Int(id.dropFirst(5)) {
@@ -407,7 +433,7 @@ final class Game {
             showBanner(hasReturned ? Story.doorLockedReturned : "Locked. The keeper took the key with her.")
         } else if id == "lens" {
             touchLens()
-        } else if id == "gw_return" || TideSpots.returnIDs.contains(id) {
+        } else if id == "gw_return" || TideSpots.returnIDs.contains(id) || TwoLamps.returnIDs.contains(id) {
             fadeThrough(to: .varrow)
         }
     }
@@ -505,15 +531,18 @@ final class Game {
     private var returnSeen: Bool?
     private var chainStart: Float?
     private var chainLanterns = 0
+    private var chainAgain: Float = 0
     private func syncLanternChain() {
         let now = hasReturned
         defer { returnSeen = now }
         if returnSeen == false && now { chainStart = time }
+        // F13 (plan section 4): the Chain Lamp's light has gone to the lighthouse: whoever is on the island and not yet up there sees the lanterns run toward it, again and again, until the new lens has been touched.
+        if world == .varrow, newLensLit, !state.has(TwoLampsPuzzle.arrivedFlag), !inLensRoom, chainStart == nil, time >= chainAgain { chainStart = time }
         guard let t0 = chainStart, let sc = scenes[.varrow] else { return }
         if chainLanterns == 0 { chainLanterns = sc.items.filter { $0.name.hasPrefix(LanternChain.coreName) }.count }
         let t = time - t0, finished = t > LanternChain.total(count: chainLanterns)
         for k in 0..<chainLanterns { sc.update("\(LanternChain.coreName)\(k)") { $0.uniforms.emissive.w = finished ? PlantedClues.baseGlow(lantern: k) : LanternChain.glow(index: k, time: t) } }
-        if finished { chainStart = nil }
+        if finished { chainStart = nil; chainAgain = time + 12 }
     }
 
     // MARK: The way back (F05 S3)
@@ -677,7 +706,37 @@ final class Game {
     private func syncNextLens() {
         guard let sc = scenes[.varrow] else { return }
         let on = nextLensShown
-        sc.update(LensPortalProps.nextLensName) { $0.hidden = !on }
+        setInteractable(Game.newLensName, enabled: on && newLensLit)
+        sc.update(LensPortalProps.nextLensName) { $0.hidden = !on; $0.uniforms.emissive = SIMD4(1.0, 0.80, 0.50, self.newLensLit ? 2.7 + 0.25 * sin(self.time * 1.4) : 0) }          // dull until the Chain Lamp's light has come to it
+    }
+
+    // MARK: The Two Lamps (F13)
+
+    static let newLensName = "lh_new_lens"
+    static let newLensCentre = Layout.lighthouse + LensPortalProps.nextLensAt
+    /// The Chain Lamp is lit and its light has come here. `route_solved` alone (a save from before that puzzle) leaves the lens dull.
+    var newLensLit: Bool { scenes[.twoLamps] != nil && state.has(ShelfAndDome.lampFlag) }
+    /// In the lens room beside the collar, the lit lens straight ahead and a little below the eye.
+    static let lensRoomArrival: (position: SIMD3<Float>, yaw: Float) = {
+        let p = Layout.lighthouse + SIMD3(-1.25, LighthouseInterior.lensFloorY, 0.95), d = newLensCentre - p
+        return (p, atan2(d.x, -d.z))
+    }()
+    static let lensRoomPitch: Float = -0.62
+    var inLensRoom: Bool { interiorApplied && world == .varrow && player.position.y > Layout.lighthouse.y + LighthouseInterior.lensFloorY - 1.5 && simd_length(SIMD2(player.position.x - Layout.lighthouse.x, player.position.z - Layout.lighthouse.z)) < 3 }
+    /// Which way along a lamp's rail (north -1, south +1) lies to the player's right; looking straight along the rail, right is onward.
+    var slideRight: Int {
+        let r = sin(player.yaw), ahead = -cos(player.yaw)          // the camera's right and forward, along z
+        return (abs(r) > 0.25 ? r : ahead) >= 0 ? 1 : -1
+    }
+    /// The closing page, then one quiet line once it has been put away.
+    private func closeStory(_ e: LampEnding) {
+        syncJournalRoute()
+        collectPage(TwoLampsPuzzle.closingPage)
+        animator.after(1.5) { [weak self] in self?.showBanner(Story.closingLine) }
+    }
+    func syncJournalRoute() {
+        journal.route = chosenPath ?? .ilse; journal.archiveShown = chosenPath != nil
+        journal.lampsShown = state.has(TwoLampsPuzzle.arrivedFlag); journal.ending = lamps?.ending
     }
 
     // MARK: The exits' lights (F06 B3, Q24)
@@ -863,21 +922,25 @@ final class Game {
     /// Put the player in `kind` at its arrival point. (Instant; `fadeThrough` hides it behind white.)
     func travel(to kind: WorldKind) {
         guard scenes[kind] != nil else { return }
+        // F13 (plan section 4; #158, #159): once the chain is lit the way back from its far stands is the lighthouse, where the light went, not the islet.
+        let lensRoom = kind == .varrow && interiorApplied && newLensLit && (world == .tideArchive || world == .twoLamps)
         world = kind
         let pose: (position: SIMD3<Float>, yaw: Float)
         switch kind {
-        case .varrow: pose = (Layout.isletCenter + SIMD3(0, 0, 5), 0)          // beside the lens, facing it
+        case .varrow: pose = lensRoom ? Game.lensRoomArrival : (Layout.isletCenter + SIMD3(0, 0, 5), 0)          // beside the lens, facing it
         case .glassWood, .tideArchive:
             if let e = pendingEntry, kind == routeWorld {
                 pose = Game.routeEntry(e, in: kind); pendingEntry = nil
                 if tideArchive != nil { state.set(e == .ilse ? TideArchivePuzzle.forkFlag : TideArchivePuzzle.lensFlag) }          // each route comes with its own tool
             } else { pose = kind == .glassWood ? (GlassLayout.arrival, 0) : (ArchiveLayout.lampEnd, 0) }
+        case .twoLamps: pose = (LampsLayout.landing(chosenPath ?? .ilse), LampsLayout.arrivalYaw(chosenPath ?? .ilse))
         }
         player = Player(position: pose.position, yaw: pose.yaw)
-        player.position.y = scene.groundHeight(x: pose.position.x, z: pose.position.z)
+        player.position.y = lensRoom ? pose.position.y : scene.groundHeight(x: pose.position.x, z: pose.position.z)
+        if lensRoom { player.pitch = Game.lensRoomPitch }
         hovered = nil
         pending.append(.worldChanged(kind))
-        if kind == .varrow && state.has("gw_end") {
+        if kind == .varrow && state.has("gw_end") && !lensRoom {
             showBanner("The lamp still burns. You carry two accounts now.")
             if answerPhraseOpen { returnRing = true; returnDue = true }                  // the return itself, wherever the player stands
         }
@@ -995,6 +1058,7 @@ final class Game {
         if journal.isOpen && input.pageFlip != 0 { journal.flip(input.pageFlip) }
         else if !journal.isOpen && input.pageFlip != 0 && hovered?.id == "lens_ring" { lensPortal.turn(input.pageFlip) }
         else if !journal.isOpen && input.pageFlip != 0 && hovered?.id == TideArchivePuzzle.ringName { tideArchive?.turn(input.pageFlip) }       // the arrow keys turn the ring while it is under the crosshair
+        else if !journal.isOpen && input.pageFlip != 0, let id = hovered?.id, id.hasPrefix("tl_slider") { lamps?.slide(id, by: input.pageFlip * slideRight, click: false) }
         journal.markShown()
         let stopped = clocksStopped
         let running = stopped ? 0 : dt
@@ -1007,7 +1071,7 @@ final class Game {
         syncNextLens()
         syncTideInteractables()
         syncGuides(dt: running)
-        journal.route = chosenPath ?? .ilse; journal.archiveShown = chosenPath != nil          // S04.7: the voice of pages 10-15, and the Archive's slots
+        syncJournalRoute()          // S04.7: the voice of pages 10-15, and the Archive's slots
         syncInterior()
         syncSeals()
         checkPortalStep()
@@ -1018,6 +1082,7 @@ final class Game {
             fixedStep(input: input)
             accumulator -= Game.tick
         }
+        if world == .twoLamps { TwoLamps.carry(scene, lamps?.look.lantern == .hand ? camera : nil) }
         updateHover()
         if input.click, let h = hovered { activate(h.id) }
     }

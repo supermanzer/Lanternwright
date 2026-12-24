@@ -21,11 +21,12 @@ enum NavigationAudit {
     }
 
     static func run(device: MTLDevice) -> [Report] {
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         let game = Game(scenes: scenes)
         return WorldKind.allCases.map { kind in
             if game.world != kind { game.travel(to: kind) }
             if kind == .tideArchive { DomeHall.setDoor(scenes[kind]!, open: 1) }          // F12.12: its valves are met with the dome open
+            if kind == .twoLamps { game.lamps?.load([2, 0, 1, 1, 1, 3, 1, 1, 0]) }          // F13: the hull and the upper point are met by the roads, with the gate up
             return audit(kind, scene: scenes[kind]!, interactables: game.interactables)
         }
     }

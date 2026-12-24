@@ -25,12 +25,13 @@ struct SaveData: Codable, Equatable {
     var flags: [String] { worldFlags.values.flatMap { $0 }.sorted() }
 
     var vessels: [[Float]]? = nil       // F12.11/12: the water in the Ledger Lift's and the Chain Lamp's columns; absent in saves from before them
-    init(worldFlags: [String: [String]], pages: [Int], position: [Float], yaw: Float, pitch: Float, playTime: Float, world: String? = nil, story: StoryState? = nil, columns: [Float]? = nil, vessels: [[Float]]? = nil) {
+    var lamps: [Int]? = nil             // F13: the Two Lamps' notches and which lamps are in the water (`TwoLampsPuzzle.held`); absent in saves from before that world, or with nothing moved there
+    init(worldFlags: [String: [String]], pages: [Int], position: [Float], yaw: Float, pitch: Float, playTime: Float, world: String? = nil, story: StoryState? = nil, columns: [Float]? = nil, vessels: [[Float]]? = nil, lamps: [Int]? = nil) {
         self.worldFlags = worldFlags; self.pages = pages; self.position = position
-        self.yaw = yaw; self.pitch = pitch; self.playTime = playTime; self.world = world; self.story = story; self.columns = columns; self.vessels = vessels
+        self.yaw = yaw; self.pitch = pitch; self.playTime = playTime; self.world = world; self.story = story; self.columns = columns; self.vessels = vessels; self.lamps = lamps
     }
 
-    private enum CodingKeys: String, CodingKey { case version, worldFlags, flags, pages, position, yaw, pitch, playTime, world, story, columns, vessels }
+    private enum CodingKeys: String, CodingKey { case version, worldFlags, flags, pages, position, yaw, pitch, playTime, world, story, columns, vessels, lamps }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -50,6 +51,7 @@ struct SaveData: Codable, Equatable {
         story = try c.decodeIfPresent(StoryState.self, forKey: .story)
         columns = try c.decodeIfPresent([Float].self, forKey: .columns)
         vessels = try c.decodeIfPresent([[Float]].self, forKey: .vessels)
+        lamps = try c.decodeIfPresent([Int].self, forKey: .lamps)
         if v < SaveData.currentVersion { version = SaveData.currentVersion }      // migrated in memory; rewritten as v2 on the next save
     }
 
@@ -66,6 +68,7 @@ struct SaveData: Codable, Equatable {
         try c.encodeIfPresent(story, forKey: .story)
         try c.encodeIfPresent(columns, forKey: .columns)
         try c.encodeIfPresent(vessels, forKey: .vessels)
+        try c.encodeIfPresent(lamps, forKey: .lamps)
     }
 
     /// Sort a v1 flat flag list into worlds. This table is frozen history (v1 only ever had these flags), so it is the one
@@ -131,7 +134,7 @@ extension Game {
         SaveData(worldFlags: savedFlagsByWorld(),
                  pages: journal.collectedPages.map(\.number),
                  position: [player.position.x, player.position.y, player.position.z],
-                 yaw: player.yaw, pitch: player.pitch, playTime: time, world: world.rawValue, story: story, columns: columns?.level, vessels: shelves?.held)
+                 yaw: player.yaw, pitch: player.pitch, playTime: time, world: world.rawValue, story: story, columns: columns?.level, vessels: shelves?.held, lamps: lamps?.held)
     }
 
     /// Bring a freshly created game to the saved state.
@@ -151,7 +154,9 @@ extension Game {
         }
         columns?.load(s.columns ?? [])
         shelves?.load(s.vessels)
-        journal.route = chosenPath ?? .ilse; journal.archiveShown = chosenPath != nil
+        for n in s.pages where n == TwoLampsPuzzle.closingPage { state.set("page_\(n)") }          // known before the lamps load: an ending whose page was never reached is answered again
+        lamps?.load(s.lamps)
+        syncJournalRoute()
         for n in s.pages { restorePage(n) }
         if let w = s.world.flatMap(WorldKind.init(rawValue:)), w != world { travel(to: w) }
         let p = SIMD3(s.position[0], s.position[1], s.position[2])

@@ -58,6 +58,8 @@ enum MaterialID: Float {
     case masonry = 5, paint = 6, iron = 7, copper = 8, wood = 9, bark = 10, dressed = 11, plank = 12, timber = 13, glyphStone = 14, paper = 15, pebble = 16, glassStone = 17, mirror = 18, paleMetal = 19, glyphGlass = 20, rock = 21, slab = 22, needles = 23, post = 24, rope = 25
     /// F10.2: a flat disc whose vertex colour.r is the radial position (0 centre, 1 rim); the lit fragment makes it an emissive radial gradient (see `MeshBuilder.softDisc`).
     case softDisc = 26
+    /// F13: a pan of the Two Lamps: floor, rings and salt are all worked out per pixel from the lamps' places (Shaders/Pan.swift); its `ObjectUniforms` carry the lamps, not a tint.
+    case pan = 27
 }
 
 enum GPUTypes {

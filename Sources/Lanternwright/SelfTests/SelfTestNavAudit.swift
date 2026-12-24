@@ -17,6 +17,10 @@ extension SelfTestRunner {
                       "navaudit \(r.kind.rawValue): it checked \(r.checkedPoints) required places (0 interactables and 0 vantages until S04.3/S04.6/S04.8); region \(Int(r.regionArea)) of \(Int(r.landArea)) m2 of dry land")
                 continue
             }
+            if r.kind == .twoLamps {          // F13: 125 m end to end, and most of its corridors are water: the salt decides what is ground
+                check(r.checkedPoints >= 11 && r.checkedInteractables >= 16 && r.regionArea > 5_000 && r.regionArea < 15_000 && r.farthest < 130, "navaudit twoLamps: it checked \(r.checkedPoints) required places and \(r.checkedInteractables) interactables; region \(Int(r.regionArea)) m2, farthest \(Int(r.farthest)) m")
+                continue
+            }
             check(r.checkedPoints >= 20 && r.checkedInteractables >= (r.kind == .varrow ? 9 : 18) && r.checkedVantages >= 3,
                   "navaudit \(r.kind.rawValue): it checked \(r.checkedPoints) required places, \(r.checkedInteractables) interactables and \(r.checkedVantages) vantages")
             check(r.regionArea > 5_000 && r.regionArea < 40_000 && r.regionArea < r.landArea * 0.3 && r.farthest > 150 && r.items > 100 && r.over20 > 0 && r.over20 >= r.over60 && r.over60 >= r.over150,

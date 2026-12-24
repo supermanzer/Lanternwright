@@ -745,7 +745,7 @@ final class OverlayView: NSView {
 
     private func toRoman(_ n: Int) -> String { OverlayView.roman(n) }
     /// The page heading's numeral (pages 1 to 15 now, S04.7; anything else clamps to the ends).
-    nonisolated static func roman(_ n: Int) -> String { ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"][min(max(n, 0), 15)] }
+    nonisolated static func roman(_ n: Int) -> String { ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"][min(max(n, 0), 20)] }
 
     // MARK: Headless snapshot
 
@@ -790,6 +790,12 @@ enum OverlayDump {
         try v.snapshot(to: base + "-journal-empty.png")
         v = make(); v.journalOpen = true; v.pages = [JournalPage(number: 11, text: StoryPages.archivePage(11)!.ilse)]; v.pageIndex = 0; v.tabItems = tabs(true, false, false)       // S04.7: the longest Archive page
         try v.snapshot(to: base + "-archive-page.png")
+        // F13.5: the longest closing page and the one two hands wrote, with every world's slots under them.
+        for e in LampEnding.allCases {
+            v = make(); v.journalOpen = true; v.pages = [JournalPage(number: 20, text: StoryPages.closing(e).text)]; v.pageIndex = 0; v.tabItems = tabs(false, false, false); v.journalTab = JournalTab.holding(StoryPages.closing(e).author)
+            v.pageSlots = [("Varrow", 5), ("Glass Wood", 4), ("Tide Archive", 6), ("The Two Lamps", 5)].map { PageSlotGroup(world: $0.0, found: Array(repeating: true, count: $0.1)) }
+            try v.snapshot(to: base + "-closing-\(e.rawValue).png")
+        }
         v = make(); v.journalOpen = true; v.journalTab = .notebook; v.notebookSeen = [true, true, false]; v.notebookStruck = [true, false, false]
         try v.snapshot(to: base + "-notebook.png")
         v = make(); v.journalOpen = true; v.journalTab = .notebook; v.notebookSeen = [true, true, true]; v.notebookStruck = [true, true, true]; v.notebookNotes = [Story.doorNote]

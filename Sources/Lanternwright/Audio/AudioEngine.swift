@@ -126,7 +126,7 @@ final class AudioEngine {
         synth.surfPan = space.surfPan; synth.surfOcclusion = space.surfOcclusion
         // Surf as a line source: every shoreline direction in view contributes with an inverse-square-ish law, the air darkens it with distance, and far
         // inland it is a slow low swell (AudioSpace.surfField).
-        synth.surfGain = amb.surfGain
+        synth.surfGain = amb.surfGain * (game.world == .twoLamps ? 0.12 : 1)          // F13: water on every side, and no surf
         synth.padScore = PadScore.score(for: game.world)
         synth.softIsland = game.world == .glassWood
         synth.padGain = AudioSpace.padLevel(shoreDistance: amb.shoreDistance)
@@ -136,6 +136,11 @@ final class AudioEngine {
         synth.humGain = lv.hum; synth.humPan = lv.humPan
         synth.buoyGain = lv.buoy; synth.buoyPan = lv.buoyPan; synth.buoyFront = lv.buoyFront
         synth.galleryGain = lv.gallery
+        if game.world == .twoLamps {          // F13: the far bell is this world's one placed sound, as loud as it swings (the puzzle strikes it)
+            let b = SIMD3(LampsLayout.bell.x, LampsLayout.bellPivot, LampsLayout.bell.y), near = 1 / (1 + simd_length(p - b) / 40)
+            synth.buoyGain = 1.3 * (game.lamps?.swing ?? 0) * near
+            synth.buoyPan = SonicLandmarks.pan(listener: p, yaw: game.player.yaw, source: b); synth.buoyFront = SonicLandmarks.front(listener: p, yaw: game.player.yaw, source: b)
+        }
         if game.world == .varrow && now >= buoyNext {
             if buoyNext > 0 { synth.play(.buoy) }
             buoyNext = now + Double(SonicLandmarks.buoyInterval(strike: buoyStrikes)); buoyStrikes += 1

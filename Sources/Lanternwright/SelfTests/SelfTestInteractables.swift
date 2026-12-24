@@ -6,13 +6,14 @@ import simd
 extension SelfTestRunner {
     func runInteractables() {
         guard name == "all" || name == "interactables" else { return }
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         let game = Game(scenes: scenes)
         for p in 0..<2 { scenes[.glassWood]!.update("gw_altar_\(p == 0 ? "ilse" : "oren")") { $0.uniforms.model = GlassPuzzleProps.pedestalModel(p, rise: 1) } }
         var results: [WorldKind: InteractableAudit.Result] = [:]
         DomeHall.setDoor(scenes[.tideArchive]!, open: 1)          // F12.12: the Chain Lamp's valves are met with the dome open
         for kind in WorldKind.allCases {
             if game.world != kind { game.travel(to: kind) }
+            if kind == .twoLamps { game.lamps?.load([2, 0, 1, 1, 1, 3, 1, 1, 0]) }          // F13: the hull is met by a road
             let list = game.interactables
             let r = InteractableAudit.audit(kind, scene: scenes[kind]!, interactables: list)
             results[kind] = r

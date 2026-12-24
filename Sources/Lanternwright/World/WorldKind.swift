@@ -5,6 +5,7 @@ enum WorldKind: String, CaseIterable, Codable {
     case varrow        // The Isle of Varrow: golden-hour island with the lighthouse
     case glassWood     // The Glass Wood: a moonlit crystal forest, reached through the lens
     case tideArchive   // The Tide Archive (S04): a half-drowned observatory of ledger terraces, met after the fork
+    case twoLamps      // The Two Lamps (F13): two pans of still water at first light, reached from the lighthouse once the Chain Lamp is lit
 }
 
 /// Everything about a world's atmosphere that the renderer needs. The renderer treats the main light as "the sun"
@@ -46,6 +47,11 @@ struct WorldParams {
             return WorldParams(name: "The Tide Archive", sunElevation: 18, sunAzimuth: 235, sunIrradiance: 8, lightTint: SIMD3(0.92, 0.96, 0.92), exposure: 1.9, bloom: 0.09,
                                fogDensity: 0.0026, fogFalloff: 0.014, godRays: 0.10, starAmount: 0, lightDiskScale: 0.5, lightDiskRadius: 0.012,
                                secondMoon: nil, palette: 0, spawn: (ArchiveLayout.lampEnd, 0))
+        case .twoLamps:
+            // First light, from behind the player's right shoulder as they look north along the pans, so the floor and its rings are lit and nothing glares.
+            return WorldParams(name: "The Two Lamps", sunElevation: 14, sunAzimuth: 140, sunIrradiance: 9, lightTint: SIMD3(1.0, 0.90, 0.80), exposure: 1.6, bloom: 0.06,
+                               fogDensity: 0.0020, fogFalloff: 0.012, godRays: 0.05, starAmount: 0, lightDiskScale: 0.6, lightDiskRadius: 0.006,
+                               secondMoon: nil, palette: 0, spawn: (LampsLayout.ilseLanding, LampsLayout.arrivalYaw(.ilse)))
         }
     }
 }

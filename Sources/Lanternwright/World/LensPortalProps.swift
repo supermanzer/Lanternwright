@@ -26,6 +26,8 @@ enum LensPortalProps {
     static let lensBeadsName = "lh_exit_lens_beads", receiverRimName = "lh_exit_receiver_rim", receiverGlowName = "lh_exit_receiver_glow"
     /// S04.5: once the route world is solved the next lens (the Salt Flats, not yet ground) shows on the pedestal collar: dull glass, no light, no text.
     static let nextLensName = "lh_next_lens"
+    /// Its place in the tower's frame.
+    static let nextLensAt = SIMD3<Float>(0, LighthouseInterior.lensFloorY + 0.46, 0.5)
 
     static var ringY: Float { LighthouseInterior.lensFloorY + LighthouseInterior.ringHeight }
     /// A frame at angle `a`, radius `r`, height `y` above the tower's foot, whose local z points at the tower's axis (a thing standing on the glass facing in).
@@ -94,7 +96,7 @@ enum LensPortalProps {
 
         // The next lens: a small dull sphere of pale glass on the collar, hidden until the route world is solved (`Game.syncNextLens`). Nothing lights it: it is not ground yet.
         var next = MeshBuilder()
-        next.sphere(radius: 0.11, segments: 16, surface: Surface(color: SIMD3(0.55, 0.58, 0.6), roughness: 0.3, material: .paleMetal), transform: translation(SIMD3(0, LighthouseInterior.lensFloorY + 0.46, 0.5)))
+        next.sphere(radius: 0.11, segments: 16, surface: Surface(color: SIMD3(0.55, 0.58, 0.6), roughness: 0.3, material: .paleMetal), transform: translation(nextLensAt))
         scene.add(nextLensName, mesh: next.build(device: device, label: "next lens"), uniforms: ObjectUniforms(model: translation(Layout.lighthouse)), hidden: !tools)
 
         // The beam preview: a thin pale ribbon from the ring outward along its pointer (turned with the ring: the model is a rotation about the axis).

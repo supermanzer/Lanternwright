@@ -28,6 +28,7 @@ final class WaterPass: RenderPass {
         wpass.depthAttachment.storeAction = .store          // F02 R1: the temporal resolve reprojects from this depth (water and glass included)
         if let enc = r.renderEncoder(commandBuffer, wpass) {
             enc.label = "water"
+            if r.world == .twoLamps { frame.worldB.x = 1; frame.misc.y *= 0.02 }          // F13: dead calm: a still pool, no swell and no swash
             enc.setRenderPipelineState(r.waterPipeline)
             enc.setDepthStencilState(r.waterDepthState)
             enc.setCullMode(.none)
@@ -95,7 +96,7 @@ final class WaterPass: RenderPass {
             enc.setRenderPipelineState(r.mistPipeline)
             for (height, strength, seed) in [(Float(1.6), Float(0.85), Float(0.0)), (Float(6.5), Float(0.5), Float(0.37))] where !RenderLayer.isOff(.water) && !RenderLayer.isOff(.mist) {
                 var mu = r.ocean.uniforms(camera: camera, level: height)
-                mu.tint = SIMD4(strength * r.mistScale, beamHeading, r.world == .varrow ? r.beamIntensity : 0, seed)
+                mu.tint = SIMD4(strength * r.mistScale * (r.world == .twoLamps ? 0.3 : 1), beamHeading, r.world == .varrow ? r.beamIntensity : 0, seed)
                 mu.emissive = SIMD4(Landmarks.lensPosition, 0)
                 enc.setVertexBytes(&mu, length: MemoryLayout<ObjectUniforms>.stride, index: 2)
                 enc.setFragmentBytes(&mu, length: MemoryLayout<ObjectUniforms>.stride, index: 2)

@@ -136,7 +136,7 @@ extension SelfTestRunner {
         check(R.breaks(plannedOK).isEmpty, "puzzlegraph G11: a planned key is listed and not scored")
 
         // Today's game.
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         let game = Game(scenes: scenes)
         let g = PuzzleGraph.today(game: game)
         let found = R.breaks(g).map(\.key).sorted()

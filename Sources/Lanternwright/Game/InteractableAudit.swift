@@ -209,12 +209,13 @@ enum InteractableAudit {
     }
 
     static func run(device: MTLDevice) -> [WorldKind: Result] {
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         let game = Game(scenes: scenes)
         var out: [WorldKind: Result] = [:]
         for which in 0..<2 { scenes[.glassWood]!.update("gw_altar_\(which == 0 ? "ilse" : "oren")") { $0.uniforms.model = GlassPuzzleProps.pedestalModel(which, rise: 1) } }          // the pedestals audited where they stand once risen
         for kind in WorldKind.allCases {
             if game.world != kind { game.travel(to: kind) }
+            if kind == .twoLamps { game.lamps?.load([2, 0, 1, 1, 1, 3, 1, 1, 0]) }          // F13: the hull is met by a road
             out[kind] = audit(kind, scene: scenes[kind]!, interactables: game.interactables)
         }
         return out
@@ -235,12 +236,13 @@ enum InteractableAudit {
                 out.append("  \(row.verdict ? "PASS" : "FAIL")  \(row.id)\(row.enabled ? "" : " [dormant]")  box \(c)  nearest mesh \(row.nearest) \(String(format: "%.2f", row.nearestDistance)) m  reach \(row.reachable ? "ok" : "NO")  ray \(row.seen ? "hits \(row.hit)" : "NO PROP IN VIEW (centre ray meets \(row.hit))")  \(s)\(row.eye.map { String(format: " eye %.2f,%.2f,%.2f", $0.x, $0.y, $0.z) } ?? "")")
             }
             // F09.7 (#104): "no way out of this world": the exit back, and what the player's first visible goal is.
-            let exits: [String] = kind == .glassWood ? ["gw_return"] : (kind == .tideArchive ? TideSpots.returnIDs : [])
+            let exits: [String] = kind == .glassWood ? ["gw_return"] : (kind == .tideArchive ? TideSpots.returnIDs : (kind == .twoLamps ? TwoLamps.returnIDs : []))
             if exits.isEmpty { out.append("  exit to the previous world: none (the first world)") }
             else { out.append("  exit to the previous world: " + exits.map { id in "\(id) \(r.rows.first { $0.id == id }?.verdict == true ? "PASS" : "FAIL")" }.joined(separator: ", ")) }
             switch kind {
             case .varrow: out.append("  first visible goal: the lantern path to the stones (S03-player-path A4); after the lighthouse is lit, the note at its door and the guide light at Oren's lens (F09.8)")
             case .glassWood: out.append("  first visible goal: the mirror court's beam and the chimes (S03-player-path B); the ring at the arrival pad is the way back")
+            case .twoLamps: out.append("  first visible goal: the basin's moving rings at the end of the paved path; the lit ring behind the landing is the way back")
             case .tideArchive:
                 let g = TideSpots.gate(0)
                 out.append(String(format: "  first visible goal: Ilse: the guide light leads to the first gate at (%.0f, %.0f), then the next, the gallery door %@, the quay's lens; Oren: Ilse's lamps up the route to the prism ring at (%.0f, %.0f)", g.x, g.z, "(\(Int(TideSpots.galleryDoor.x)), \(Int(TideSpots.galleryDoor.y)))", TideSpots.prismRing.x, TideSpots.prismRing.z))

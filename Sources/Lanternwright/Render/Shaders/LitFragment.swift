@@ -31,6 +31,12 @@ fragment LitFragOut lit_fragment(LitOut in [[stage_in]],
             discard_fragment();
         }
     }
+    if (int(in.material + 0.5) == 27) {          // F13: a pan of water with the lamps' rings on it (Pan.swift)
+        LitFragOut po;
+        po.color = float4(pan_color(in.worldPos, in.position.xy, frame, obj, shadowMap, skyLUT, irradianceMap, shadowNear, shadowMid), 1.0);
+        po.dist = length(in.worldPos - frame.cameraPos.xyz);
+        return po;
+    }
     float3 n = normalize(in.normal);
     float fpix = max(length(dfdx(in.worldPos)), length(dfdy(in.worldPos)));     // metres per pixel (for band-limited noise)
     float3 albedo = in.color.rgb;

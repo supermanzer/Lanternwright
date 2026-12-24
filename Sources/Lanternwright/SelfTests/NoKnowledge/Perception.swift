@@ -36,7 +36,7 @@ final class Perception {
     /// Seconds of play so far.
     var clock: Float { bot.elapsed }
     var feet: SIMD3<Float> { bot.feet }
-    var place: Int { switch game.world { case .varrow: return 0; case .glassWood: return 1; case .tideArchive: return 2 } }
+    var place: Int { switch game.world { case .varrow: return 0; case .glassWood: return 1; case .tideArchive: return 2; case .twoLamps: return 3 } }
     var crossing: Bool { game.isTraveling }
     var journalOpen: Bool { game.journal.isOpen }
     var banner: String? { game.banner }

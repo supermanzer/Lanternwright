@@ -57,7 +57,7 @@ extension SelfTestRunner {
 
     func runDrift() {
         guard name == "all" || name == "drift" else { return }
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.makeWorld(device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.makeWorld(device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         for slipOn in [false, true] {
             let legs = driftLegs(slipOn: slipOn, scenes: scenes)
             let bad = legs.filter { abs($0.drift) > 0.05 }

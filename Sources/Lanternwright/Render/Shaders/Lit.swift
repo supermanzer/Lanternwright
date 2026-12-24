@@ -1,7 +1,7 @@
 // Main opaque surface shader: the vertex stage and shared declarations. G10.1.4 split the rest by concern: TerrainMaterial.swift (the ground), ShadowLookup.swift
 // (cascaded shadow lookup), LitFragment.swift (the fragment dispatcher). `LitShaders.source` is all of them in the original order: one pipeline, one library source.
 enum LitShaders {
-    static let source = head + "\n" + TerrainShaders.source + "\n" + ShadowLookupShaders.source + "\n" + LitFragmentShaders.source
+    static let source = head + "\n" + TerrainShaders.source + "\n" + ShadowLookupShaders.source + "\n" + PanShaders.source + "\n" + LitFragmentShaders.source
     private static let head = #"""
 // Depth-only pass from the sun's point of view.
 vertex float4 shadow_vertex(uint vid [[vertex_id]],

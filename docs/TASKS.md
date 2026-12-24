@@ -804,3 +804,20 @@ Triage, puzzle design and the way to an ending: `docs/plans/F12-tenth-playtest.m
 - [x] **F12.15** (#159) Page 15 lies under the gallery's slate floor and cannot be seen (`World/ArchiveStory.swift` settles it on `groundHeight`, 12-17 cm below the court slab). Check every `ti_page_*` sheet the same way. **Accept:** a frame showing each sheet, and a selftest that fails when a sheet is under its floor.
   > done: 2026-12-23. Sheets rest on `ArchiveStory.floorHeight` (the court slab is only a mesh, so `groundHeight` does not know it); `SelfTestPageFloor` measures every sheet against the drawn triangles (failed before the fix: page 15, 165 mm under `ta_court`). Views `ta-page10..15`; page 15 shows only water without `--hide ti_gallery_water`. review: pass
 
+## F13 (2026-12-23): the finale world, "The Two Lamps" (SPOILERS)
+Plan: `docs/plans/F13-finale-world.md` (the user, 2026-12-23: "let's build this rough draft of a world now and I'll play through"). Grey-box: plain shapes, no finished art. **Q180-Q184 are settled as the plan has them; Q185: the draft pages are in verbatim.** The user plays without spoilers: no solution, ending or story conclusion in anything addressed to them; cite the plan's section numbers.
+- [ ] **F13.1** The rule as pure code (strength, still lines, salt), with no world (plan 2, 5.1-5.3).
+  Files: Game/RippleLaw.swift, SelfTests/SelfTestTwoLamps.swift, SelfTest.swift.
+  **Accept:** selftest reproduces both tables of plan 5.1 and 5.2 for every setting, on both routes; selftest 0 FAIL.
+- [ ] **F13.2** Grey-box: terrain, pans, basin, lamps, rings, roads (plan 3, 5). No art, no pages.
+  Files: World/{TwoLamps,WorldKind,Scene,Layout}.swift, Render/*, Config.swift, Game/{Player,NavigationCoverage,NavigationAudit,InteractableAudit}.swift, selftests.
+  **Accept:** frames from both points: a person can see which way a road misses, and whether the bell's swing is on a mark, from the stand 44 m away. **If rings, roads or marks cannot be read, stop and report.**
+- [ ] **F13.3** Entry lens, saves, gate, hull, lantern, cradle, three ending states (plan 4, 5, 7, 8).
+  Files: Game/{TwoLampsPuzzle,Game,Offers,SaveGame,Story,PuzzleGraph}.swift, World/{TwoLamps,LensPortalProps}.swift, selftests.
+  **Accept:** bots finish all three endings, on both routes where allowed, from a save made at every step; only the six right settings let the lantern be taken, tested by a bot that tries every surface it can reach, not only the roads; only the swings on a mark end the game; no setting strands the player; saves from before this world work (including `route_solved` without the Chain Lamp).
+- [ ] **F13.4** Stranger test (P03 rule 7) on frames and prompts only.
+  **Accept:** the stranger can say what to try next at every row of plan section 8, and state the law in their own words after 5.1; what they could not work out is fixed or recorded.
+- **Stop: the user plays the grey-box.**
+- [ ] **F13.5** Pages, evidence props, closing states. *Now:* the text of pages 16-20 only, verbatim from the plan's appendix, with plain shapes where a machine or a page needs them; the Archive's "built as far as this" line goes. *After the user's play:* wording changes, evidence props, closing states.
+  **Accept (now):** each page reads in its voice at its place, the closing page follows the ending; texts listed verbatim in OPEN-QUESTIONS (Q185); selftest 0 FAIL.
+- [ ] **F13.6** Art, light, sound. **Waits for the user's play.** Accept: the usual frame and audio review.

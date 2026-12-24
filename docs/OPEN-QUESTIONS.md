@@ -731,14 +731,42 @@ Page 14, Oren, old: "On the rim of the dome, in brass pins on slate: a chain. Va
 Page 14, Oren, new: "Beside the path at the foot of the dome, in brass pins on slate: a chain. Varrow is the first link, and the lens at the top of our lighthouse is the hook it hangs from. The Archive is the second. One stand further on, not yet reached: an empty ring with no name, and a loose end of chain running past it. So that is what the light was for. Not ships. A road laid out in lamps, with someone at each end of it."
 
 ### Q180 to Q185 (2026-12-23, F12.13): the finale world, `docs/plans/F13-finale-world.md`
-Numbered from 180 so they do not collide with the two F12 builders, who are also adding questions. Nothing is built; each default is only what the plan assumes. **Q181 to Q183 contain spoilers.**
+Numbered from 180 so they do not collide with the two F12 builders, who are also adding questions. **Q180-Q184 answered 2026-12-23: the user said to build the grey-box now ("let's build this rough draft of a world now and I'll play through"), with each default as written.** Q185 is applied as drafted and open for editing. **Q181 to Q183 and Q185 contain spoilers.**
 
-- **Q180 (no spoilers): size, name, and the salt.** Default: one small world with three machines, working name "The Two Lamps", and loose salt that gathers into a path in about 8 s, faster than nature. *If the answer differs:* the plan's section 9 lists harder settings; the name is one string; the time is one constant. *Status:* open.
-- **Q181 (SPOILER): may the siblings' secrets change?** S01 section 3 has Ilse dimming the lamp, and Oren seeing the boat and not turning back; it also says the lamp needed both their ways to answer. No page in the game says any of this. Default: both came and lit a lamp, the two lamps cancelled each other where the boat lay, either alone would have reached it, and each hid that they knew the other was there. *If the answer differs:* the evidence table and pages 18 to 20 change; the puzzles do not. *Status:* open.
-- **Q182 (SPOILER): is the third ending's condition right?** S02 section 8 required the other sibling's solutions in three worlds and three settled contradictions; those puzzles and worlds no longer exist. Default: the act alone (the lantern in its cradle and both lamps in step), never mentioned, on either route. *If the answer differs:* a flag check can be added. *Status:* open.
-- **Q183 (SPOILER): does the route decide the ending?** Default: yes, as S02 decided (the choice is the fork, not a finale menu). Only the chosen sibling's cradle is open, so each playthrough offers that sibling's ending or the third. Alternative: open both cradles and let the player choose again here. *If the answer differs:* one cradle opens; the closing pages need a rule for who writes. *Status:* open.
-- **Q184 (no spoilers): are near-identical machines on both routes acceptable here?** Note #106 asked for different puzzles per sibling. Default: the routes differ in landing, voice, which lamp slides and ending, to keep the world small enough to test. *If the answer differs:* add one sibling-only puzzle per route on the same law. *Status:* open.
-- **Q185 (page wording, SPOILER): pages 16 to 20.** Drafts are in the plan's appendix, not applied. *Status:* open, for the user to edit.
+- **Q180 (no spoilers): size, name, and the salt.** Default: one small world with three machines, working name "The Two Lamps", and loose salt that gathers into a path in about 8 s, faster than nature. *If the answer differs:* the plan's section 9 lists harder settings; the name is one string; the time is one constant. *Status:* answered 2026-12-23: the default, as written.
+- **Q181 (SPOILER): may the siblings' secrets change?** S01 section 3 has Ilse dimming the lamp, and Oren seeing the boat and not turning back; it also says the lamp needed both their ways to answer. No page in the game says any of this. Default: both came and lit a lamp, the two lamps cancelled each other where the boat lay, either alone would have reached it, and each hid that they knew the other was there. *If the answer differs:* the evidence table and pages 18 to 20 change; the puzzles do not. *Status:* answered 2026-12-23: the default, as written.
+- **Q182 (SPOILER): is the third ending's condition right?** S02 section 8 required the other sibling's solutions in three worlds and three settled contradictions; those puzzles and worlds no longer exist. Default: the act alone (the lantern in its cradle and both lamps in step), never mentioned, on either route. *If the answer differs:* a flag check can be added. *Status:* answered 2026-12-23: the default, as written.
+- **Q183 (SPOILER): does the route decide the ending?** Default: yes, as S02 decided (the choice is the fork, not a finale menu). Only the chosen sibling's cradle is open, so each playthrough offers that sibling's ending or the third. Alternative: open both cradles and let the player choose again here. *If the answer differs:* one cradle opens; the closing pages need a rule for who writes. *Status:* answered 2026-12-23: the default, as written.
+- **Q184 (no spoilers): are near-identical machines on both routes acceptable here?** Note #106 asked for different puzzles per sibling. Default: the routes differ in landing, voice, which lamp slides and ending, to keep the world small enough to test. *If the answer differs:* add one sibling-only puzzle per route on the same law. *Status:* answered 2026-12-23: the default, as written.
+- **Q185 (page wording, SPOILER): pages 16 to 20.** The plan's drafts are in the game word for word (`StoryPages.lamps` and `StoryPages.closing`; the pins are in `SelfTestStory`). *Status:* open, for the user to edit. Verbatim:
+
+  Pages 16 to 19 are in the voice of the player's route. Page 20 is the closing page, and the only one that says what happened.
+
+  **16, the landing.**
+  - *Ilse:* "Salt, and a sheet of water over it, and no wind at all. He has been here. There is a float hung up beside the basin the way he hangs everything, as if he meant to come straight back."
+  - *Oren:* "White to the edge of the world, and the water so flat I was sorry to step near it. Someone has scrubbed the basin and hung the second float up to dry. I know only one person who would tidy a pond."
+
+  **17, the lower point.**
+  - *Ilse:* "Two lamps on one shaft. They cannot help but keep time. He would have hated that."
+  - *Oren:* "One shaft, two lamps. Move one and the whole water changes its mind."
+
+  **18, the upper point.**
+  - *Ilse:* "My stand, and the salt worn down in front of it. I had forgotten how long I stood."
+  - *Oren:* "My stand, where the wood ends. The salt is worn through to the stone. It did not seem so long at the time."
+
+  **19, the hull.**
+  - *Ilse:* "Her lantern, set down level, as she taught me to set one down. The rope is coiled. I will not write what I think that means."
+  - *Oren:* "Her lantern, still lit, and the rope coiled beside it. People who are lost do not coil rope. But I would think that, wouldn't I."
+
+  **20, closing (written by the other sibling).**
+  - *Oren, on Ilse's route:* "I told you she would not follow. That night the water at my stand was moving before my own lamp was wet. I knew the beat. She taught it to me. I thought: she is here, she will come round the shore and find me. So I stood and waited to be found. I should have told you that first."
+  - *Ilse, on Oren's route:* "I told you he left me. I did not tell you I went after him, as far as this shore, and lit a lamp. Something was already moving in the water. I knew whose it was. I could have called across. I counted his beat until morning, and went home, and wrote that he had gone."
+  - *Both, third ending:* "We were half a ring apart. *(hers)* That is all it was. *(his)* I will have to stay where she can find me. *(hers)* And I will have to move the lamp when he asks. *(both)* Someone must keep the two of us in step. We thought it might be you."
+
+### Q186 (2026-12-23, F13.3, SPOILER, draft wording, needs your eye): the last line and the prompts
+The plan (section 7) asks for "one quiet line inviting a new game with the other choice" and gives no words. Said once, after the closing page is put away (`Story.closingLine`): "The other sibling's way is still there. A new game begins at the dock."
+The prompts: "Touch the new lens", "Lower the float" / "Lift the float", "Lower the lamp" / "Lift the lamp", "Slide the lamp ‹ ›" (only the arrows that work), "Take Maren's lantern", "Set Maren's lantern here" / "Lift the lantern out", "Return through the lens".
+In page 20's third version the marks *(hers)*, *(his)*, *(both)* each begin a new line, without italics, which the journal does not have.
 
 ### Q170 (2026-12-23, F12.11, draft wording, needs your eye): the lower half of Maren's last entry
 Read in the ledger the lift brings home, and kept in the Notebook. Page 15 breaks off at "to the"; this goes on from there. It does not say what became of her or whose fault anything was. Verbatim (`Story.ledgerHalf`):
@@ -749,7 +777,7 @@ Read in the ledger the lift brings home, and kept in the Notebook. Page 15 break
 Under it is a drawing: the dome cut open, the chain on its wall, the lamp level with the empty ring, and the ten marks with a line at that height.
 
 ### Q171 (2026-12-23, F12.2, draft wording, needs your eye): the closing line
-Said once, when the last light has left the dome (`Story.archiveEndLine`): "The light has gone on ahead, toward the lighthouse. For now, the story is built as far as this."
+Said once, when the last light has left the dome (`Story.archiveEndLine`): "The light has gone on ahead, toward the lighthouse." *Changed 2026-12-23 (F13.5):* its second sentence, "For now, the story is built as far as this.", is gone, because the way on is now built.
 
 ### Q172 (2026-12-23, F12.11 / F12.12, defaults taken): how the two machines differ from the plan
 - **Prompts.** The new valves say "Turn the valve" (they have two open sides, so neither "open" nor "shut" is true). The ledger says "Read the ledger".

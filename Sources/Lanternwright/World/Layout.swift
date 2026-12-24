@@ -109,6 +109,7 @@ extension Layout {
             case .varrow: return varrow
             case .glassWood: return glassWood
             case .tideArchive: return tideArchive
+            case .twoLamps: return twoLamps
             }
         }
 
@@ -122,7 +123,7 @@ extension Layout {
             switch guidance {
             case .free: return nil
             case .guided: return network(for: kind)
-            case .loose: return kind == .varrow ? varrowLoose : (kind == .glassWood ? glassWoodLoose : tideArchiveLoose)
+            case .loose: return kind == .varrow ? varrowLoose : (kind == .glassWood ? glassWoodLoose : (kind == .tideArchive ? tideArchiveLoose : twoLampsLoose))
             }
         }
         /// What the player is confined to right now (`Player.guidance`): nil in free roam.
@@ -388,4 +389,91 @@ extension ArchiveLayout {
         let p = xz[min(max(i, 0), 3)]
         return point(p.x, p.y)
     }
+}
+
+// MARK: The Two Lamps (F13)
+/// Landmark positions of the finale world (docs/plans/F13-finale-world.md section 3): two shallow pans of still water, one behind the other, each worked from a stone point on its south shore. Everything is flat slabs and stairs
+/// over a level salt floor, so what a player can stand on is exactly this list (and a knitted road: `LampPan.onRoad`).
+enum LampsLayout {
+    /// The salt floor: 0.72 m under the water (the depth in which 8 m ripples run at 2.7 m/s), deeper than a player wades. A stone foot and a road stand just clear of it.
+    static let floor: Float = -0.72, foot: Float = 0.08, road: Float = 0.06, pan: Float = 0.03
+    static let lowerTop: Float = 1.5, upperTop: Float = 4
+    static let ilseLanding = SIMD3<Float>(-14, lowerTop, 92), orenLanding = SIMD3<Float>(14, lowerTop, 92)
+    static func landing(_ side: PageAuthor) -> SIMD3<Float> { side == .oren ? orenLanding : ilseLanding }
+    /// Arriving, the player faces the basin.
+    static func arrivalYaw(_ side: PageAuthor) -> Float { let l = landing(side); return atan2(basin.x - l.x, l.z - basin.y) }
+    static func returnLens(_ side: PageAuthor) -> SIMD3<Float> { landing(side) + SIMD3(0, 1.6, 5) }
+
+    /// The teaching basin: a raised bowl; its two floats, at 1 m to the ring.
+    static let basin = SIMD2<Float>(0, 78), basinRadius: Float = 3, basinWater: Float = lowerTop + 0.45
+    static let basinFloats: [SIMD2<Float>] = [SIMD2(-1, 78), SIMD2(1, 78)]
+    static let basinWinch = SIMD3<Float>(1.0, lowerTop + 1.0, 81.5)
+
+    static let first = LampPan.Shape(lampX: 4, front: 60, north: 35.2, halfWidth: 14)
+    static let fog = LampPan.Shape(lampX: 10, front: 14, north: -32, halfWidth: 22)
+    static let shapes = [first, fog]
+    static let standTop: [Float] = [lowerTop, upperTop]
+    /// The half-widths of the two points beside their rails.
+    static let standHalf: [Float] = [3.2, 9]
+
+    static let gateFloat = SIMD2<Float>(0, 36), gateZ: Float = 33.8, gateHalf: Float = 2, gateHeight: Float = 2.5
+    static let hull = SIMD2<Float>(0, -8), hullPage = SIMD2<Float>(0.75, -7.3)
+    /// Maren's lantern on its block of salt: 0.3 m clear of the water, 0.3 m across (plan 5.2: reach is measured to this box).
+    static let lantern = SIMD3<Float>(0, 0.45, -8), lanternHalf: Float = 0.15
+    static let bell = SIMD2<Float>(0, -30), bellPivot: Float = 11, bellArm: Float = 6
+    /// The bell's swing at full strength (radians): it goes in proportion to the water's.
+    static let bellSwing: Float = 50 * .pi / 180
+
+    /// Where a lamp's two controls stand, at the edge of its point beside the rail: the winch in front, the slide bar behind it.
+    static func winch(_ pan: Int, _ i: Int) -> SIMD3<Float> { control(pan, i, back: pan == 0 ? 1.6 : 2.0) }
+    static func slider(_ pan: Int, _ i: Int) -> SIMD3<Float> { control(pan, i, back: pan == 0 ? 3.2 : 3.6) }
+    private static func control(_ pan: Int, _ i: Int, back: Float) -> SIMD3<Float> { SIMD3((i == 0 ? -1 : 1) * (standHalf[pan] - 0.35), standTop[pan] + 0.9, shapes[pan].front + back) }
+
+    /// A flat block of stone: its corners on the ground plane and its top.
+    struct Slab { var x0: Float, x1: Float, z0: Float, z1: Float, top: Float }
+    static let slabs: [Slab] = [
+        Slab(x0: -22, x1: 22, z0: 70, z1: 100, top: lowerTop),                                                        // the landings and the basin's ground
+        Slab(x0: -3.2, x1: 3.2, z0: 63, z1: 70, top: lowerTop), Slab(x0: -3.2, x1: -1, z0: 60, z1: 63, top: lowerTop), Slab(x0: 1, x1: 3.2, z0: 60, z1: 63, top: lowerTop),      // the lower point, a stair down its tip
+        Slab(x0: -2, x1: 2, z0: 58, z1: 60, top: foot),
+        Slab(x0: -2, x1: 2, z0: 33.6, z1: 35.2, top: foot),                                                           // the far foot, under the gate
+        Slab(x0: -20, x1: -2, z0: 23, z1: 35.2, top: upperTop), Slab(x0: 2, x1: 20, z0: 23, z1: 35.2, top: upperTop), Slab(x0: -2, x1: 2, z0: 20.5, z1: 25, top: upperTop),
+        Slab(x0: -9, x1: -2, z0: 14, z1: 23, top: upperTop), Slab(x0: 2, x1: 9, z0: 14, z1: 23, top: upperTop),       // the upper point, a stair down its tip
+        Slab(x0: -2, x1: 2, z0: 12, z1: 14, top: foot),
+    ]
+    /// Stairs down a slot: from `z0` (the top, further south or north) at height `y0` to `z1` at `y1`.
+    struct Stair { var half: Float, z0: Float, z1: Float, y0: Float, y1: Float }
+    static let stairs: [Stair] = [Stair(half: 1, z0: 63, z1: 60, y0: lowerTop, y1: foot), Stair(half: 2, z0: 25, z1: 33.6, y0: upperTop, y1: foot), Stair(half: 2, z0: 20.5, z1: 14, y0: upperTop, y1: foot)]
+    static func steps(_ s: Stair) -> [Slab] {
+        let n = Int(((s.y0 - s.y1) / 0.18).rounded(.up)), run = (s.z1 - s.z0) / Float(n), rise = (s.y1 - s.y0) / Float(n)
+        return (0..<n).map { k in let a = s.z0 + run * Float(k), b = a + run; return Slab(x0: -s.half, x1: s.half, z0: min(a, b), z1: max(a, b), top: s.y0 + rise * (Float(k) + 0.5)) }
+    }
+
+    /// No step down of more than this: nobody walks off a point's edge onto the salt.
+    static let maxDrop: Float = 0.6
+    /// Pages (plan appendix): the landing (one on each side), the lower point, the upper point, the hull.
+    static func page(_ n: Int, side: PageAuthor) -> SIMD2<Float> {
+        let s: Float = side == .oren ? 1 : -1
+        switch n {
+        case 16: return SIMD2(s * 11, 88)
+        case 17: return SIMD2(s * 2.2, 67)
+        case 18: return SIMD2(s * 5, 18)
+        default: return hull
+        }
+    }
+}
+
+extension Layout.Navigation {
+    /// The corridors hold the whole of both pans: here it is the water that says where one can walk.
+    static let twoLamps: NavNetwork = {
+        let trails = [
+            NavNetwork.Trail("Ilse's landing path", [SIMD2(-14, 92), SIMD2(-6, 82), SIMD2(-4.5, 75), SIMD2(0, 72)], halfWidth: trailHalfWidth),
+            NavNetwork.Trail("Oren's landing path", [SIMD2(14, 92), SIMD2(6, 82), SIMD2(4.5, 75), SIMD2(0, 72)], halfWidth: trailHalfWidth),
+        ]
+        let plazas = [
+            NavNetwork.Plaza(name: "the landings", center: SIMD2(0, 84), radius: 27), NavNetwork.Plaza(name: "the first pan", center: SIMD2(0, 50), radius: 26),
+            NavNetwork.Plaza(name: "the upper point", center: SIMD2(0, 24), radius: 24), NavNetwork.Plaza(name: "the fog pan", center: SIMD2(0, -9), radius: 36),
+        ]
+        return NavNetwork(trails: trails, plazas: plazas, vantages: [], spawn: SIMD2(-14, 92), arrivals: [SIMD2(-14, 92), SIMD2(14, 92)])
+    }()
+    static let twoLampsLoose = twoLamps.widened(by: Guidance.looseWidth)
 }

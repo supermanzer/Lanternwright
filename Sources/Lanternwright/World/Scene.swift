@@ -20,7 +20,7 @@ struct DrawItem {
     var castsShadow: Bool { !refractive && !lightOnly && uniforms.emissive.w < 3 }
     static func isLightOnly(_ name: String) -> Bool {
         name.hasPrefix("beam_") || name.hasPrefix("ta_column_beam") || name.hasPrefix("ta_column_spot") || name.hasPrefix("gw_beam_") || name.hasPrefix("gw_column") || name == "gw_altar_glow" || name.hasPrefix(LanternChain.coreName) || name == "lens_core" || name == "lens_ring" || ChargeMeter.isMeter(name)
-            || name == "gw_return_core" || name == "gw_return_ring" || name.hasPrefix("ta_return_ring_") || name.hasPrefix("ta_return_core_") || name == "gw_source" || name == "gw_lamps" || (name.hasPrefix("gw_pane_") && name.hasSuffix("_marker"))
+            || name == "gw_return_core" || name == "gw_return_ring" || name.hasPrefix("ta_return_ring_") || name.hasPrefix("ta_return_core_") || name.hasPrefix("tl_return_") || name == "gw_source" || name == "gw_lamps" || (name.hasPrefix("gw_pane_") && name.hasSuffix("_marker"))
     }
 
     /// World-space bounding box: the mesh's local box transformed by the model matrix.
@@ -109,6 +109,11 @@ final class Scene {
     var placed: [Placement.PlacedProp] = []
     /// S04.3: the Tide Archive's moving state (gates, wheels, colliders): see `ArchiveProps.update`.
     let archive = ArchiveProps.State()
+    /// F13: the Two Lamps' pans as they stand now (nil in the other worlds): their knitted roads are ground.
+    var pans: [LampPan]?
+    func onSaltRoad(_ p: SIMD2<Float>) -> Bool { pans?.contains { $0.onRoad(p) } ?? false }
+    /// The deepest step down a player takes here (nil: any).
+    var maxDrop: Float?
     var colliders = Colliders()
     var walkables: [Walkable] = []
     /// Index in `walkables` of the causeway, which starts disabled and is enabled once the slabs have risen.
@@ -150,6 +155,7 @@ final class Scene {
         let p = SIMD2(x, z)
         for w in walkables { if let wh = w.height(at: p) { h = max(h, wh) } }
         for pl in platforms where pl.contains(p) { h = max(h, pl.top) }
+        if onSaltRoad(p) { h = max(h, LampsLayout.road) }
         return h
     }
 
@@ -230,13 +236,14 @@ final class Scene {
     }
     func isOnPlatform(_ p: SIMD2<Float>) -> Bool { platforms.contains { $0.contains(p) } }
     /// True where the ground under `p` is something built to be stepped onto: a platform (stair, plinth, dais) or a deck (the dock, the causeway once it has risen).
-    func isOnStep(_ p: SIMD2<Float>) -> Bool { isOnPlatform(p) || walkables.contains { $0.height(at: p) != nil } }
+    func isOnStep(_ p: SIMD2<Float>) -> Bool { isOnPlatform(p) || walkables.contains { $0.height(at: p) != nil } || onSaltRoad(p) }
 
     static func make(_ kind: WorldKind, device: MTLDevice) -> Scene {
         switch kind {
         case .varrow: return makeWorld(device: device)
         case .glassWood: return GlassWood.build(device: device)
         case .tideArchive: return TideArchive.build(device: device)
+        case .twoLamps: return TwoLamps.build(device: device)
         }
     }
 

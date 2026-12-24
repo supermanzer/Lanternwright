@@ -8,7 +8,7 @@ enum PuzzleGraphReport {
     static let begin = "<!-- graph:begin -->", end = "<!-- graph:end -->"
 
     static func today(device: MTLDevice) -> PuzzleGraph {
-        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device)]
+        let scenes: [WorldKind: Scene] = [.varrow: Scene.make(.varrow, device: device), .glassWood: Scene.make(.glassWood, device: device), .tideArchive: Scene.make(.tideArchive, device: device), .twoLamps: Scene.make(.twoLamps, device: device)]
         return PuzzleGraph.today(game: Game(scenes: scenes))
     }
 

@@ -472,6 +472,22 @@ extension PuzzleGraph {
                 answer: line(Vessels.lamp), manipulations: 4, requires: [ShelfAndDome.liftFlag], sets: Game.routeSolvedFlag,
                 machine: centres(Vessels.lampCocks, .tideArchive), machineIDs: Vessels.lampCocks,
                 feedback: [sight(.progress, 0.0, "the lamp's light moves on the last pin's board as the water moves; on the line the chain lights pin by pin"), sound(.binary, 0.0, "the valve's turn; a tick for each pin")]))
+            if game.lamps != nil {          // F13: one law (two lamps make lines of still water), three machines; plan sections 5.2 to 5.4
+                func controls(_ k: Int) -> [String] { (0..<2).flatMap { [TwoLampsPuzzle.winch(k, $0), TwoLampsPuzzle.slider(k, $0)] } }
+                nodes.append(PuzzleNode(
+                    id: "first-pan", title: "the first pan: the gate, then the road (the Two Lamps, both routes)", world: .twoLamps, verb: "slide a lamp", channel: .watch,
+                    answer: ["pan0:0", "pan0:4"], manipulations: 6, requires: [ShelfAndDome.lampFlag], sets: TwoLampsPuzzle.gateFlag,
+                    machine: centres(controls(0), .twoLamps), machineIDs: controls(0),
+                    feedback: [sight(.progress, 0.0, "the rings spread at once; the gate's float stirs or leaps, and the salt gathers beside, on or past the stair"), sound(.binary, 0.0, "the winch; the gate's rumble")]))
+                nodes.append(PuzzleNode(
+                    id: "fog-pan", title: "the fog pan: a road to the hull (the Two Lamps, both routes)", world: .twoLamps, verb: "slide both lamps", channel: .watch,
+                    answer: ["pan1:half a ring"], manipulations: 5, requires: [TwoLampsPuzzle.gateFlag], sets: TwoLampsPuzzle.takenFlag,
+                    machine: centres(controls(1), .twoLamps), machineIDs: controls(1),
+                    feedback: [sight(.progress, 0.0, "the road runs beside the hull or through it, and the bell behind it swings less the nearer the line"), sound(.progress, 1.5, "the bell tolls as loud as it swings")]))
+                nodes.append(PuzzleNode(
+                    id: "bell", title: "the lantern and the bell (the Two Lamps, both routes)", world: .twoLamps, kind: .story, verb: "carry", channel: .watch, manipulations: 3,
+                    requires: [TwoLampsPuzzle.takenFlag], sets: TwoLampsPuzzle.cradledFlag, machine: centres([TwoLampsPuzzle.cradleName], .twoLamps), machineIDs: [TwoLampsPuzzle.cradleName]))
+            }
         } else {
         let marksQuay: [SIMD3<Float>] = [ArchiveLayout.lampEnd, ArchiveLayout.openEnd]
         nodes.append(PuzzleNode(

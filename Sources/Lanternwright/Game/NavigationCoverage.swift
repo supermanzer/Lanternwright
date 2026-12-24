@@ -24,6 +24,10 @@ enum NavCoverage {
                        Point(name: "upper lamp", position: ArchiveLayout.upperLamp), Point(name: "dome", position: ArchiveLayout.dome), Point(name: "prism chamber", position: ArchiveLayout.prismChamber)]
             for (k, s) in ArchiveLayout.sluices.enumerated() { pts.append(Point(name: "sluice \(k)", position: s)) }
             return pts
+        case .twoLamps:
+            func at(_ n: String, _ x: Float, _ z: Float) -> Point { Point(name: n, position: SIMD3(x, scene.groundHeight(x: x, z: z), z)) }
+            return [Point(name: "spawn (Ilse's landing)", position: LampsLayout.ilseLanding), Point(name: "Oren's landing", position: LampsLayout.orenLanding), at("basin", 0, 82), at("lower point", 0, 66), at("lower foot", 0, 59),
+                    at("the gate's foot", 0, 35), at("upper point", 0, 22), at("Ilse's stand", -8, 17), at("Oren's stand", 8, 17), at("upper foot", 0, 13), at("hull", LampsLayout.hull.x, LampsLayout.hull.y)]
         case .glassWood:
             var pts = [Point(name: "spawn (arrival)", position: GlassLayout.arrival), Point(name: "return lens", position: GlassLayout.returnLens),
                        Point(name: "junction", position: GlassLayout.junction), Point(name: "altar", position: GlassLayout.altar)]

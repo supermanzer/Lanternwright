@@ -161,7 +161,7 @@ struct LaunchOptions {
             case "--state": o.state = next()
             case "--world":
                 let w = next()
-                guard let k = (w == "glass" ? WorldKind.glassWood : (w == "archive" ? WorldKind.tideArchive : WorldKind(rawValue: w))) else { fail("--world expects varrow, glass or archive") }
+                guard let k = (w == "glass" ? WorldKind.glassWood : (w == "archive" ? WorldKind.tideArchive : (w == "lamps" ? WorldKind.twoLamps : WorldKind(rawValue: w)))) else { fail("--world expects varrow, glass, archive or lamps") }
                 o.world = k
             case "--hide": Scene.hideNamed = next()
             case "--no-grass": Renderer.skipGrass = true
@@ -478,6 +478,8 @@ enum Viewpoints {
         case "shore":    return Camera(position: SIMD3(150, 3.2, 172), yaw: -1.95, pitch: 0.03)
         case "islet":    return Camera(position: SIMD3(-35, 3.5, -222), yaw: 0.0, pitch: 0.0)
         // S04.1: the Tide Archive's six vantage points (and an overview from the sea). `lookFrom(eye, at:)` aims at a point.
+        // F13: the Two Lamps, as a player stands there (the `-oren` views are the mirror side).
+        case let s where s.hasPrefix("tl-"): return TwoLamps.view(s)
         case "ta-overview": return Self.lookFrom(SIMD3(60, 42, 300), at: SIMD3(0, 6, -20))
         case "ta-quay":     return Self.lookFrom(ArchiveLayout.lampEnd + SIMD3(5, Player.eyeHeight, 8), at: ArchiveLayout.landing + SIMD3(0, 2.5, 0))
         case "ta-terraces": return Self.lookFrom(ArchiveLayout.landing + SIMD3(26, 3.2, 26), at: ArchiveLayout.stacks + SIMD3(0, 4, 0))
