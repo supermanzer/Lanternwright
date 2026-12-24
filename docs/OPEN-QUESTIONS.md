@@ -768,6 +768,22 @@ The plan (section 7) asks for "one quiet line inviting a new game with the other
 The prompts: "Touch the new lens", "Lower the float" / "Lift the float", "Lower the lamp" / "Lift the lamp", "Slide the lamp ‹ ›" (only the arrows that work), "Take Maren's lantern", "Set Maren's lantern here" / "Lift the lantern out", "Return through the lens".
 In page 20's third version the marks *(hers)*, *(his)*, *(both)* each begin a new line, without italics, which the journal does not have. That page is under the Ilse tab, headed "The Keeper's Journal", because the journal has no tab for two hands.
 
+### Q187 (2026-12-23, F13.4, SPOILER): the stranger test of the Two Lamps, and what it leaves for you to judge
+Three agents who had opened no code or plans played from stills and prompts. The first had all the prompts in one sheet, so its guesses count for less. The second, after the fixes, got each step only after answering the one before. The third did the same for the second pan and the lantern only.
+
+**Caveats:** the second and third had this project's CLAUDE.md and recent commit titles in view, one of which mentions "an ending". The second knew wave interference beforehand and says a player who does not would be slower at the first pan.
+
+- **What to try next (plan section 8):** the second named it at the landing, basin, lower point, road, top of the stair, upper point, silent bell and cradle. *Lantern taken:* the second guessed "by the bell or on a lamp post" before its caption moved it on; the third, shown only the look back from the hull, picked out the empty cradle and went there first; after two closer stills from the top of the stair it still called that a guess ("I would be wandering at this point, though the left rack gives me a first place to go"). *Not shown to anyone:* Varrow (the lit lens; the selftest covers it) and leaving early.
+- **The law in their own words, after 5.1:** the first and second both had it: each lamp sends rings, a shaft keeps them together, where they cancel there is a still white path, where they agree the water heaves and lifts the gate's float, sliding a lamp moves the paths (about 90 % sure).
+- **Fixed after the first:** the gate's stir could hardly be seen from the lamps (it now rides 1.3 m at full leap, not 0.75); nothing answered when the lantern was set (the bell's marks now take light); the old ridge was taken for a shadow or deep water (now sallow); loose salt looked like stepping stones (now fine grains).
+- **Not fixed, recorded:**
+  - In stills neither could be sure that the gate stays up of itself (60 to 75 %). In play it is seen to stay up while the water below it goes still.
+  - From the stand, the second and third took the lantern, rope and page for small models of buildings until they stood beside them.
+  - The second named the moment after setting the lantern as its second most lost, even with the marks lit: "the goal is only a colour change on small, far-off plates".
+  - The first (about 70 %) and the second (about 65 %) both took the outer pair of marks for the target, that is, the third ending (plan section 10, risk 4).
+  - Whose is "my stand" on page 18? The first took it for Ilse's, which is right; the second was unsure. The third took page 19 for Oren's.
+- **For you, after playing:** the first and second found the second pan too easy: one press from where it is found makes the road and the silence together, and the second slider is not needed (plan section 10, risk 3; section 9 lists harder settings). The second added that "the worn track gives the target away"; that track, the old ridge, was made plainer between the two tests, so the ease may come from the ridge as much as from the lamps' settings.
+
 ### Q170 (2026-12-23, F12.11, draft wording, needs your eye): the lower half of Maren's last entry
 Read in the ledger the lift brings home, and kept in the Notebook. Page 15 breaks off at "to the"; this goes on from there. It does not say what became of her or whose fault anything was. Verbatim (`Story.ledgerHalf`):
 

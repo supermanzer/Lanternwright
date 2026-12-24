@@ -806,18 +806,28 @@ Triage, puzzle design and the way to an ending: `docs/plans/F12-tenth-playtest.m
 
 ## F13 (2026-12-23): the finale world, "The Two Lamps" (SPOILERS)
 Plan: `docs/plans/F13-finale-world.md` (the user, 2026-12-23: "let's build this rough draft of a world now and I'll play through"). Grey-box: plain shapes, no finished art. **Q180-Q184 are settled as the plan has them; Q185: the draft pages are in verbatim.** The user plays without spoilers: no solution, ending or story conclusion in anything addressed to them; cite the plan's section numbers.
-- [ ] **F13.1** The rule as pure code (strength, still lines, salt), with no world (plan 2, 5.1-5.3).
+- [x] **F13.1** The rule as pure code (strength, still lines, salt), with no world (plan 2, 5.1-5.3).
   Files: Game/RippleLaw.swift, SelfTests/SelfTestTwoLamps.swift, SelfTest.swift.
   **Accept:** selftest reproduces both tables of plan 5.1 and 5.2 for every setting, on both routes; selftest 0 FAIL.
-- [ ] **F13.2** Grey-box: terrain, pans, basin, lamps, rings, roads (plan 3, 5). No art, no pages.
+  > done: 2026-12-23. `RippleLaw`, `LampPan`, `LampRules`. Two cells of the plan differ by rounding or by what is measured: the gate float at 2 m is 0.71 (plan 0.72); the selftest gives the nearest distance from hull to road, the plan the sideways one (up to 0.11 m more). `scripts/selftest-shards.sh [N]` runs the whole selftest side by side in 2.5 min instead of 7; every part now starts from `Player`'s own defaults, because one part's sea level leaked into the next.
+  > review: pass
+- [x] **F13.2** Grey-box: terrain, pans, basin, lamps, rings, roads (plan 3, 5). No art, no pages.
   Files: World/{TwoLamps,WorldKind,Scene,Layout}.swift, Render/*, Config.swift, Game/{Player,NavigationCoverage,NavigationAudit,InteractableAudit}.swift, selftests.
   **Accept:** frames from both points: a person can see which way a road misses, and whether the bell's swing is on a mark, from the stand 44 m away. **If rings, roads or marks cannot be read, stop and report.**
-- [ ] **F13.3** Entry lens, saves, gate, hull, lantern, cradle, three ending states (plan 4, 5, 7, 8).
+  > done: 2026-12-23. The stop line was not reached: roads, rings and marks read from both points without zoom. Views `tl-*` (add `-oren`), states `lamps:<first pan>:<fog pan>:<options>` (`LampsLook.named`); the bell is at the end of its swing at `--clock 0.75`, plumb at 0 and 1.5. For F13.6: Oren's trees stand in open sea, not in salt.
+  > review: pass
+- [x] **F13.3** Entry lens, saves, gate, hull, lantern, cradle, three ending states (plan 4, 5, 7, 8).
   Files: Game/{TwoLampsPuzzle,Game,Offers,SaveGame,Story,PuzzleGraph}.swift, World/{TwoLamps,LensPortalProps}.swift, selftests.
   **Accept:** bots finish all three endings, on both routes where allowed, from a save made at every step; only the six right settings let the lantern be taken, tested by a bot that tries every surface it can reach, not only the roads; only the swings on a mark end the game; no setting strands the player; saves from before this world work (including `route_solved` without the Chain Lamp).
-- [ ] **F13.4** Stranger test (P03 rule 7) on frames and prompts only.
+  > done: 2026-12-23. The way in: with the Chain Lamp lit, the Archive's lens leads to the lens room, where the new lens is lit ("Touch the new lens"); on the island the path lanterns run toward the lighthouse until it has been touched. The save's `lamps` field is optional; old saves load unchanged. `LAMPS_SAVE=<a copy of save.json> --selftest twolamps` plays a real save to an ending. The first review found that a road beside the first point let a player lift the lamp from under their own feet; lamps now answer only from the top of their own point. Last line and prompts are draft wording (Q186).
+  > review: pass (after one round of changes)
+- [x] **F13.4** Stranger test (P03 rule 7) on frames and prompts only.
   **Accept:** the stranger can say what to try next at every row of plan section 8, and state the law in their own words after 5.1; what they could not work out is fixed or recorded.
+  > done: 2026-12-23. Three strangers; what they knew, missed and found too easy is in Q187 (spoilers).
+  > review: pass (after one round of changes)
 - **Stop: the user plays the grey-box.**
 - [ ] **F13.5** Pages, evidence props, closing states. *Now:* the text of pages 16-20 only, verbatim from the plan's appendix, with plain shapes where a machine or a page needs them; the Archive's "built as far as this" line goes. *After the user's play:* wording changes, evidence props, closing states.
   **Accept (now):** each page reads in its voice at its place, the closing page follows the ending; texts listed verbatim in OPEN-QUESTIONS (Q185); selftest 0 FAIL.
+  > "Now" half done: 2026-12-23. Pages 16 to 20 are in word for word (Q185), pinned in `SelfTestStory`, and checked to lie on the drawn floor. The Archive's end line no longer says the story stops there (Q171). The box stays open for the half that waits for the user's play.
+  > review: pass ("now" half, after one round of changes)
 - [ ] **F13.6** Art, light, sound. **Waits for the user's play.** Accept: the usual frame and audio review.
