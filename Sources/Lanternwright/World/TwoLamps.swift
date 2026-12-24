@@ -85,7 +85,7 @@ enum TwoLamps {
             for s in LampsLayout.slabs { slab(&b, s, floor, stone) }
             for st in LampsLayout.stairs { for (k, s) in LampsLayout.steps(st).enumerated() { slab(&b, s, floor, k % 2 == 0 ? tread : stone) } }
             for (k, p) in LampsLayout.shapes.enumerated() {
-                let south: Float = k == 0 ? 70 : 23
+                let south = LampsLayout.panSouth[k]
                 for x in [-1, 1] as [Float] { slab(&b, .init(x0: x * p.halfWidth + min(0, x * 0.4), x1: x * p.halfWidth + max(0, x * 0.4), z0: p.north, z1: south, top: 0.14), floor, stone) }
                 if k == 1 { slab(&b, .init(x0: -p.halfWidth, x1: p.halfWidth, z0: p.north - 0.4, z1: p.north, top: 0.14), floor, stone) }
             }
@@ -124,7 +124,7 @@ enum TwoLamps {
 
         // The two pans, their water, and the machines on the points.
         for (k, p) in LampsLayout.shapes.enumerated() {
-            let south: Float = k == 0 ? 70 : 23, mid = (p.north + south) / 2
+            let south = LampsLayout.panSouth[k], mid = (p.north + south) / 2
             add("tl_pan\(k)") { b in b.plane(width: p.halfWidth * 2, depth: south - p.north, surface: Surface(color: .one, material: .pan), transform: translation(SIMD3(0, LampsLayout.pan, mid))) }
             let top = LampsLayout.standTop[k], half = LampsLayout.standHalf[k], drive = p.front + (k == 0 ? 4.4 : 7.2)
             // One shaft, from side to side across the point: why the two lamps can only dip together.
@@ -166,8 +166,8 @@ enum TwoLamps {
                     add("tl_lid_\(i)", hidden: true) { b in b.box(size: SIMD3(0.44, 0.46, 0.44), surface: iron, transform: translation(SIMD3(0, 0.01, 0))) }          // the other sibling's stays shut
                     // Where each of them stood: the salt worn off the stone, and a reed that nods when the other's lamp dips (plan section 6).
                     add("tl_worn_\(i)") { b in
-                        b.cylinder(radiusTop: 1.0, radiusBottom: 1.0, height: 0.012, segments: 28, surface: saltWhite, transform: translation(SIMD3(s * 5.6, top, 15.2)))
-                        for f in [-0.17, 0.17] as [Float] { b.box(size: SIMD3(0.13, 0.012, 0.34), surface: Surface(color: SIMD3(0.16, 0.15, 0.14), roughness: 0.95), transform: translation(SIMD3(s * 5.6 + f, top + 0.014, 15.0))) }
+                        b.cylinder(radiusTop: 1.0, radiusBottom: 1.0, height: 0.012, segments: 28, surface: saltWhite, transform: translation(SIMD3(s * LampsLayout.worn.x, top, LampsLayout.worn.y)))
+                        for f in [-0.17, 0.17] as [Float] { b.box(size: SIMD3(0.13, 0.012, 0.34), surface: Surface(color: SIMD3(0.16, 0.15, 0.14), roughness: 0.95), transform: translation(SIMD3(s * LampsLayout.worn.x + f, top + 0.014, LampsLayout.worn.y - 0.2))) }
                     }
                     add("tl_reed_\(i)") { b in b.cylinder(radiusTop: 0.012, radiusBottom: 0.03, height: 1.7, segments: 8, surface: Surface(color: SIMD3(0.30, 0.33, 0.14), roughness: 0.8)); b.sphere(radius: 0.06, segments: 10, surface: wood, transform: translation(SIMD3(0, 1.7, 0))) }
                 }
@@ -208,7 +208,7 @@ enum TwoLamps {
         }
         add("tl_marks") { b in for m in [LampRules.lowMark, LampRules.highMark] { for x in [-1, 1] as [Float] {
             let t = LampsLayout.bellSwing * m * x, d = SIMD3<Float>(sin(t), -cos(t), 0)
-            b.box(size: SIMD3(0.42, 1.7, 0.12), surface: brass, transform: translation(SIMD3(0, py, bell.y - 0.55) + d * (arm + 0.25)) * rotationZ(t))
+            b.box(size: SIMD3(0.42, 1.7, 0.12), surface: Surface(color: SIMD3(0.20, 0.13, 0.05), roughness: 0.6), transform: translation(SIMD3(0, py, bell.y - 0.55) + d * (arm + 0.25)) * rotationZ(t))
         } } }
         add("tl_bell") { b in                                                  // origin at the pivot, hanging down
             b.cylinder(radiusTop: 0.05, radiusBottom: 0.05, height: arm - 0.9, segments: 8, surface: iron, transform: translation(SIMD3(0, -(arm - 0.9), 0)))
@@ -218,7 +218,7 @@ enum TwoLamps {
         add("tl_tail") { b in b.sphere(radius: 0.34, segments: 18, surface: glow, transform: translation(SIMD3(0, -arm, 0))) }
 
         // Oren's side: the last trees of the wood, standing in salt.
-        for (n, p) in [SIMD2<Float>(26, 14), SIMD2(29, 8), SIMD2(25.5, 2), SIMD2(31, -3), SIMD2(27, -9), SIMD2(33, 17)].enumerated() {
+        for (n, p) in LampsLayout.trees.enumerated() {
             add("tl_tree\(n)") { b in
                 let h = 7 + 1.3 * Float(n % 3)
                 b.cylinder(radiusTop: 0.12, radiusBottom: 0.28, height: h, segments: 8, surface: wood, transform: translation(SIMD3(p.x, LampsLayout.floor, p.y)))
@@ -226,9 +226,9 @@ enum TwoLamps {
             }
         }
         // What an ending brings: Varrow's lamp far to the south, and the lights out past the mast.
-        add("tl_far_varrow", hidden: true) { b in b.sphere(radius: 2.2, segments: 16, surface: glow, transform: translation(SIMD3(-30, 16, 420))); b.cone(radius: 6, height: 15, segments: 10, surface: iron, transform: translation(SIMD3(-30, -1, 420))) }
-        add("tl_far_light", hidden: true) { b in b.sphere(radius: 1.6, segments: 16, surface: glow, transform: translation(SIMD3(14, 9, -330))); b.cylinder(radiusTop: 0.3, radiusBottom: 0.5, height: 9, segments: 8, surface: iron, transform: translation(SIMD3(14, -1, -330))) }
-        add("tl_far_stand", hidden: true) { b in b.sphere(radius: 1.0, segments: 16, surface: iron, transform: translation(SIMD3(10, 8, -190))); b.cylinder(radiusTop: 0.25, radiusBottom: 0.5, height: 8, segments: 8, surface: iron, transform: translation(SIMD3(10, -1, -190))) }
+        add("tl_far_varrow", hidden: true) { b in b.sphere(radius: 2.2, segments: 16, surface: glow, transform: translation(LampsLayout.farVarrow + SIMD3(0, 17, 0))); b.cone(radius: 6, height: 15, segments: 10, surface: iron, transform: translation(LampsLayout.farVarrow)) }
+        add("tl_far_light", hidden: true) { b in b.sphere(radius: 1.6, segments: 16, surface: glow, transform: translation(LampsLayout.farLight + SIMD3(0, 10, 0))); b.cylinder(radiusTop: 0.3, radiusBottom: 0.5, height: 9, segments: 8, surface: iron, transform: translation(LampsLayout.farLight)) }
+        add("tl_far_stand", hidden: true) { b in b.sphere(radius: 1.0, segments: 16, surface: iron, transform: translation(LampsLayout.farStand + SIMD3(0, 9, 0))); b.cylinder(radiusTop: 0.25, radiusBottom: 0.5, height: 8, segments: 8, surface: iron, transform: translation(LampsLayout.farStand)) }
 
         for (i, sib) in [PageAuthor.ilse, .oren].enumerated() {
             let at = LampsLayout.returnLens(sib)
@@ -290,7 +290,7 @@ enum TwoLamps {
         at("tl_basin_winch", translation(LampsLayout.basinWinch) * rotationZ(l.basinDown ? .pi / 4 : 0))
 
         // The gate rides on its float: up with every beat as far as the water throws it, and once it has latched, all the way.
-        let ride = 0.75 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate
+        let ride = 1.3 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate
         at("tl_gate", translation(SIMD3(0, up, LampsLayout.gateZ)))
         at("tl_gate_float", translation(SIMD3(LampsLayout.gateFloat.x, up - 0.25, LampsLayout.gateFloat.y)))
         for i in scene.colliders.cylinders.indices where scene.colliders.cylinders[i].center.y == LampsLayout.gateZ { scene.colliders.cylinders[i].minY = l.gate > 0.8 ? 50 : -1; scene.colliders.cylinders[i].maxY = l.gate > 0.8 ? 51 : 2.6 }
@@ -298,12 +298,12 @@ enum TwoLamps {
         // The bell.
         let swing = translation(SIMD3(LampsLayout.bell.x, LampsLayout.bellPivot, LampsLayout.bell.y)) * rotationZ(LampsLayout.bellSwing * l.swing * sin(beat))
         at("tl_bell", swing); at("tl_tail", swing); light("tl_tail", SIMD3(1.0, 0.80, 0.50), 2.6)
-        light("tl_marks", SIMD3(1.0, 0.66, 0.25), 0.25)
+        light("tl_marks", SIMD3(1.0, 0.50, 0.12), l.lantern == .cradle ? 2.2 : 0)          // the marks take light when the lantern is set: the world's answer to that click, and what is looked at next (F13.4)
 
         // The lantern: where it is, and how brightly it burns.
         let place = l.lantern == .cradle ? cradle(own, pan: l.pans[1]) : LampsLayout.lantern
         for n in ["tl_lantern", "tl_lantern_frame"] { at(n, translation(place)); hide(n, l.lantern == .hand) }
-        light("tl_lantern", warm, l.lantern == .cradle ? 0.8 + 2.1 * max(l.hold, l.answer) : 2.0)
+        light("tl_lantern", warm, l.lantern == .cradle ? 1.6 + 1.3 * max(l.hold, l.answer) : 2.0)
         for i in 0..<2 {
             at("tl_cradle_\(i)", translation(cradle(i, pan: l.pans[1]))); at("tl_lid_\(i)", translation(cradle(i, pan: l.pans[1]))); hide("tl_lid_\(i)", i == own)
             light("tl_cradle_\(i)", warm, i == own && l.lantern == .hand ? 1.6 : 0)
@@ -322,7 +322,7 @@ enum TwoLamps {
     /// The lantern in the player's hand: low and to the right, moving with the view (nil: it is where `show` put it).
     static func carry(_ scene: Scene, _ camera: Camera?) {
         guard let c = camera else { return }
-        let r = SIMD3<Float>(cos(c.yaw), 0, sin(c.yaw)), up = simd_cross(r, c.forward), p = c.position + c.forward * 0.95 + r * 0.42 - up * 0.42
+        let r = SIMD3<Float>(cos(c.yaw), 0, sin(c.yaw)), up = simd_cross(r, c.forward), p = c.position + c.forward * 1.15 + r * 0.72 - up * 0.62
         for n in ["tl_lantern", "tl_lantern_frame"] { scene.update(n) { $0.hidden = false; $0.uniforms.model = translation(p) * rotationY(-c.yaw) } }
     }
 

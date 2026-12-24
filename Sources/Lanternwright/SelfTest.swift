@@ -43,6 +43,7 @@ enum SelfTest {
         ]
         // `SELFTEST_SHARD=i/n` runs every n-th part from the i-th (0-based): n processes with i = 0..<n run every check once, side by side (scripts/selftest-shards.sh).
         let shard = (ProcessInfo.processInfo.environment["SELFTEST_SHARD"] ?? "").split(separator: "/").compactMap { Int($0) }
+        if shard.count == 2, !(0..<shard[1]).contains(shard[0]) { r.check(false, "SELFTEST_SHARD: \(shard[0]) is not a shard of \(shard[1])") }
         for (k, part) in parts.enumerated() where shard.count != 2 || k % max(shard[1], 1) == shard[0] {
             // Each part starts from the player code's own defaults: a part that ends with the sea high or a pace set would change what the next one walks on, and which part is next depends on the shard.
             Player.sea = 0; Player.galleryWater = nil; Player.paceScale = 1; Player.guidance = .guided

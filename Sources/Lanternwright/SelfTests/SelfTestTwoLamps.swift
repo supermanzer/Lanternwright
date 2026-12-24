@@ -16,6 +16,8 @@ extension SelfTestRunner {
         let gate = SIMD2<Float>(0, 36), hull = SIMD2<Float>(0, -8), bell = SIMD2<Float>(0, -30)
         func pan(_ s: LampPan.Shape, _ a: Int, _ b: Int) -> LampPan { LampPan(shape: s, notch: [a, b], down: [true, true]) }
 
+        check(first == LampsLayout.first && fog == LampsLayout.fog && gate == LampsLayout.gateFloat && hull == LampsLayout.hull && bell == LampsLayout.bell, "lamps: the plan's places, written out here, are the world's")
+
         // Table 5.1: the near lamp set back 0...8 m, the other fixed at the front; Oren's is the mirror image.
         let leap: [Float] = [1.00, 0.72, 0.02, 0.69, 1.00], ends: [Float] = [14, 6.8, 0.2, -6.2, -12.5]
         for side in 0..<2 {

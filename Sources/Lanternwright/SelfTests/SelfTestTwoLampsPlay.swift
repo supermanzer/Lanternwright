@@ -180,7 +180,31 @@ extension SelfTestRunner {
         return out
     }
 
+    /// How many low places (a road, a stair's foot) have one of the pan's lamps within arm's reach and, if `asked`, offered there.
+    private func lampsWithinReach(_ g: Game, _ pan: Int, _ ground: [SIMD2<Float>], asked: Bool = true) -> Int {
+        let was = g.player.position; defer { g.player.position = was }
+        let controls = (0..<2).flatMap { i in [TwoLampsPuzzle.winch(pan, i), TwoLampsPuzzle.slider(pan, i)] }.compactMap { id in g.interactables.first { $0.id == id } }
+        var n = 0
+        for p in ground {
+            let y = g.scene.groundHeight(x: p.x, z: p.y); guard y < 0.2, p.y < LampsLayout.shapes[pan].front + 1 else { continue }
+            let eye = SIMD3(p.x, y + Player.eyeHeight, p.y)
+            for c in controls where simd_length(eye - simd_clamp(eye, c.min, c.max)) <= c.reach {
+                if asked { g.player.position = SIMD3(p.x, y, p.y); if !g.offers(c.id) { continue } }
+                n += 1
+            }
+        }
+        return n
+    }
+
     private func lampsShortCuts() {
+        // Every page lies on what is drawn under it (F12.15's fault, #159: a sheet under its paving), on both landings.
+        if let sc = Optional(Scene.make(.twoLamps, device: device)) {
+            for side in [PageAuthor.ilse, .oren] { for n in TwoLampsPuzzle.pageIDs {
+                _ = TwoLamps.layPage(sc, n, side: side)
+                let r = Self.pageAgainstDrawnFloor(sc, sheet: "page_\(n)")
+                check(r.map { $0.buried <= 0.001 && $0.gap <= 0.021 } == true, "lamps \(side): page \(n)'s sheet lies on the drawn floor (\(r.map { "\(Int(($0.buried * 1000).rounded())) mm under \($0.over.isEmpty ? "nothing" : $0.over), \(Int(($0.gap * 1000).rounded())) mm over" } ?? "no sheet"))")
+            } }
+        }
         // All 25 settings of the fog pan with both lamps in, and the pan with one lamp or none: from every place that can be stood on, can the lantern be had?
         let g = lampsGame(); g.restore(lampsSave(.ilse, lamp: true)); g.travel(to: .twoLamps); g.simulate(seconds: 0.1)
         g.state.set(TwoLampsPuzzle.gateFlag)
@@ -189,10 +213,10 @@ extension SelfTestRunner {
             g.lamps!.load([2, 0, 1, 1, a, b, d[0], d[1], 0]); g.simulate(seconds: 0.05)
             let ground = lampsGround(g, from: SIMD2(0, 22)), box = g.interactables.first { $0.id == TwoLampsPuzzle.lanternName }!; places += ground.count
             var near = Float.infinity, page = false
+            controls += lampsWithinReach(g, 1, ground)
             for p in ground where p.y < 13 {
                 let eye = SIMD3(p.x, g.scene.groundHeight(x: p.x, z: p.y) + Player.eyeHeight, p.y)
                 near = min(near, simd_length(eye - simd_clamp(eye, box.min, box.max))); if simd_length(p - LampsLayout.hull) <= TwoLampsPuzzle.hullReach { page = true }
-                for i in 0..<2 { for id in [TwoLampsPuzzle.winch(1, i), TwoLampsPuzzle.slider(1, i)] { let c = g.interactables.first { $0.id == id }!; if p.y < 11.9, simd_length(eye - simd_clamp(eye, c.min, c.max)) <= c.reach { controls += 1 } } }
             }
             let name = "\(a * 2)/\(b * 2)\(d == [1, 1] ? "" : " (\(d[0] + d[1]) lamps in)")"
             if near <= box.reach { can.append(name); best = max(best == .infinity ? 0 : best, near) } else { wrongBest = min(wrongBest, near) }
@@ -203,7 +227,7 @@ extension SelfTestRunner {
         let right = ["0/4", "2/6", "4/0", "4/8", "6/2", "8/4"]
         check(can.sorted() == right, "lamps: of 35 states of the fog pan, only the six right settings bring anyone within reach of the lantern, from any of the \(places) places tried (\(can.sorted()); a right road comes within \(best) m, any other ground no nearer than \(wrongBest) m; the reach is 1.7)")
         check(reach19.sorted() == right, "lamps: and only they lead to the page in the hull (\(reach19.sorted()))")
-        check(stranded.isEmpty && controls == 0, "lamps: no setting cuts off a stand or a stair, and no lamp can be moved from a road (\(stranded.prefix(3)), \(controls))")
+        check(stranded.isEmpty && controls == 0, "lamps: no setting cuts off a stand or a stair, and no lamp of the fog pan is offered from a road or a stair's foot (\(stranded.prefix(3)), \(controls))")
 
         // The first pan: with the gate shut the far stone cannot be left northward; every setting but one ends its road elsewhere.
         var over: [String] = []
@@ -212,6 +236,24 @@ extension SelfTestRunner {
             if lampsGround(g, from: SIMD2(0, 66)).contains(where: { $0.y < 34 }) { over.append("\(a * 2)\(open ? "" : " shut")") }          // (the flood ignores the gate's bars: they are colliders)
         } }
         check(over == ["4 shut", "4"], "lamps: in the first pan only the 4 m road reaches the stair (\(over))")
+        // Nobody takes a road from under their own feet: in the first pan some run right beside the point's foot, within reach of the winch.
+        for side in [PageAuthor.ilse, .oren] {
+            let h = lampsGame(); h.restore(lampsSave(side, lamp: true)); h.travel(to: .twoLamps); h.simulate(seconds: 0.1)
+            var offered = 0, close = 0
+            for a in 0..<5 {
+                h.lamps!.load(side == .oren ? [0, a, 1, 1, 1, 2, 0, 0, 0] : [a, 0, 1, 1, 1, 2, 0, 0, 0]); h.simulate(seconds: 0.05)
+                let ground = lampsGround(h, from: SIMD2(0, 66)); offered += lampsWithinReach(h, 0, ground); close += lampsWithinReach(h, 0, ground, asked: false)
+            }
+            check(offered == 0 && close > 0, "lamps \(side): at all five notches of the first pan no lamp is offered from a road or the stair's foot (\(close) such places have one within arm's reach)")
+            // Walked: as found, both lamps in, from the foot onto the road beside it, and a hand put out for the winch.
+            h.lamps!.load(side == .oren ? [0, 1, 1, 1, 1, 2, 0, 0, 0] : [1, 0, 1, 1, 1, 2, 0, 0, 0]); h.simulate(seconds: 0.1)
+            let s: Float = side == .oren ? 1 : -1, own = side == .oren ? 1 : 0, bot = PlaythroughBot(h)
+            h.player.position = SIMD3(0, LampsLayout.foot, 59)
+            let on = bot.walk(to: SIMD3(s * 2.4, 0, 59.9), within: 0.4, timeout: 6, straight: true), c = LampsLayout.winch(0, own)
+            bot.aim(at: c); bot.tick(); let hovered = h.hovered?.id; h.activate(TwoLampsPuzzle.winch(0, own)); h.simulate(seconds: 0.5)
+            let back = bot.walk(to: SIMD3(0, 0, 66), within: 0.6, timeout: 12, straight: false) || { _ = bot.walk(to: SIMD3(0, 0, 59), within: 0.4, timeout: 6, straight: true); return bot.walk(to: SIMD3(0, 0, 66), within: 0.6, timeout: 12, straight: true) }()
+            check(on && hovered == nil && h.lamps!.look.pans[0].bothDown && back, "lamps \(side): on the road beside the point the winch offers nothing, the road stays, and the player walks back up (\(on), \(hovered ?? "nothing"), \(back))")
+        }
         g.state.set(TwoLampsPuzzle.gateFlag, false); g.lamps!.load([2, 0, 1, 1, 1, 2, 0, 0, 0]); g.simulate(seconds: 0.1)
         let shut = PlaythroughBot(g); g.player.position = SIMD3(0, LampsLayout.foot, 34.9); _ = shut.walk(to: SIMD3(0, 0, 30), within: 0.5, timeout: 6, straight: true)
         check(shut.feet.z > 33.8, "lamps: and there the shut gate stops them (z \(shut.feet.z))")
@@ -224,7 +266,7 @@ extension SelfTestRunner {
                 let h = g; h.state.set(Game.pathOrenFlag, side == .oren); h.state.set(Game.pathIlseFlag, side == .ilse)
                 for e in LampEnding.allCases { h.state.set(TwoLampsPuzzle.endFlag(e), false) }
                 h.state.set("page_20", false); h.state.set(TwoLampsPuzzle.takenFlag); h.state.set(TwoLampsPuzzle.cradledFlag); h.lamps!.load([2, 0, 1, 1, a, b, d[0], d[1], 0])
-                h.simulate(seconds: 9)
+                h.player.position = SIMD3(0, LampsLayout.upperTop, 21.6); h.simulate(seconds: 9)
                 let want: LampEnding? = d == [1, 1] ? (abs(a - b) % 4 == 0 ? .both : nil) : (side == .oren ? .oren : .ilse)
                 if h.lamps!.ending != want { wrong.append("\(a * 2)/\(b * 2) \(d): \(h.lamps!.ending.map { "\($0)" } ?? "none")") }
                 if h.offers(TwoLampsPuzzle.winch(1, own)) { wrong.append("the lantern's lamp can be lifted") }
@@ -242,12 +284,12 @@ extension SelfTestRunner {
             check(b.trouble.isEmpty, "lamps \(side): the lantern goes into the cradle and out again at each of the five notches (\(b.trouble.prefix(2)))")
         }
         // Six seconds, not less; and a change before then stops it.
-        let h = lampsGame(); h.restore(lampsSave(.oren, lamp: true)); h.travel(to: .twoLamps); h.state.set(TwoLampsPuzzle.takenFlag); h.lamps!.load([0, 2, 1, 1, 1, 1, 1, 1, 0]); h.simulate(seconds: 0.1)
+        let h = lampsGame(); h.restore(lampsSave(.oren, lamp: true)); h.travel(to: .twoLamps); h.state.set(TwoLampsPuzzle.takenFlag); h.lamps!.load([0, 2, 1, 1, 1, 1, 1, 1, 0]); h.player.position = SIMD3(0, LampsLayout.upperTop, 21.6); h.simulate(seconds: 0.1)
         h.activate(TwoLampsPuzzle.cradleName); h.simulate(seconds: 5.5); let early = h.lamps!.ending == nil && h.lamps!.look.hold > 0.8
         h.activate(TwoLampsPuzzle.winch(1, 0)); h.simulate(seconds: 0.2); h.activate(TwoLampsPuzzle.cradleName); h.simulate(seconds: 12)
         check(early && h.lamps!.ending == nil && h.lamps!.look.lantern == .hand && h.lamps!.look.hold == 0, "lamps: an ending takes six seconds on the mark, and lifting the lantern out before then stops it")
         // As the player finds it, touching nothing, nothing happens; and the bell tolls only as the water moves it.
-        let q = lampsGame(); q.restore(lampsSave(.ilse, lamp: true)); q.travel(to: .twoLamps); _ = q.drainEvents(); q.simulate(seconds: 20)
+        let q = lampsGame(); q.restore(lampsSave(.ilse, lamp: true)); q.travel(to: .twoLamps); q.player.position = SIMD3(0, LampsLayout.upperTop, 21.6); _ = q.drainEvents(); q.simulate(seconds: 20)
         func tolls(_ e: [GameEvent]) -> Int { e.filter { if case .chime(.buoy) = $0 { return true }; return false }.count }
         let quiet = tolls(q.drainEvents()); q.activate(TwoLampsPuzzle.winch(1, 1)); q.simulate(seconds: 20); let soft = tolls(q.drainEvents()), half = q.lamps!.swing
         q.activate(TwoLampsPuzzle.winch(1, 0)); q.lamps!.slide(TwoLampsPuzzle.slider(1, 0), by: -1, click: false); q.simulate(seconds: 12); _ = q.drainEvents(); q.simulate(seconds: 12)

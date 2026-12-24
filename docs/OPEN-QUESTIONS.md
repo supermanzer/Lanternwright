@@ -766,7 +766,7 @@ Numbered from 180 so they do not collide with the two F12 builders, who are also
 ### Q186 (2026-12-23, F13.3, SPOILER, draft wording, needs your eye): the last line and the prompts
 The plan (section 7) asks for "one quiet line inviting a new game with the other choice" and gives no words. Said once, after the closing page is put away (`Story.closingLine`): "The other sibling's way is still there. A new game begins at the dock."
 The prompts: "Touch the new lens", "Lower the float" / "Lift the float", "Lower the lamp" / "Lift the lamp", "Slide the lamp ‹ ›" (only the arrows that work), "Take Maren's lantern", "Set Maren's lantern here" / "Lift the lantern out", "Return through the lens".
-In page 20's third version the marks *(hers)*, *(his)*, *(both)* each begin a new line, without italics, which the journal does not have.
+In page 20's third version the marks *(hers)*, *(his)*, *(both)* each begin a new line, without italics, which the journal does not have. That page is under the Ilse tab, headed "The Keeper's Journal", because the journal has no tab for two hands.
 
 ### Q170 (2026-12-23, F12.11, draft wording, needs your eye): the lower half of Maren's last entry
 Read in the ledger the lift brings home, and kept in the Notebook. Page 15 breaks off at "to the"; this goes on from there. It does not say what became of her or whose fault anything was. Verbatim (`Story.ledgerHalf`):

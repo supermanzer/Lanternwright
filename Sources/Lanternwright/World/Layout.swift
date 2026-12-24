@@ -412,6 +412,12 @@ enum LampsLayout {
     static let first = LampPan.Shape(lampX: 4, front: 60, north: 35.2, halfWidth: 14)
     static let fog = LampPan.Shape(lampX: 10, front: 14, north: -32, halfWidth: 22)
     static let shapes = [first, fog]
+    /// How far south each pan's water runs, under its point.
+    static let panSouth: [Float] = [70, 23]
+    /// Where each sibling stood, on the upper point (x is mirrored); the last trees; and, on the sea far off, what an ending lights.
+    static let worn = SIMD2<Float>(5.6, 15.2)
+    static let trees: [SIMD2<Float>] = [SIMD2(26, 14), SIMD2(29, 8), SIMD2(25.5, 2), SIMD2(31, -3), SIMD2(27, -9), SIMD2(33, 17)]
+    static let farVarrow = SIMD3<Float>(-30, -1, 420), farLight = SIMD3<Float>(14, -1, -330), farStand = SIMD3<Float>(10, -1, -190)
     static let standTop: [Float] = [lowerTop, upperTop]
     /// The half-widths of the two points beside their rails.
     static let standHalf: [Float] = [3.2, 9]
@@ -454,7 +460,7 @@ enum LampsLayout {
     static func page(_ n: Int, side: PageAuthor) -> SIMD2<Float> {
         let s: Float = side == .oren ? 1 : -1
         switch n {
-        case 16: return SIMD2(s * 11, 88)
+        case 16: return SIMD2(s * 12.4, 86.4)          // beside the flags, not on them
         case 17: return SIMD2(s * 2.2, 67)
         case 18: return SIMD2(s * 5, 18)
         default: return hull

@@ -234,7 +234,7 @@ There is no guide light in this world. The path is short, and each thing faces t
 3. The fog pan is one click from its answer in two of the four possible directions. It may be too easy. The user asked to test exactly this.
 4. The third ending may be found by accident, since the lamps are in step whenever they are level. If so, start stricter, or accept it.
 
-## Appendix: page drafts (NOT APPLIED; wording is the user's)
+## Appendix: page drafts (applied word for word 2026-12-23, F13.5; the wording is the user's to change, Q185)
 
 Pages 16 to 19 are in the voice of the player's route. Page 20 is the closing page, and the only one that says what happened.
 

@@ -22,6 +22,9 @@ enum Screenshot {
         try writePNG(texture: target, to: url.path)
     }
 
+    /// F13: a `lamps` state with the lantern taken: it is drawn in the hand of whoever is looking.
+    nonisolated(unsafe) private static var heldLantern = false
+
     /// `--state`: put the world into a puzzle state so it can be photographed.
     @discardableResult
     static func applyState(_ name: String?, scenes scenesForState: [WorldKind: Scene]) -> Game? {
@@ -119,7 +122,7 @@ enum Screenshot {
             g.player.position = SIMD3(at.x, g.scene.groundHeight(x: at.x, z: at.y), at.y)
             for k in 0..<60 { g.advance(now: 5000 + Double(k) * 0.05, input: InputState()) }
             g.shelves?.load(name == "lifthigh" ? [[0.45, 0.9, 0.45]] : (name == "lamplit" ? [[0.75, 0.75, 0.75], [0.60, 0.20, 0.60, 0.60]] : (name == "lamplow" ? [[0.75, 0.75, 0.75], [0.45, 0.2, 0.45, 0.45]] : nil)))
-        case let s where s.hasPrefix("lamps"): if let sc = scenesForState[.twoLamps] { TwoLamps.show(sc, LampsLook.named(s)) }          // F13: `lamps:<first pan>:<fog pan>` (see `LampsLook.named`)
+        case let s where s.hasPrefix("lamps"): if let sc = scenesForState[.twoLamps] { let l = LampsLook.named(s); TwoLamps.show(sc, l); for n in TwoLampsPuzzle.pageIDs { _ = TwoLamps.layPage(sc, n, side: l.side) }; heldLantern = l.lantern == .hand }          // F13: `lamps:<first pan>:<fog pan>` (see `LampsLook.named`)
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
         case "fork", "forkoren":            // F08.1: the lens room at the fork (the altar solved, the gate ready, the door open); forkoren: the ring turned onto the receiver and the doorway of light open
@@ -222,6 +225,7 @@ enum Screenshot {
             for step in 0..<40 { ArchiveProps.update(sc, time: options.clock + Float(step) * 0.1, ringAngle: options.ringDegrees.map { $0 * Float.pi / 180 }, tableau: options.tableau) }
         }
         let camera = options.camera ?? Self.viewCamera(options.viewName, renderer: renderer)
+        if renderer.world == .twoLamps, heldLantern { TwoLamps.carry(renderer.scene, camera) }
 
         // Several frames so time-dependent or temporally accumulated effects settle.
         for _ in 0..<options.frames {

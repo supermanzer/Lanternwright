@@ -40,13 +40,13 @@ float3 pan_color(float3 P, float2 px, constant FrameUniforms& frame, constant Ob
     float mottle = vnoiseV(float3(q * (basin ? 2.0 : 0.35), 1.0));
     float3 floorCol = mix(float3(0.23, 0.30, 0.35), float3(0.29, 0.36, 0.40), mottle);
 
-    // The old ridge (fog pan): grey, half a metre under, bent round an empty outline.
+    // The old ridge (fog pan): hard old salt, sallow so that it is not taken for a shadow, half a metre under, bent round an empty outline.
     if (mode == 5) {
         float2 h = q - PAN_HULL;
         float bulge = 1.55 * (1.0 - smoothstep(1.2, 4.2, abs(h.y)));
         float edge = 0.18 * (vnoiseV(float3(q * 1.7, 3.0)) - 0.5);
         float ridge = (1.0 - smoothstep(0.85, 1.05, abs(abs(q.x) - bulge) + edge)) * smoothstep(3.0, 1.0, q.y) * smoothstep(-30.5, -29.0, q.y);
-        floorCol = mix(floorCol, float3(0.10, 0.105, 0.11), ridge * 0.9);
+        floorCol = mix(floorCol, float3(0.40, 0.355, 0.27), ridge * 0.9);
         float hw = 1.15 * sqrt(saturate(1.0 - pow(abs(h.y) / 2.9, 2.0)));          // the hull: a boat's plan, 5.8 m long
         float inside = step(abs(h.y), 2.9) * step(abs(h.x), hw);
         floorCol = mix(floorCol, float3(0.36, 0.43, 0.46), inside);
@@ -64,8 +64,8 @@ float3 pan_color(float3 P, float2 px, constant FrameUniforms& frame, constant Ob
     float knit = obj.emissive.z * (basin || p.y < PAN_FRONT[mode == 5 ? 1 : 0] ? 1.0 : 0.0);
     float road = PAN_ROAD * (basin ? 0.20 : 1.0);
     float grain = vnoiseV(float3(p * 5.0 / unit, 7.0)), fine = vnoiseV(float3(p * 17.0 / unit, 11.0));
-    float speck = smoothstep(0.80, 0.86, grain) * (1.0 - smoothstep(0.02, 0.10, fpix / unit));
-    float loose = speck * 0.55 * (1.0 - knit);
+    float speck = smoothstep(0.78, 0.86, vnoiseV(float3(p * 14.0 / unit, 5.0))) * (1.0 - smoothstep(0.01, 0.05, fpix / unit));          // grains, too small to be taken for stepping stones
+    float loose = speck * 0.45 * (1.0 - knit);
     float reachOut = mix(3.2 * unit, road, smoothstep(0.0, 0.9, knit));
     float gather = (1.0 - smoothstep(reachOut * 0.6, reachOut, off)) * smoothstep(0.62 - 0.75 * knit, 0.75 - 0.75 * knit, 0.6 * grain + 0.4 * fine) * smoothstep(0.02, 0.12, knit);
     float aa = max(fpix, 0.015 * unit);

@@ -13,7 +13,7 @@ extension SelfTestRunner {
         var lo = SIMD2<Float>(repeating: .infinity), hi = -lo
         for p in points { lo = simd_min(lo, SIMD2(p.x, p.z)); hi = simd_max(hi, SIMD2(p.x, p.z)) }
         var near: [(a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>, item: String)] = []
-        for item in scene.items where !item.hidden && !item.refractive && !item.lightOnly && !item.name.hasPrefix("ti_page_") {
+        for item in scene.items where !item.hidden && !item.refractive && !item.lightOnly && item.name != sheet && !item.name.hasPrefix("ti_page_") {
             let box = item.worldBounds
             if box.min.x > hi.x || box.max.x < lo.x || box.min.z > hi.y || box.max.z < lo.y { continue }
             let v = vertices(item.mesh), idx = item.mesh.indexBuffer.contents().bindMemory(to: UInt32.self, capacity: item.mesh.indexCount)

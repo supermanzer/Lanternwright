@@ -79,12 +79,15 @@ final class TwoLampsPuzzle: WorldPuzzle {
         return nil
     }
     private var cradled: Bool { look.lantern == .cradle }
+    /// Lamps work only from the top of their own point (plan section 8): some roads run close under it, and a player on one could reach up and take it from under their own feet.
+    private func onPoint(_ pan: Int) -> Bool { feet().y > LampsLayout.standTop[pan] - 0.3 }
     func offers(_ id: String) -> Bool {
         if id == Self.basinWinch { return true }
         if id == Self.lanternName { return look.lantern == .hull }
-        if id == Self.cradleName { return look.pans[1].down[own] && (look.lantern == .hand || (cradled && ending == nil)) }          // lifted, it hangs out of reach
+        if id == Self.cradleName { return onPoint(1) && look.pans[1].down[own] && (look.lantern == .hand || (cradled && ending == nil)) }          // lifted, it hangs out of reach
         if id == "page_19" { let p = feet(); return simd_length(SIMD2(p.x, p.z) - LampsLayout.hull) <= Self.hullReach }
         guard let c = parse(id) else { return true }
+        guard onPoint(c.pan) else { return false }
         if c.slide { return (c.pan == 1 || c.lamp == own) && (look.pans[c.pan].canSlide(c.lamp, by: 1) || look.pans[c.pan].canSlide(c.lamp, by: -1)) }
         return !(c.pan == 1 && c.lamp == own && cradled && look.pans[1].down[own])          // the lamp that carries the lantern stays in the water
     }

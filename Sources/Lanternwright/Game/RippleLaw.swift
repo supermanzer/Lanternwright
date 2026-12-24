@@ -14,7 +14,7 @@ enum RippleLaw {
     /// One lamp alone: the same everywhere, so it never makes a still line.
     static let alone: Float = 0.5
 
-    /// Metres from `p` to the nearest still line (where the distances differ by half a ring, or one and a half, ...): the difference's shortfall over its slope. `shader` below is the same rule for the drawing.
+    /// Metres from `p` to the nearest still line (where the distances differ by half a ring, or one and a half, ...): the difference's shortfall over its slope. `Render/Shaders/Pan.swift` draws by the same rule.
     static func stillDistance(_ p: SIMD2<Float>, _ a: SIMD2<Float>, _ b: SIMD2<Float>, ring: Float = RippleLaw.ring) -> Float {
         let f = difference(p, a, b), line = ((f / ring).rounded(.down) + 0.5) * ring
         guard abs(line) < simd_length(a - b) else { return .infinity }          // the difference is never more than the lamps are apart: there is no such line
