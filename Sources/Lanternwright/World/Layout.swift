@@ -456,6 +456,19 @@ enum LampsLayout {
         return (0..<n).map { k in let a = s.z0 + run * Float(k), b = a + run; return Slab(x0: -s.half, x1: s.half, z0: min(a, b), z1: max(a, b), top: s.y0 + rise * (Float(k) + 0.5)) }
     }
 
+    /// F14.11: the walls of the two tall stairs keep the eye off the stone with a row of round posts sunk in them, not with a narrower floor: a body that comes too near is eased inward and goes on. Down where the wall stands over the eye
+    /// (feet under `wallEye`) the row is flush with the wall; above, it draws back until, a metre higher, it is out of reach, so that nothing takes hold suddenly. The lower point's walls never reach the eye and need none.
+    static let wallRound: Float = 0.6, wallEye: Float = 2.3
+    static let wallRounds: [SIMD2<Float>] = stairs.filter { $0.half > 1 }.flatMap { st -> [SIMD2<Float>] in
+        let dir: Float = st.z1 > st.z0 ? 1 : -1, foot = st.z1 > st.z0 ? 35.2 : st.z1          // (the gate's walls run on past the stair, over its stone foot)
+        return (0..<40).flatMap { k -> [SIMD2<Float>] in
+            let z = foot - dir * (wallRound + 0.3 * Float(k)), feet = min(st.y1, st.y0) + max(0, (st.z1 - z) * dir) * (st.y0 - st.y1) / abs(st.z1 - st.z0)
+            guard feet < wallEye + 1 else { return [] }
+            let x = st.half + wallRound + Player.radius * smoothstep(wallEye, wallEye + 1, feet)
+            return [SIMD2(-x, z), SIMD2(x, z)]
+        }
+    }
+
     /// No step down of more than this: nobody walks off a point's edge onto the salt.
     static let maxDrop: Float = 0.6
     /// Pages (plan appendix): the landing (one on each side), the lower point, the upper point, the hull.

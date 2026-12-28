@@ -39,7 +39,8 @@ enum SelfTest {
             { r.runPlantedClues() }, { r.runIlseSite() }, { r.runOrenSite() }, { r.runVantage() }, { r.runTideMarks() }, { r.runPageArt() },
             { r.runIlseRoute() }, { r.runOrenRoute() }, { r.runNoKnowledge() }, { r.runPlateGlow() }, { r.runA10() }, { r.runB7() },
             { r.runColumns(device: device) }, { r.runColumnPuzzle() }, { r.runHonest() }, { r.runGrounded(device: device) }, { r.runCoplanar(device: device) }, { r.runBeams(device: device) },
-            { r.runF12() }, { r.runTwoLamps() }, { r.runTwoLampsPlay() }, { r.runDomeWay() }, { r.runForkMark() },
+            { r.runF12() }, { r.runTwoLamps() }, { r.runTwoLampsPlay() },
+            { r.runTwoLampsFeel() }, { r.runDomeWay() }, { r.runForkMark() },
         ]
         // `SELFTEST_SHARD=i/n` runs every n-th part from the i-th (0-based): n processes with i = 0..<n run every check once, side by side (scripts/selftest-shards.sh).
         let shard = (ProcessInfo.processInfo.environment["SELFTEST_SHARD"] ?? "").split(separator: "/").compactMap { Int($0) }

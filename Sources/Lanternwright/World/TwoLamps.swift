@@ -99,12 +99,10 @@ enum TwoLamps {
             for s in [-1, 1] as [Float] { way(SIMD2(s * 14, 93), SIMD2(s * 4.6, 80), 1.5); way(SIMD2(s * 4.6, 80), SIMD2(s * 1.2, 72.5), 1.5) }
             way(SIMD2(0, 71.5), SIMD2(0, 63.6), 1.5); way(SIMD2(0, 24.4), SIMD2(0, 21.2), 4)
         }
-        for s in LampsLayout.slabs {
-            var h = SIMD2((s.x1 - s.x0) / 2, (s.z1 - s.z0) / 2)
-            if s.z0 == 33.6 { h.x = 1.65 }                                   // between the gate's walls: the eye keeps clear of the stone
-            scene.platforms.append(.init(center: SIMD2((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), halfSize: h, top: s.top))
-        }
-        for st in LampsLayout.stairs { scene.walkables.append(Walkable(a: SIMD2(0, st.z0), b: SIMD2(0, st.z1), halfWidth: st.half - 0.35, y0: st.y0, y1: st.y1, surface: .stone)) }
+        for s in LampsLayout.slabs { scene.platforms.append(.init(center: SIMD2((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), halfSize: SIMD2((s.x1 - s.x0) / 2, (s.z1 - s.z0) / 2), top: s.top)) }
+        // F14.11 (#174): what is drawn as a stair is stair, over its whole width. (The strips were 0.35 m narrower on each side, and beyond them the ground was the pan's floor: a player there was refused every step, on treads they could see.)
+        for st in LampsLayout.stairs { scene.walkables.append(Walkable(a: SIMD2(0, st.z0), b: SIMD2(0, st.z1), halfWidth: st.half, y0: st.y0, y1: st.y1, surface: .stone)) }
+        for w in LampsLayout.wallRounds { scene.colliders.addCylinder(center: w, radius: LampsLayout.wallRound, minY: -1, maxY: LampsLayout.upperTop - 0.1) }
 
         // The basin: a bowl to look down into, its two floats on a gallows, and the lever that lowers the second.
         let c = LampsLayout.basin, r = LampsLayout.basinRadius, wy = LampsLayout.basinWater
@@ -293,7 +291,7 @@ enum TwoLamps {
         let ride = 1.3 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate
         at("tl_gate", translation(SIMD3(0, up, LampsLayout.gateZ)))
         at("tl_gate_float", translation(SIMD3(LampsLayout.gateFloat.x, up - 0.25, LampsLayout.gateFloat.y)))
-        for i in scene.colliders.cylinders.indices where scene.colliders.cylinders[i].center.y == LampsLayout.gateZ { scene.colliders.cylinders[i].minY = l.gate > 0.8 ? 50 : -1; scene.colliders.cylinders[i].maxY = l.gate > 0.8 ? 51 : 2.6 }
+        for i in scene.colliders.cylinders.indices where scene.colliders.cylinders[i].center.y == LampsLayout.gateZ && abs(scene.colliders.cylinders[i].center.x) < LampsLayout.gateHalf { scene.colliders.cylinders[i].minY = l.gate > 0.8 ? 50 : -1; scene.colliders.cylinders[i].maxY = l.gate > 0.8 ? 51 : 2.6 }
 
         // The bell.
         let swing = translation(SIMD3(LampsLayout.bell.x, LampsLayout.bellPivot, LampsLayout.bell.y)) * rotationZ(LampsLayout.bellSwing * l.swing * sin(beat))
