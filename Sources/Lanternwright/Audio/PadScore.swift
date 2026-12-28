@@ -16,11 +16,11 @@ struct PadScore {
         [ToneTable.droneHz[0], ToneTable.stoneHz[0], ToneTable.stoneHz[1]],                 // D3 D4 A4
         [ToneTable.droneHz[0], ToneTable.droneHz[1], ToneTable.droneThirdHz],               // back to the third
     ])
-    /// The Glass Wood: the five glass pillars D4 F#4 A4 C5 D5 (equal-tempered F#, and a C that makes the chord glassy and unresolved). The top voice walks F#4, A4, C5, A4.
+    /// The Glass Wood: the glass pillars D4 F#4 A4 B4 (equal-tempered F#, and a B that leaves the chord glassy and unresolved). The top voice walks F#4, A4, B4, A4.
     static let glassWood = PadScore(name: "glassWood", chords: [
         [ToneTable.glassHz[0] / 2, ToneTable.glassHz[2] / 2, ToneTable.glassHz[1]],        // D3 A3 F#4
         [ToneTable.glassHz[0] / 2, ToneTable.glassHz[1], ToneTable.glassHz[2]],            // D3 F#4 A4
-        [ToneTable.glassHz[0] / 2, ToneTable.glassHz[2], ToneTable.glassHz[3]],            // D3 A4 C5
+        [ToneTable.glassHz[0] / 2, ToneTable.glassHz[1], ToneTable.glassHz[3]],            // D3 F#4 B4
         [ToneTable.glassHz[2] / 2, ToneTable.glassHz[1], ToneTable.glassHz[2]],            // A3 F#4 A4
     ])
     /// The Tide Archive's slow chords (S04.1 placeholder until S04.4's own drone): the stones' tones an octave down, so it is the island's voice in a low register.

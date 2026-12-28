@@ -33,7 +33,7 @@ extension SelfTestRunner {
             check(tops.count >= 3 && tops.count <= 5, "pad (\(score.name)): the top voice walks 3 to 5 notes (\(tops.count))")
         }
         let vs = Set(PadScore.varrow.chords.flatMap { $0 }), gs = Set(PadScore.glassWood.chords.flatMap { $0 })
-        check(vs != gs && gs.contains(ToneTable.glassHz[3]) && !vs.contains(ToneTable.glassHz[3]) && vs.contains(ToneTable.droneThirdHz), "each world has its own tones: the home island sits in the stones' D with the just third, the Glass Wood adds its own C5 (the pillars' key)")
+        check(vs != gs && gs.contains(ToneTable.glassHz[3]) && !vs.contains(ToneTable.glassHz[3]) && vs.contains(ToneTable.droneThirdHz), "each world has its own tones: the home island sits in the stones' D with the just third, the Glass Wood adds its own B4 (the pillars' key)")
         check(PadScore.score(for: .varrow).name == "varrow" && PadScore.score(for: .glassWood).name == "glassWood", "the engine picks the score by world")
         // What is actually sounding sits on the notes: render the second half of the first chord and find each note's spectral peak within 40 cents.
         do {

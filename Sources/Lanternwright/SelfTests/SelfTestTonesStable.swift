@@ -34,6 +34,7 @@ extension SelfTestRunner {
 
     func runTonesStable() {
         guard name == "all" || name == "tones" else { return }
+        runConsonance()
         let sr: Float = 44100
         let lhPos = Layout.lighthouse + SIMD3<Float>(0, 26, 0)
         func renderLighthouse(start: Double, distances: [Float], secondsEach: Float) -> [Float] {
@@ -98,6 +99,101 @@ extension SelfTestRunner {
             let share = 2 * near * step * Float(slide.count) / sr / max(rms2, 1e-12)
             if name == "tones" { print("tones: slide energy near the tone: \(String(format: "%.3f", share)) (clock \(Int(start)) s)") }
             check(share > 0.5, "tones: during the slide the drone stays a tone (\(String(format: "%.2f", share)) of its energy within 0.96-1.01 of its pitch, not smeared by a chirp), with the clock at \(Int(start)) s")
+        }
+    }
+}
+
+/// F12.3 (#144-#146: "sometimes they do still shift to dissonance"): what sounds together agrees. The notes are read from the synth's own voices, the pad's score and the tone table, not from a list kept here.
+/// `TONES_WAV_DIR=<dir> --selftest tones` also writes one WAV per chime and per island, so a person can compare two builds.
+extension SelfTestRunner {
+    static var allChimes: [ChimeKind] { (0..<64).compactMap { ChimeKind(rawValue: $0) } }
+
+    /// The chimes each island can play (`AudioEngine`, the puzzles). The Wood has no buoy and no lamp's answer; the pillars and the shimmer are only there.
+    static func chimes(on world: WorldKind) -> [ChimeKind] {
+        let woodOnly: [ChimeKind] = [.glass0, .glass1, .glass2, .glass3, .glass4, .glassAmbient]
+        return world == .glassWood ? allChimes.filter { $0 != .buoy && $0 != .answer } : allChimes.filter { !woodOnly.contains($0) }
+    }
+
+    private static func islandSynth(_ world: WorldKind) -> AmbienceSynth {
+        let s = AmbienceSynth(sampleRate: 44100)
+        s.softIsland = world == .glassWood; s.windGain = 0; s.surfGain = 0; s.master = 1; s.buoyGain = 0.8
+        return s
+    }
+
+    /// Every note that can sound on an island, with who sounds it.
+    static func islandNotes(_ world: WorldKind) -> [(hz: Float, from: String)] {
+        let s = islandSynth(world)
+        var notes: [(hz: Float, from: String)] = []
+        for k in chimes(on: world) {
+            for _ in 0..<(k == .glassAmbient ? 64 : 1) { notes += s.voicesForTest(k).map { ($0.hz, "\(k)") } }          // the shimmer picks one of its notes at random
+        }
+        notes += PadScore.score(for: world).chords.flatMap { $0 }.map { ($0, "pad") }
+        notes += ToneTable.droneHz.map { ($0, "drone") } + [(ToneTable.droneThirdHz, "drone bloom")]                      // the stones' hums and the lit lighthouse are the drone's notes
+        var seen = Set<String>()
+        return notes.filter { seen.insert("\($0.hz) \($0.from)").inserted }.sorted { $0.hz < $1.hz }
+    }
+
+    static func noteName(_ hz: Float) -> String {
+        let n = Int((12 * log2(hz / 440)).rounded()) + 69
+        return ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][n % 12] + "\(n / 12 - 1)"
+    }
+
+    private func runConsonance() {
+        // Every partial of every chime that has a pitch is a whole multiple, 1 to 4, of its note.
+        for world in [WorldKind.varrow, .glassWood] {
+            let s = Self.islandSynth(world)
+            for k in Self.chimes(on: world) {
+                let ratios = s.voicesForTest(k).flatMap { $0.partials.map { $0.ratio } }
+                if ratios.isEmpty { continue }                                       // the door, the lens ring and the rumble are noise
+                check(ratios.allSatisfy { [1, 2, 3, 4].contains($0) }, "tones: \(world) \(k)'s partials are whole multiples of its note (\(Set(ratios).sorted()))")
+            }
+        }
+        // No semitone (or major seventh) and no tritone between any two notes of an island, octaves folded.
+        for world in [WorldKind.varrow, .glassWood] {
+            let notes = Self.islandNotes(world)
+            var sour: [String] = []
+            for i in notes.indices { for j in notes.indices where j > i {
+                let folded = (Int((12 * log2(notes[j].hz / notes[i].hz)).rounded()) % 12 + 12) % 12
+                if [1, 6, 11].contains(folded) { sour.append("\(Self.noteName(notes[i].hz)) \(notes[i].from) / \(Self.noteName(notes[j].hz)) \(notes[j].from)") }
+            } }
+            let by = Dictionary(grouping: notes, by: { Self.noteName($0.hz) }).map { ($0.value[0].hz, "\($0.key) (\($0.value.map { $0.from }.joined(separator: ", ")))") }.sorted { $0.0 < $1.0 }.map { $0.1 }
+            print("tones: \(world) can sound \(by.joined(separator: "; "))")
+            check(sour.isEmpty, "tones: no semitone and no tritone between any two notes that can sound on \(world) (\(notes.count) notes; \(sour.count) sour pairs\(sour.isEmpty ? "" : ": " + sour.prefix(6).joined(separator: "; ")))")
+        }
+        // The pillars D, A, D ring an octave under their stones; the stone's own pitch is plainly in each: as struck, and as heard over the first second (reverb and all).
+        for (k, stone) in [(ChimeKind.glass0, 0), (.glass2, 1), (.glass4, 2)] {
+            let hz = ToneTable.stoneHz[stone]
+            let v = Self.islandSynth(.glassWood).voicesForTest(k)[0]
+            let struck = (v.partials.first { abs($0.ratio * v.hz - hz) < 0.1 }?.gain ?? 0) / v.partials[0].gain
+            let x = Self.renderIsland(k, on: .glassWood, seconds: 1), mono = zip(x.l, x.r).map { 0.5 * ($0 + $1) }
+            let heard = (FootstepAnalysis.power(mono, hz) / FootstepAnalysis.power(mono, hz / 2)).squareRoot()
+            check(struck >= 0.55 && heard >= 0.55, "tones: pillar \(k) sounds its stone's own pitch (\(Self.noteName(hz))) at \(String(format: "%.2f", struck)) of its fundamental as struck and \(String(format: "%.2f", heard)) as heard (0.55 at least)")
+        }
+        if let dir = ProcessInfo.processInfo.environment["TONES_WAV_DIR"] { dumpTones(to: dir) }
+    }
+
+    static func renderIsland(_ kind: ChimeKind, on world: WorldKind, seconds: Float) -> (l: [Float], r: [Float]) { renderIsland([(0, kind)], on: world, seconds: seconds) }
+    static func renderIsland(_ strikes: [(at: Float, kind: ChimeKind)], on world: WorldKind, seconds: Float, pad: Float = 0) -> (l: [Float], r: [Float]) {
+        let s = islandSynth(world), n = Int(seconds * 44100)
+        s.padScore = PadScore.score(for: world); s.padGain = pad
+        var l = [Float](repeating: 0, count: n), r = l, due = strikes[...]
+        l.withUnsafeMutableBufferPointer { lp in r.withUnsafeMutableBufferPointer { rp in
+            var d = 0
+            while d < n {
+                while let next = due.first, next.at * 44100 <= Float(d) { s.play(next.kind); due.removeFirst() }
+                let c = min(512, n - d); s.render(frames: c, left: lp.baseAddress! + d, right: rp.baseAddress! + d); d += c
+            }
+        } }
+        return (l, r)
+    }
+
+    private func dumpTones(to dir: String) {
+        func write(_ x: (l: [Float], r: [Float]), _ file: String) { do { try AudioDump.writeWAV(left: x.l, right: x.r, sampleRate: 44100, to: "\(dir)/\(file).wav") } catch { check(false, "tones: cannot write \(file).wav: \(error)") } }
+        for world in [WorldKind.varrow, .glassWood] {
+            let kinds = Self.chimes(on: world).filter { !Self.islandSynth(world).voicesForTest($0).isEmpty }
+            for k in kinds { write(Self.renderIsland(k, on: world, seconds: 7), "\(world)-\(k)") }
+            // All of them ringing into each other over the pad: where a sour pair is heard.
+            write(Self.renderIsland(kinds.enumerated().map { (Float($0.offset) * 1.2, $0.element) }, on: world, seconds: Float(kinds.count) * 1.2 + 6, pad: 1), "\(world)-all-together")
         }
     }
 }

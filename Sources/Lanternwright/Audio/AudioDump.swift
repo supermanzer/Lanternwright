@@ -38,6 +38,12 @@ enum AudioDump {
             } }
             done += c
         }
+        try writeWAV(left: left, right: right, sampleRate: sr, to: path)
+    }
+
+    /// 16-bit stereo WAV.
+    static func writeWAV(left: [Float], right: [Float], sampleRate sr: Int, to path: String) throws {
+        let total = min(left.count, right.count)
         var data = Data()
         func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
         func u16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }

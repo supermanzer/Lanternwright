@@ -757,7 +757,7 @@ extension SelfTestRunner {
                 for v in x { let s0 = v + c * s1 - s2; s2 = s1; s1 = s0 }
                 return s1 * s1 + s2 * s2 - c * s1 * s2
             }
-            for (glassKind, hz, name) in [(ChimeKind.glass0, Float(293.66), "D4"), (.glass1, 369.99, "F#4"), (.glass2, 440.0, "A4"), (.glass3, 523.25, "C5"), (.glass4, 587.33, "D5")] {
+            for (glassKind, hz, name) in [(ChimeKind.glass0, Float(293.66), "D4"), (.glass1, 369.99, "F#4"), (.glass2, 440.0, "A4"), (.glass3, 493.88, "B4"), (.glass4, 587.33, "D5")] {
                 let x = render(glassKind)
                 check(energy(x, hz: hz / 2) > 15 * energy(x, hz: hz / 2 * 1.12) && energy(x, hz: hz / 2) > 2 * energy(x, hz: hz), "glass chime \(name) rings at its pitch, an octave down (\(hz / 2) Hz; it was \(hz) Hz)")
             }

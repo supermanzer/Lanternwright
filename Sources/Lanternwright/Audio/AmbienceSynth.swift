@@ -15,7 +15,7 @@ import Foundation
 /// The sounds the puzzle makes. Pitches are tuned to D: tide D4, wind A4, stone D5 (a rising open fifth/octave).
 enum ChimeKind: Int, Equatable {
     case tide, wind, stone, fail, ignite, rumble, lens
-    /// The five glass chimes at the Glass Wood's pool: D3, F#3, A3, C4, D4 (`ToneTable.glassRingHz`). Three of them (D, A, D) are the Varrow stones' notes, an octave down.
+    /// The five glass chimes at the Glass Wood's pool: D3, F#3, A3, B3, D4 (`ToneTable.glassRingHz`). Three of them (D, A, D) are the Varrow stones' notes, an octave down.
     case glass0, glass1, glass2, glass3, glass4
     case glassTick       // a small bright click for turning a mirror or changing a pane
     case glassAmbient    // a quiet random shimmer, as if the wind brushed the crystal trees
@@ -53,6 +53,13 @@ final class AmbienceSynth {
     var slideForTest: SlideSynth { slide }
     /// Selftest hooks: the delays (s) of the bell voices waiting or ringing, and how many one-shot buffers play.
     var chimeDelaysForTest: [Float] { chimes.map { $0.delay } }
+    /// F12.3: the notes a chime would sound, with their partials' ratios, gains and decays. Selftests only (it clears the voices).
+    func voicesForTest(_ kind: ChimeKind) -> [(hz: Float, partials: [(ratio: Float, gain: Float, decay: Float)])] {
+        chimes = []
+        startChime(kind)
+        defer { chimes = [] }
+        return chimes.map { ($0.f0, $0.partials.map { ($0.ratio, $0.gain, $0.decay) }) }
+    }
     var foleyCountForTest: Int { foleyVoices.count }
     func playFoley(_ buf: [Float], gain: Float = 1, pan: Float = 0) { if foleyVoices.count < 8 { foleyVoices.append(FoleyVoice(buf: buf, gain: gain, pan: pan)) } }
     private let waterLock = NSLock()
@@ -218,13 +225,12 @@ final class AmbienceSynth {
         feet = Footsteps(sampleRate: sampleRate)
     }
 
-    /// Inharmonic partials (ratios 2.76, 5.40, 8.93) are what make a struck bell or glass sound like metal and not a
-    /// flute: a bar's overtones are not whole multiples of its fundamental. Higher partials die faster, so the
-    /// tone starts bright and mellows as it rings out.
+    /// A struck bell: HARMONIC partials (1, 2, 3, 4), the higher ones dying faster, so the tone starts bright and mellows as it rings out. F12.3 (#146: "become dissonant as they fade"): these were the
+    /// inharmonic ratios of real metal (2.76, 5.40, 8.93), which sit between the notes; they rang on for seconds against the other tones.
     private func bell(_ f: Float, gain: Float, decayScale: Float = 1, delay: Float = 0, pan: Float = 0) -> ChimeVoice {
         ChimeVoice(delay: delay, f0: f, gain: gain, partials: [
-            Partial(ratio: 1.0, gain: 1.0, decay: 3.2 * decayScale), Partial(ratio: 2.76, gain: 0.42, decay: 2.2 * decayScale),
-            Partial(ratio: 5.40, gain: 0.18, decay: 1.4 * decayScale), Partial(ratio: 8.93, gain: 0.07, decay: 0.7 * decayScale),
+            Partial(ratio: 1.0, gain: 1.0, decay: 3.2 * decayScale), Partial(ratio: 2.0, gain: 0.42, decay: 2.2 * decayScale),
+            Partial(ratio: 3.0, gain: 0.18, decay: 1.4 * decayScale), Partial(ratio: 4.0, gain: 0.07, decay: 0.7 * decayScale),
         ], pan: pan)
     }
 
@@ -238,17 +244,38 @@ final class AmbienceSynth {
         return v
     }
 
-    private static let glassPitches = ToneTable.glassRingHz
+    /// Pillar `i`'s voice (and the matching receiver's): the soft glass voice with a strong second partial. A pillar sounds an octave under its stone, so the stone's own pitch is then plainly in it (F12.3, #144).
+    /// All five have it, or the timbre would tell the answer. The third partial is halved to pay for it: the top pillar's softness guard (#124) weighs what lies high.
+    private func pillarVoice(_ i: Int, gain: Float, pan: Float = 0) -> ChimeVoice {
+        var v = glassVoice(ToneTable.glassRingHz[i], gain: gain, pan: pan)
+        v.partials[1].gain = AmbienceSynth.pillarOctave; v.partials[1].decay = AmbienceSynth.pillarOctaveDecay[i]
+        v.partials[2].gain = 0.04
+        return v
+    }
+    static let pillarOctave: Float = 0.6
+    /// Seconds. The chime reverb answers A4 (440 Hz) about twice as strongly against A3 as it does the other pillars' octaves, so the A pillar's octave dies sooner: left at 2.6 s it is heard LOUDER than the note itself
+    /// (1.2 times over the first second), and the pillar seems to ring A4. At 0.45 s it is heard at 0.64, beside 0.57 for the two D pillars.
+    static let pillarOctaveDecay: [Float] = [2.6, 2.6, 0.45, 2.6, 2.6]
+
+    /// The buoy's bell. Harmonic like the others, but with a clear fourth partial (B6, near 2 kHz): being duller behind you than ahead is how the ear tells front from back (#70), and that needs something high to take away.
+    /// The middle partials are weaker than `bell`'s to pay for it: the share of its power above 1.5 kHz (2.9 %) is what the old, inharmonic bell had.
+    private func buoyBell() -> ChimeVoice {
+        var v = bell(ToneTable.buoyBellHz, gain: 0.5, decayScale: 1.6)
+        v.partials[1].gain = 0.2; v.partials[2].gain = 0.08
+        v.partials[3].gain = 0.2; v.partials[3].decay = 3.5
+        v.positional = true
+        return v
+    }
 
     /// F11 A7 (#124, "that island's tones"): on the Glass Wood the receivers, the wrong note and the lamp-catching are the island's soft voice too, at the pillars' pitches
     /// (a receiver's tide, wind or stone rings exactly pillar 0, 2 or 4, so the island itself states which pillar is which stone). Varrow's own stones keep their bells.
     private func startIslandChime(_ kind: ChimeKind) -> Bool {
         let ring = ToneTable.glassRingHz
         switch kind {
-        case .tide:  chimes.append(glassVoice(ring[0], gain: 0.24, pan: -0.2))
-        case .wind:  chimes.append(glassVoice(ring[2], gain: 0.22))
-        case .stone: chimes.append(glassVoice(ring[4], gain: 0.20, pan: 0.2))
-        case .fail:          // a soft falling third, A3 to F#3 (B3 sat a semitone from the C pillar)
+        case .tide:  chimes.append(pillarVoice(0, gain: 0.20, pan: -0.2))
+        case .wind:  chimes.append(pillarVoice(2, gain: 0.185))
+        case .stone: chimes.append(pillarVoice(4, gain: 0.17, pan: 0.2))
+        case .fail:          // a soft falling third, A3 to F#3
             chimes.append(glassVoice(220.00, gain: 0.12, decayScale: 0.35))
             chimes.append(glassVoice(185.00, gain: 0.12, decayScale: 0.4, delay: 0.22))
         case .ignite:        // the D major of the lens, rolled upward
@@ -263,7 +290,7 @@ final class AmbienceSynth {
         switch kind {
         case .glass0, .glass1, .glass2, .glass3, .glass4:
             let i = kind.rawValue - ChimeKind.glass0.rawValue
-            chimes.append(glassVoice(AmbienceSynth.glassPitches[i], gain: 0.28, pan: Float(i) * 0.3 - 0.6))
+            chimes.append(pillarVoice(i, gain: 0.235, pan: Float(i) * 0.3 - 0.6))          // F12.3: 0.28 before the stronger octave; the same peak
         case .glassTick: chimes.append(glassVoice(587.33, gain: 0.12, decayScale: 0.03))
         case .glassAmbient:
             let pitches: [Float] = [293.66, 369.99, 440.0, 587.33]
@@ -271,9 +298,9 @@ final class AmbienceSynth {
         case .tide:  chimes.append(bell(ToneTable.stoneHz[0], gain: 0.30, pan: -0.2))
         case .wind:  chimes.append(bell(ToneTable.stoneHz[1], gain: 0.28, pan: 0.0))
         case .stone: chimes.append(bell(ToneTable.stoneHz[2], gain: 0.26, pan: 0.2))
-        case .fail:  // a soft falling minor third
-            chimes.append(bell(311.13, gain: 0.16, decayScale: 0.45))
-            chimes.append(bell(261.63, gain: 0.14, decayScale: 0.5, delay: 0.22))
+        case .fail:  // a soft fall, E4 to B3: neither is a stone's note, and neither is a semitone or a tritone from anything the island sounds (F12.3: it was D#4 to C4)
+            chimes.append(bell(329.63, gain: 0.16, decayScale: 0.45))
+            chimes.append(bell(246.94, gain: 0.14, decayScale: 0.5, delay: 0.22))
         case .ignite: // the three tones together, then a high shimmer: the lamp catching
             for (i, f) in [Float(293.66), 440.0, 587.33, 739.99, 880.0].enumerated() {
                 chimes.append(bell(f, gain: 0.17, decayScale: 1.8, delay: Float(i) * 0.14, pan: Float(i % 3) * 0.4 - 0.4))
@@ -286,11 +313,11 @@ final class AmbienceSynth {
             playFoley(Foley.doorLocked(strength: doorStrength, sampleRate: sampleRate), gain: 1, pan: 0)
         case .answer:
             for (i, f) in ToneTable.answerHz.enumerated() {
-                chimes.append(bell(f, gain: i == ToneTable.answerHz.count - 1 ? 0.24 : 0.2, decayScale: i == ToneTable.answerHz.count - 1 ? 2.0 : 1.4, delay: ToneTable.answerDelays[i], pan: 0.1 * Float(i % 2 == 0 ? 1 : -1)))
+                chimes.append(bell(f, gain: i == ToneTable.answerHz.count - 1 ? 0.24 : 0.2, decayScale: i == ToneTable.answerHz.count - 1 ? 1.3 : 1.2, delay: ToneTable.answerDelays[i], pan: 0.1 * Float(i % 2 == 0 ? 1 : -1)))
             }
         case .ringTurn: playFoley(Foley.ringTurn(sampleRate: sampleRate), gain: 1, pan: 0)
         case .rumble: rumbleLeft = 5.5
-        case .buoy: if buoyGain > 0.004 { var v = bell(ToneTable.buoyHz, gain: 0.5, decayScale: 1.6); v.positional = true; chimes.append(v) }
+        case .buoy: if buoyGain > 0.004 { chimes.append(buoyBell()) }
         }
         if chimes.count > 14 { chimes.removeFirst(chimes.count - 14) }
     }
@@ -539,7 +566,7 @@ final class AmbienceSynth {
                 else { gr *= (1 - 0.35 * side); buoyR = farLP * gr; buoyL = mono * gl }
                 let behind = max(0, -buoyFrontSm)                                                        // dull when it is behind (the ear's folds shade it)
                 if behind > 0.001 {
-                    let c = 1 - exp(-2 * .pi * (9000 - 6800 * behind) / sampleRate)
+                    let c = 1 - exp(-2 * .pi * (9000 - 8300 * behind) / sampleRate)          // F12.3: down to 700 Hz (was 2.2 kHz): the harmonic bell ends at 2 kHz, the old one went on to 3.5
                     backLPL += c * (buoyL - backLPL); backLPR += c * (buoyR - backLPR)
                     buoyL = buoyL * (1 - behind) + backLPL * behind; buoyR = buoyR * (1 - behind) + backLPR * behind
                 } else { backLPL = buoyL; backLPR = buoyR }
