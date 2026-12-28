@@ -69,7 +69,7 @@ extension SelfTestRunner {
         } }
         print("nearly: \(darkNear) of 1728 arrangements have a DARK receiver that is nearly reached (the glow can show)")
         check(MirrorCourt.nearness(mirrors: MirrorCourt.solutionMirrors, panes: MirrorCourt.solutionPanes) == [0, 0, 0], "nearly: the solved court reads nothing (all three are lit)")
-        check(MirrorCourt.nearness(mirrors: MirrorCourt.initialMirrors, panes: MirrorCourt.initialPanes) == [0, 0, MirrorCourt.nearOne] && oneNear > 500, "nearly: the court's own start has its third receiver one click from lit (and many arrangements read 1: \(oneNear))")
+        check(MirrorCourt.nearness(mirrors: MirrorCourt.initialMirrors, panes: MirrorCourt.initialPanes) == [0, MirrorCourt.nearOne, 0] && oneNear > 500, "nearly: the court's own start has its second receiver one click from lit (and many arrangements read 1: \(oneNear))")
         let nearShare = Double(anyNear) / Double(total)
         check(nearShare > 0.15 && nearShare < 0.95, "nearly: a slope, not a flood: \(Int(nearShare * 100)) % of the arrangements show some receiver nearly reached (\(Int(Double(oneNear) / Double(total) * 100)) % within one click)")
         if let g = arrive(.ilse) {

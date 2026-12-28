@@ -7,7 +7,7 @@ import simd
 /// The contract with the court logic (builder B): once per frame call `ReceiverGlow.set(scene, k, level:, color:)` for k in 0..<3.
 ///   - `level` 0 = dormant (a dull cold crystal, nothing arrives), 0...1 = light arriving (1 = fully lit); a fraction can be a fade-in or a flutter, B decides;
 ///   - `color` is the light that arrived: `GlassPuzzleProps.color(segmentColor)` (moonlight if no pane was met), so the crystal shows the colour the pane gave the beam;
-///   - `blaze: true` is the solved state: every crystal white-warm and brighter than any single hit.
+///   - `blaze: true` is the solved state. With a stone's colour the crystal keeps it, over a ring as bright as itself, so the order can still be read (F14.3); with plain moonlight it is white-warm.
 /// `cells` is the ONE place the crystals' court cells live: B's trace should end a beam on `cells[k]` for receiver k (change a cell here and the crystal moves with it; the cell must not be a mirror,
 /// pane or the prism cell). Nothing here touches the court logic; the old single orb `gw_receiver` is retired (B2).
 enum ReceiverGlow {
@@ -32,7 +32,7 @@ enum ReceiverGlow {
 
     /// The emissive (colour, strength) at a level: a dull crystal that only brightens above about a fifth of the level, so a flutter near 0 still reads as dark.
     static func emissive(level: Float, color: SIMD3<Float>, blaze: Bool) -> SIMD4<Float> {
-        if blaze { return SIMD4(blazeColor, blazeStrength) }
+        if blaze && color == GlassPuzzleProps.moonlight { return SIMD4(blazeColor, blazeStrength) }
         let l = min(max(level, 0), 1), u = l * l * (3 - 2 * l)
         let c = dormantColor + (deep(color) - dormantColor) * u
         return SIMD4(c, dormantStrength + (litStrength - dormantStrength) * u)
@@ -45,9 +45,9 @@ enum ReceiverGlow {
         let hue = GlassPuzzleProps.light(color, peak: 1), luma = 0.2126 * hue.x + 0.7152 * hue.y + 0.0722 * hue.z
         return hue * (litPeak * min(1, litLumaCap / luma) / litStrength)
     }
-    /// The crystal's glass when fully woken by light `color`: tinted with the stone's hue, so the moonlight on its faces does not wash the hue out. White for plain moonlight and the solved blaze.
-    static func litTint(_ color: SIMD3<Float>, blaze: Bool = false) -> SIMD4<Float> {
-        blaze || color == GlassPuzzleProps.moonlight ? SIMD4(1, 1, 1, 1) : SIMD4(GlassPuzzleProps.light(color, peak: 1, power: 2), 1)
+    /// The crystal's glass when fully woken by light `color`: tinted with the stone's hue, so the moonlight on its faces does not wash the hue out. White for plain moonlight.
+    static func litTint(_ color: SIMD3<Float>) -> SIMD4<Float> {
+        color == GlassPuzzleProps.moonlight ? SIMD4(1, 1, 1, 1) : SIMD4(GlassPuzzleProps.light(color, peak: 1, power: 2), 1)
     }
 
     /// A10 (Q102): the NEAR channel, a beam that nearly reaches the crystal (`near` 0...1, builder B's per-receiver value). It is a different thing from lit, not a dimmer lit: the crystal body stays dark glass with only a faint
@@ -65,13 +65,13 @@ enum ReceiverGlow {
         guard (0..<count).contains(k) else { return }
         var e = emissive(level: level, color: color, blaze: blaze)
         let l = min(max(level, 0), 1), u = blaze ? 1 : l * l * (3 - 2 * l)
-        var ringE = SIMD4(e.x, e.y, e.z, blaze ? 3.0 : e.w * 0.45), lift = u
+        var ringE = SIMD4(e.x, e.y, e.z, blaze ? min(e.w, 3.0) : e.w * 0.45), lift = u
         if near > 0 {
             let n = nearEmissive(near: near, color: color), nu = min(max(near, 0), 1)
             if n.body.w > e.w { e = n.body; lift = max(lift, nearTintLift * nu * nu * (3 - 2 * nu)) }
             if n.ring.w > ringE.w { ringE = n.ring }
         }
-        scene.update(name(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = dormantTint + (litTint(color, blaze: blaze) - dormantTint) * lift }
+        scene.update(name(k)) { $0.uniforms.emissive = e; $0.uniforms.tint = dormantTint + (litTint(color) - dormantTint) * lift }
         scene.update(ringName(k)) { $0.uniforms.emissive = ringE }
     }
 

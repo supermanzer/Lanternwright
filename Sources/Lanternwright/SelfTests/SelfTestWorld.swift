@@ -589,7 +589,7 @@ extension SelfTestRunner {
             check(MirrorCourt.receivers.count == 3 && Set(MirrorCourt.receiverColors) == [0, 1, 2] && MirrorCourt.receivers.allSatisfy { r in !occupied.contains { $0 == r } } && Set(MirrorCourt.receivers.map { "\($0.c),\($0.r)" }).count == 3,
                   "three receivers, one tuned to each colour, on cells of their own (not a mirror, a pane or the prism)")
 
-            // Exhaustive: all 4^3 mirror states x 3^3 pane colours terminate, and exactly ONE of the 1728 lights all three, which is not the stones' order of colours.
+            // Exhaustive: all 4^3 mirror states x 3^3 pane colours terminate, and exactly ONE of the 1728 lights all three.
             var solutions: [([Int], [Int])] = [], byLit = [0, 0, 0, 0]
             for a in 0..<4 { for b in 0..<4 { for c in 0..<4 {
                 for x in 0..<3 { for y in 0..<3 { for z in 0..<3 {
@@ -601,7 +601,12 @@ extension SelfTestRunner {
             check(solutions.count == 1 && solutions[0].0 == MirrorCourt.solutionMirrors && solutions[0].1 == MirrorCourt.solutionPanes,
                   "exactly one of the 1728 arrangements lights all three (\(solutions.count) found); settings lighting 0, 1, 2, 3 receivers: \(byLit)")
             check(byLit[1] > 100 && byLit[2] > 5 && byLit[2] < byLit[1], "partial lights are common enough to reason from: a player sees one or two crystals light on the way (\(byLit[1]) settings light one, \(byLit[2]) light two)")
-            check(MirrorCourt.solutionPanes != [0, 1, 2] && MirrorCourt.solutionPanes != [0, 1, 2].reversed(), "the answer is not the stones' order of colours (design rules D1/D4: the court no longer repeats it)")
+            // F14.3 (#163, #164): read the way the light runs, the solved court is the wall: the same shapes' colours in the same order, on glass and crystal. The arrangement that solved it before F14 does not.
+            let wall = StoneID.allCases.map(\.color)
+            func colours(_ ks: [Int]) -> [SIMD3<Float>] { ks.map { GlassPuzzleProps.color($0) } }
+            check(colours(sol.panesMet) == wall && colours(sol.litOrder.map { MirrorCourt.receiverColors[$0] }) == wall && sol.arrivals == [[0], [1], [2]], "following the light, the glass and then the crystals read tide, wind, stone, as the wall does (glass \(sol.panesMet), crystals \(sol.litOrder))")
+            let old = MirrorCourt.trace(mirrors: MirrorCourt.solutionMirrors, panes: [1, 2, 0])
+            check(!old.solved && old.litCount == 0 && colours(old.panesMet) != wall, "the old answer (wind, stone, tide) lights nothing now (\(old.litCount) lit)")
 
             // Any single click away from the solution is not solved (so there are no cheap near-misses), and the start is not one click from it either.
             var oneAway = 0
@@ -651,19 +656,19 @@ extension SelfTestRunner {
 
             // P02.1: the six clicks of the careful solution, one at a time: the crystals light and go dark live as the beam finds and loses them, each with its own tone; the last one lights the court.
             func lit(_ g: Game) -> [Bool] { g.glass!.receiversLit }
-            check(lit(g) == [false, true, false], "at the start one crystal (the wind's) is already lit, so the player sees what lighting means")
+            check(lit(g) == [true, false, false], "at the start one crystal (the tide's) is already lit, so the player sees what lighting means")
             _ = g.drainEvents()
-            g.glass!.click("gw_mirror_1")                                                                       // 0 -> 1: the beam swings away from the wind crystal
-            check(lit(g) == [false, false, false] && !chimes(g.drainEvents()).contains(.wind), "turning a mirror away puts a crystal out, silently (only the tick)")
-            g.glass!.click("gw_mirror_2"); g.glass!.click("gw_mirror_2")                                        // 1 -> 3, passing the setting that relights the wind crystal
-            check(g.glass!.mirrors == MirrorCourt.solutionMirrors && lit(g) == [true, false, false], "the mirrors right: the tide crystal is lit (and the wind one is not, the panes are still wrong)")
+            g.glass!.click("gw_mirror_1")                                                                       // 0 -> 1: the beam swings away from the tide crystal
+            check(lit(g) == [false, false, false] && !chimes(g.drainEvents()).contains(.tide), "turning a mirror away puts a crystal out, silently (only the tick)")
+            g.glass!.click("gw_mirror_2"); g.glass!.click("gw_mirror_2")                                        // 1 -> 3, passing the setting that relights the tide crystal
+            check(g.glass!.mirrors == MirrorCourt.solutionMirrors && lit(g) == [false, false, true], "the mirrors right: the stone crystal is lit (and the tide one is not, the panes are still wrong)")
             let evs1 = chimes(g.drainEvents())
-            check(evs1.filter { [.tide, .wind, .stone].contains($0) } == [.wind, .tide], "each crystal rang its own tone the turn it lit: the wind's on the first turn, the tide's on the second (\(evs1.filter { [.tide, .wind, .stone].contains($0) }))")
+            check(evs1.filter { [.tide, .wind, .stone].contains($0) } == [.tide, .stone], "each crystal rang its own tone the turn it lit: the tide's on the first turn, the stone's on the second (\(evs1.filter { [.tide, .wind, .stone].contains($0) }))")
             check(!g.state.has("gw_mirrors") && MirrorCourt.trace(mirrors: g.glass!.mirrors, panes: g.glass!.panes).reachedReceiver, "right mirrors, wrong glass: not solved, and the beam does reach crystals")
-            g.glass!.click("gw_pane_0"); g.glass!.click("gw_pane_0")                                            // 2 -> 0 -> 1
-            check(lit(g) == [true, true, false] && !g.state.has("gw_mirrors"), "two crystals lit is still not solved")
+            g.glass!.click("gw_pane_0"); g.glass!.click("gw_pane_0")                                            // 1 -> 2 -> 0
+            check(lit(g) == [true, false, true] && !g.state.has("gw_mirrors"), "two crystals lit is still not solved")
             _ = g.drainEvents()
-            g.glass!.click("gw_pane_1")                                                                         // 1 -> 2
+            g.glass!.click("gw_pane_1")                                                                         // 0 -> 1
             check(g.state.has("gw_mirrors") && g.glass!.panes == MirrorCourt.solutionPanes && lit(g) == [true, true, true], "all three lit at once solves the mirror court (six clicks, the fewest possible)")
 
             // The reward plays out over a few seconds.

@@ -314,7 +314,7 @@ final class GlassWoodLogic: WorldPuzzle {
     private func applyReceiverGlow(_ k: Int, time: Float) {
         let level = receiverGlow[k]
         let near = GlassWoodLogic.nearGlow && !mirrorsSolved ? receiverNear[k] : 0
-        if mirrorsSolved { ReceiverGlow.set(scene, k, level: 1, blaze: true); return }
+        if mirrorsSolved { ReceiverGlow.set(scene, k, level: 1, color: GlassPuzzleProps.color(MirrorCourt.receiverColors[k]), blaze: true); return }
         if level > 0.02 { ReceiverGlow.set(scene, k, level: level, color: GlassPuzzleProps.color(MirrorCourt.receiverColors[k]), near: near); return }
         if let a = trace.arrivals[k].last {                    // reached by the wrong colour: a dull, uneven flutter of what arrived
             ReceiverGlow.set(scene, k, level: 0.22 + 0.08 * sin(time * 9), color: GlassPuzzleProps.color(a), near: near)
@@ -362,7 +362,7 @@ final class GlassWoodLogic: WorldPuzzle {
             scene.update("gw_mirror_\(k)") { $0.uniforms.model = m }
         }
         // The receivers: dark (tinted with the colour each is tuned to) until light arrives; a wrong colour shows a dull flutter of the colour that arrived;
-        // the right colour LIGHTS the crystal in its own colour and holds it for as long as the beam stays; all lit and solved: they blaze.
+        // the right colour LIGHTS the crystal in its own colour and holds it for as long as the beam stays; all lit and solved: they stay in their own colours, over bright rings (F14.3).
         for k in 0..<MirrorCourt.receivers.count {
             let target: Float = mirrorsSolved || trace.lit(k) ? 1 : 0
             receiverGlow[k] += (target - receiverGlow[k]) * min(1, 8 * Game.tick)
@@ -372,7 +372,7 @@ final class GlassWoodLogic: WorldPuzzle {
             let h = max(columnGrowth * GlassWoodLogic.columnHeight, 0.01)
             let pulse = 6 + 1.5 * sin(time * 1.7)
             scene.update("gw_column") {
-                $0.uniforms.model = translation(MirrorCourt.world(MirrorCourt.receiver)) * scaling(SIMD3(1, h, 1))
+                $0.uniforms.model = translation(MirrorCourt.world(MirrorCourt.receiver) + SIMD3(0, GlassPuzzleProps.courtColumnBase, 0)) * scaling(SIMD3(1, h, 1))
                 $0.uniforms.emissive = SIMD4(0.9, 0.95, 1.0, pulse)
             }
         }

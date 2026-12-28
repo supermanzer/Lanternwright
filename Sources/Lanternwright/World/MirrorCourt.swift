@@ -8,8 +8,10 @@ import simd
 ///
 /// P02.1 (plan P02 section 3, Q49): there are three RECEIVING CRYSTALS, each tuned to one colour (shown on the crystal and echoed by the mural's three
 /// glyphs, left to right). The beam passes THROUGH a crystal (it does not stop there); a crystal LIGHTS the instant the beam reaches it in its own colour,
-/// in any order and for as long as it does. The court is solved when all three are lit at once. So the player can reason from partial lights, and the
-/// answer is no longer a colour ORDER (the old rule repeated the stones' order: design rules D1 and D4).
+/// in any order and for as long as it does. The court is solved when all three are lit at once. So the player can reason from partial lights.
+///
+/// F14.3 (#163, #164): the light must also MEET the colours in the order the wall and pages 5 and 6 give: tide, wind, stone. Follow it from the prism: tide pane, tide crystal, wind pane, wind crystal,
+/// stone pane, stone crystal. (P02.1 had tuned the crystals so that the answer was wind, stone, tide, which contradicted the page.)
 enum MirrorCourt {
     static let size = 5
     static let cell: Float = 5
@@ -18,17 +20,17 @@ enum MirrorCourt {
     static let source: Cell = (0, 4)
     static let mirrorCells: [Cell] = [(3, 4), (3, 1), (0, 1)]
     static let paneCells: [Cell] = [(1, 4), (3, 3), (2, 1)]
-    /// The three receiving crystals and the colour each is tuned to (tide, wind, stone, west to east as the mural reads). `receiver` is the first: the page and the column of light stay by it.
-    static let receivers: [Cell] = [(0, 3), (2, 4), (3, 2)]
+    /// The three receiving crystals in the order the light meets them in the solved court, and the colour each is tuned to (tide, wind, stone, as the mural reads). `receiver` is the last, where the light arrives: page 6 and the column of light are by it.
+    static let receivers: [Cell] = [(2, 4), (3, 2), (0, 3)]
     static let receiverColors = [0, 1, 2]
-    static let receiver: Cell = receivers[0]
+    static let receiver: Cell = receivers[2]
 
     /// The one arrangement that lights all three (found by exhaustive search over the 1728, `mirrors` selftest; it is the same one whatever the order the player lights them in).
     static let solutionMirrors = [3, 1, 3]
-    static let solutionPanes = [1, 2, 0]
+    static let solutionPanes = [0, 1, 2]
     /// Where the player finds the court: one receiver already lit, a second touched by the wrong colour, nothing solved, no single click solves it, and a careful player needs six clicks.
     static let initialMirrors = [3, 0, 1]
-    static let initialPanes = [2, 1, 0]
+    static let initialPanes = [1, 0, 2]
 
     static func world(_ cell: Cell) -> SIMD3<Float> {
         let c = GlassLayout.mirrorCourt
@@ -58,6 +60,8 @@ enum MirrorCourt {
         /// Pane colours in the order the beam met them.
         var panesMet: [Int] = []
         /// For each receiver, the colours of the light that reached it, in order (empty: dark). A receiver is LIT when one of them is its own colour.
+        /// The receivers the light lit, in the order it met them.
+        var litOrder: [Int] = []
         var arrivals: [[Int]] = Array(repeating: [], count: MirrorCourt.receivers.count)
         func lit(_ k: Int) -> Bool { arrivals[k].contains(MirrorCourt.receiverColors[k]) }
         var litCount: Int { (0..<MirrorCourt.receivers.count).filter(lit).count }
@@ -106,6 +110,7 @@ enum MirrorCourt {
             }
             if let k = receivers.firstIndex(where: { $0 == pos }) {      // the beam passes through a receiving crystal and goes on
                 t.arrivals[k].append(color)
+                if color == receiverColors[k], !t.litOrder.contains(k) { t.litOrder.append(k) }
             }
             if let k = mirrorCells.firstIndex(where: { $0 == pos }) {
                 let nd = reflect(dir, state: mirrors[k])

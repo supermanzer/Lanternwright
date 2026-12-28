@@ -365,6 +365,7 @@ The ring of every lens (islet, Glass Wood return, both Archive quays) now glows 
 *Consequence for page wording (not applied, drafts in `docs/plans/P02-page-drafts.md`):* page 6 says "I set them by the order on the wall ... Water, wind, stone. When the beam arrives in that order, the wood answers", which is no longer true of the court (it is still the order of the plates, until P02.3). Page 5's "water, wind, stone. They mean something here too" still reads true (it names the colours). The mural's three glyphs now work as a legend (which colour each crystal wants), not as an order.
 *Integration:* builder A's `ReceiverGlow` crystals (A2) are the receivers: `ReceiverGlow.cells` now IS `MirrorCourt.receivers` (A's default cells in the east column are replaced; the old single orb and my interim orbs are gone) and `GlassWoodLogic.applyReceiverGlow` drives `ReceiverGlow.set` (lit = the crystal's own colour, a wrong colour flickers dimly, solved = blaze). A dormant crystal does not show which colour it is tuned to; the mural's three glyphs (west to east) are the legend. The lit-crystal tone is a stone chime that no person has heard in this role.
 *Where it lives:* `MirrorCourt` (`receivers`, `receiverColors`, `solution*`, `initial*`, `Trace.lit`), `GlassWoodLogic.retrace` and `applyReceiverGlow`, `SelfTestWorld` (`mirrors`, `mirrorgame`; the greedy solver), frames `shots/b2-high0..3.png`.
+*Superseded 2026-12-28 by Q190 (F14.3): the court follows the page again.*
 *What changes if the answer differs:* the receiver cells and colours and the two solution arrays (the search in the `mirrors` selftest proves uniqueness again); `court0..court2` screenshot states follow.
 *Status:* open.
 
@@ -821,3 +822,11 @@ Every note on Varrow and in the Glass Wood is now one of D, E, F#, A, B: no two 
 - Left as it was: the drone's F# is a pure third, 14 cents under the lens's F#, so the two pulse slowly (about 3 times a second) if they overlap.
 Default: as above. If the bells have lost too much metal, say so; some can come back in the first moment of the strike without lasting into the fade.
 *Status:* answered (the A pillar, 2026-12-28). How it all sounds is still for the user's ear.
+
+### Q190 (2026-12-28, F14.3): the Glass Wood's court keeps the page's order (replaces Q77)
+Decided by the user in F14: the court changes and the page stays. Following the light from the prism, the solved court now reads **tide pane, tide crystal, wind pane, wind crystal, stone pane, stone crystal**: tide, wind, stone, which is "Water, wind, stone" on page 6. Before, it read wind, stone, tide.
+- **No words changed.** Pages 5 and 6 are as they were, and are now true of the court.
+- The three crystals and the three panes stand where they stood; only which colour belongs to which changed. It is still one answer in 1728 and six clicks from the start.
+- The solved crystals keep their own colours over brighter rings. They used to turn white, which hid the order. The column of light stands on the last crystal's tip, because from the floor it hid that crystal.
+- A solved save stays solved and shows the new arrangement.
+- *For you:* the court now gives its order on page 6, which the puzzle graph reports as a rule break (`G10 mirror-court page 5`, pinned as intended). Say if you would rather the page gave less.

@@ -5,6 +5,8 @@ import simd
 enum GlassPuzzleProps {
     static let beamHeight: Float = 1.25
     static let beamSegments = 16
+    /// The column of light stands on the last crystal's tip: from the floor it hid that crystal and its colour (F14.3, #163).
+    static let courtColumnBase: Float = 2.75
     static let moonlight = SIMD3<Float>(0.85, 0.92, 1.0)
 
     /// Colour of pane/beam colour index 0...2: the same colours as the Varrow stones (tide cyan, wind green, stone amber).
@@ -166,7 +168,7 @@ enum GlassPuzzleProps {
         var column = MeshBuilder()
         column.cylinder(radiusTop: 0.28, radiusBottom: 0.5, height: 1, segments: 10, smooth: true, caps: false, surface: Surface(color: SIMD3(1, 1, 1), roughness: 0.5))
         scene.add("gw_column", mesh: column.build(device: device, label: "column"),
-                  uniforms: ObjectUniforms(model: translation(MirrorCourt.world(MirrorCourt.receiver)) * scaling(SIMD3(1, 0.001, 1)), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(0.9, 0.95, 1.0, 7)),
+                  uniforms: ObjectUniforms(model: translation(MirrorCourt.world(MirrorCourt.receiver) + SIMD3(0, courtColumnBase, 0)) * scaling(SIMD3(1, 0.001, 1)), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(0.9, 0.95, 1.0, 7)),
                   hidden: true)
 
         ReceiverGlow.add(to: scene, device: device)         // P02.1: the three receiving crystals (dark until B's court logic drives them)

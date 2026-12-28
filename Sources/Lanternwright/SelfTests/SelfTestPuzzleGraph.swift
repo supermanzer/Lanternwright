@@ -11,12 +11,12 @@ extension SelfTestRunner {
     static let pinnedPuzzleBreaks: [String] = [
         "G3 page 6",
         "G4 stones page 2", "G4 stones page 3",
-        "G5 archive-gates+chime-pool+stones",
+        "G5 archive-gates+chime-pool+mirror-court+stones",          // F14.3: the user wants the court to keep the stones' order, as its page and wall say (#163, #164)
         "G6 archive-catalogue", "G6 archive-orrery",
         "G7 lens-ring senses",
         "G8 stones clues", "G8 archive-marks clues",
         "G9 archive-gates+lens-ring", "G9 chime-pool+door-plates+stones",          // F11 B4: the door is answered by ear, a third hearing puzzle (the user asked for the ringing to be the clue)
-        "G10 stones page 3",
+        "G10 stones page 3", "G10 mirror-court page 5",          // F14.3: page 5 names the order and the court keeps it, as the user asked
     ].sorted()
 
     // MARK: Synthetic graphs
@@ -153,7 +153,7 @@ extension SelfTestRunner {
         func answer(_ id: String) -> [String] { g.node(id)?.answer ?? [] }
         check(answer("stones") == LighthousePuzzle.order.map(\.name), "puzzlegraph: the stones' answer is LighthousePuzzle.order")
         check(answer("door-plates") == TonePlatePuzzle.order.map { StoneID(rawValue: $0)!.name }, "puzzlegraph: the plates' answer is TonePlatePuzzle.order")
-        check(answer("mirror-court") == MirrorCourt.solutionPanes.map { StoneID(rawValue: $0)!.name }, "puzzlegraph: the mirror court's answer is its pane colours (P02.1: no longer the stones' order, and no page states it)")
+        check(answer("mirror-court") == MirrorCourt.solutionPanes.map { StoneID(rawValue: $0)!.name }, "puzzlegraph: the mirror court's answer is its pane colours (F14.3: tide, wind, stone, as the wall and pages 5 and 6 say)")
         check(answer("chime-pool") == GlassWoodLogic.chimeSolution.map { StoneID(rawValue: [0, 2, 4].firstIndex(of: $0)!)!.name }, "puzzlegraph: the chimes' answer is the chime indices read as the stones' tones")
         check(answer("archive-pipes") == StoneID.allCases.map(\.name) && answer("archive-gates-beam") == answer("archive-pipes"), "puzzlegraph: the gates open tide, wind, stone, by either way (Ilse's pipes, Oren's ring)")
 
