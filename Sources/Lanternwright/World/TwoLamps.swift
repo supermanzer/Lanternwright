@@ -7,9 +7,29 @@ struct LampsLook {
     enum Lantern { case hull, hand, cradle }
     var side: PageAuthor = .ilse
     var pans = LampsLook.asFound(.ilse)
-    /// Each lamp's rings: 0 none, 1 all the way across, 2 died away again (`PanShaders`).
-    var rings: [[Float]] = [[0, 0], [0, 0]]
-    var basinDown = false, basinRings: [Float] = [1, 0], basinKnit: Float = 0
+    /// A lamp's rings: how far the first has run from it (`front`) and, once it is lifted, how far the last (`tail`), each 0...1 of the pan's reach. The two are apart so that rings cut short still run out across the water.
+    struct Rings: Equatable {
+        var front: Float = 0, tail: Float = 0
+        init(full: Bool = false) { front = full ? 1 : 0 }
+        /// The rings come up and die away over this share of the reach, not at a line.
+        static let edge: Float = 0.25
+        mutating func step(_ dt: Float, on: Bool, seconds: Float) {
+            guard on || front > 0 else { return }
+            if front < 1 { front = min(1, front + dt / seconds) }
+            if !on || tail > 0 { tail += dt / seconds * (on ? 3 : 1); if tail >= 1 { front = 0; tail = 0 } }
+        }
+        /// 0...1: how much of them there is at `d` metres (`pan_on` in Pan.swift is the same).
+        func amount(_ d: Float, _ reach: Float) -> Float {
+            let w = Self.edge * reach
+            return smoothstep(0, 1, (front * (reach + w) - d) / w) * (1 - smoothstep(0, 1, (tail * (reach + w) - d) / w))
+        }
+        /// Both in one number, for the shader: the tail in thousandths before the point, the front after it.
+        var packed: Float { (tail * 1000).rounded() + min(front, 1) * 0.999 }
+    }
+    var rings = [[Rings(), Rings()], [Rings(), Rings()]]
+    /// Each lamp (and the basin's second float) on its way: 0 in the water, 1 hung up.
+    var raised = [[Glide(1), Glide(1)], [Glide(1), Glide(1)]], basinRaised = Glide(1)
+    var basinDown = false, basinRings = [Rings(full: true), Rings()], basinKnit: Float = 0
     /// The gate, 0 shut to 1 latched open, and how hard the water moves at its float and at the bell (eased: heavy things take a few beats).
     var gate: Float = 0, bob: Float = 0, swing: Float = 0
     var lantern = Lantern.hull
@@ -37,11 +57,11 @@ struct LampsLook {
             let c = Array(parts[k + 1]); guard c.count == 4 else { continue }
             l.pans[k] = LampPan(shape: LampsLayout.shapes[k], notch: [Int(String(c[0])) ?? 0, Int(String(c[2])) ?? 0], down: [c[1] == "D", c[3] == "D"])
             l.pans[k].settle()
-            l.rings[k] = l.pans[k].down.map { $0 ? 1 : 0 }
+            l.rings[k] = l.pans[k].down.map { Rings(full: $0) }; l.raised[k] = l.pans[k].down.map { Glide($0 ? 0 : 1) }
         }
         l.bob = l.pans[0].strength(LampsLayout.gateFloat); l.swing = l.pans[1].strength(LampsLayout.bell)
         if opts.contains("g") { l.gate = 1 }
-        if opts.contains("b") { l.basinDown = true; l.basinRings = [1, 1]; l.basinKnit = 1 }
+        if opts.contains("b") { l.basinDown = true; l.basinRings = [Rings(full: true), Rings(full: true)]; l.basinRaised = Glide(0); l.basinKnit = 1 }
         if opts.contains("t") { l.lantern = .hand }
         if opts.contains("c") { l.lantern = .cradle; l.hold = 0 }
         for (c, e) in [("1", LampEnding.ilse), ("2", .oren), ("3", .both)] where opts.contains(c) { l.ending = e; l.answer = 1; l.hold = 1; l.lantern = .cradle }
@@ -67,9 +87,12 @@ enum TwoLamps {
     static let lift: Float = 2.4, gateRise: Float = 2.6
     /// The cradle's height over the stand when its lamp is in the water.
     static let cradleUp: Float = 1.55
-    static func cradle(_ i: Int, pan: LampPan) -> SIMD3<Float> {
-        let l = pan.lamp(i); return SIMD3(l.x - side(i) * 0.35, LampsLayout.upperTop + cradleUp + (pan.down[i] ? 0 : lift), l.y)
+    static func cradle(_ i: Int, pan: LampPan, raised: Float? = nil) -> SIMD3<Float> {
+        let l = pan.lamp(i); return SIMD3(l.x - side(i) * 0.35, LampsLayout.upperTop + cradleUp + lift * (raised ?? (pan.down[i] ? 0 : 1)), l.y)
     }
+    /// How deep a lamp and a basin float dip, and the height each is drawn at (over its place in the water): the dip fades in as it comes down, so it may arrive at any moment of the beat.
+    static let dip: Float = 0.12, basinDip: Float = 0.03, basinLift: Float = 0.88
+    static func ride(_ raised: Float, lift: Float, dip: Float, beat: Float) -> Float { lift * raised - (1 - raised) * dip * (0.5 - 0.5 * cos(beat)) }
 
     static func build(device: MTLDevice) -> Scene {
         let scene = Scene(kind: .twoLamps)
@@ -268,27 +291,27 @@ enum TwoLamps {
 
         for k in 0..<2 {
             let p = l.pans[k], a = p.lamp(0), c = p.lamp(1)
-            scene.update("tl_pan\(k)") { $0.uniforms.tint = SIMD4(a.x, a.y, c.x, c.y); $0.uniforms.emissive = SIMD4(l.rings[k][0], l.rings[k][1], p.knit, k == 0 ? 4 : 5); $0.uniforms.lod = SIMD4(0, (l.time / RippleLaw.beat).truncatingRemainder(dividingBy: 1), 0, 0) }
+            scene.update("tl_pan\(k)") { $0.uniforms.tint = SIMD4(a.x, a.y, c.x, c.y); $0.uniforms.emissive = SIMD4(l.rings[k][0].packed, l.rings[k][1].packed, p.knit, k == 0 ? 4 : 5); $0.uniforms.lod = SIMD4(0, (l.time / RippleLaw.beat).truncatingRemainder(dividingBy: 1), 0, 0) }
             for i in 0..<2 {
                 let q = p.lamp(i), fixed = k == 0 && i != own
-                let dip = p.down[i] ? -0.12 * (0.5 - 0.5 * cos(beat)) : lift
+                let up = l.raised[k][i].x, dip = ride(up, lift: lift, dip: dip, beat: beat)
                 at("tl_carriage\(k)_\(i)", translation(SIMD3(q.x, 0, q.y)))
                 at("tl_lamp\(k)_\(i)", translation(SIMD3(q.x, dip, q.y))); at("tl_flame\(k)_\(i)", translation(SIMD3(q.x, dip, q.y)))
-                light("tl_flame\(k)_\(i)", warm, p.down[i] ? 2.4 : 0.25)
+                light("tl_flame\(k)_\(i)", warm, 2.4 - 2.15 * simd_clamp(up, 0, 1))
                 let w = LampsLayout.winch(k, i), s = LampsLayout.slider(k, i)
-                at("tl_winch\(k)_\(i)", translation(w) * rotationZ(p.down[i] ? .pi / 4 : 0))
+                at("tl_winch\(k)_\(i)", translation(w) * rotationZ((1 - up) * .pi * 1.25))
                 at("tl_knob\(k)_\(i)", translation(s + SIMD3(0, 0, (p.back[i] / LampPan.notchStep - 2) * 0.24)))
                 for n in ["tl_rail", "tl_slider", "tl_knob"] { hide("\(n)\(k)_\(i)", fixed) }          // in the first pan the other sibling's lamp has no rail
             }
         }
         // The basin.
         let bb = 2 * Float.pi * l.time / RippleLaw.basinBeat, f = LampsLayout.basinFloats
-        for i in 0..<2 { let on = i == 0 || l.basinDown; at("tl_basin_float\(i)", translation(SIMD3(f[i].x, LampsLayout.basinWater + (on ? 0.02 - 0.03 * (0.5 - 0.5 * cos(bb)) : 0.9), f[i].y))) }
-        scene.update("tl_pan_basin") { $0.uniforms.tint = SIMD4(f[0].x, f[0].y, f[1].x, f[1].y); $0.uniforms.emissive = SIMD4(l.basinRings[0], l.basinRings[1], l.basinKnit, 6); $0.uniforms.lod = SIMD4(0, (l.time / RippleLaw.basinBeat).truncatingRemainder(dividingBy: 1), 0, 0) }
-        at("tl_basin_winch", translation(LampsLayout.basinWinch) * rotationZ(l.basinDown ? .pi / 4 : 0))
+        for i in 0..<2 { at("tl_basin_float\(i)", translation(SIMD3(f[i].x, LampsLayout.basinWater + 0.02 + ride(i == 0 ? 0 : l.basinRaised.x, lift: basinLift, dip: basinDip, beat: bb), f[i].y))) }
+        scene.update("tl_pan_basin") { $0.uniforms.tint = SIMD4(f[0].x, f[0].y, f[1].x, f[1].y); $0.uniforms.emissive = SIMD4(l.basinRings[0].packed, l.basinRings[1].packed, l.basinKnit, 6); $0.uniforms.lod = SIMD4(0, (l.time / RippleLaw.basinBeat).truncatingRemainder(dividingBy: 1), 0, 0) }
+        at("tl_basin_winch", translation(LampsLayout.basinWinch) * rotationZ((1 - l.basinRaised.x) * .pi * 1.25))
 
         // The gate rides on its float: up with every beat as far as the water throws it, and once it has latched, all the way.
-        let ride = 1.3 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate
+        let ride = 1.3 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate * l.gate * l.gate * (10 + l.gate * (6 * l.gate - 15))
         at("tl_gate", translation(SIMD3(0, up, LampsLayout.gateZ)))
         at("tl_gate_float", translation(SIMD3(LampsLayout.gateFloat.x, up - 0.25, LampsLayout.gateFloat.y)))
         for i in scene.colliders.cylinders.indices where scene.colliders.cylinders[i].center.y == LampsLayout.gateZ && abs(scene.colliders.cylinders[i].center.x) < LampsLayout.gateHalf { scene.colliders.cylinders[i].minY = l.gate > 0.8 ? 50 : -1; scene.colliders.cylinders[i].maxY = l.gate > 0.8 ? 51 : 2.6 }
@@ -299,13 +322,13 @@ enum TwoLamps {
         light("tl_marks", SIMD3(1.0, 0.50, 0.12), l.lantern == .cradle ? 2.2 : 0)          // the marks take light when the lantern is set: the world's answer to that click, and what is looked at next (F13.4)
 
         // The lantern: where it is, and how brightly it burns.
-        let place = l.lantern == .cradle ? cradle(own, pan: l.pans[1]) : LampsLayout.lantern
+        let place = l.lantern == .cradle ? cradle(own, pan: l.pans[1], raised: l.raised[1][own].x) : LampsLayout.lantern
         for n in ["tl_lantern", "tl_lantern_frame"] { at(n, translation(place)); hide(n, l.lantern == .hand) }
         light("tl_lantern", warm, l.lantern == .cradle ? 1.6 + 1.3 * max(l.hold, l.answer) : 2.0)
         for i in 0..<2 {
-            at("tl_cradle_\(i)", translation(cradle(i, pan: l.pans[1]))); at("tl_lid_\(i)", translation(cradle(i, pan: l.pans[1]))); hide("tl_lid_\(i)", i == own)
+            let c = translation(cradle(i, pan: l.pans[1], raised: l.raised[1][i].x)); at("tl_cradle_\(i)", c); at("tl_lid_\(i)", c); hide("tl_lid_\(i)", i == own)
             light("tl_cradle_\(i)", warm, i == own && l.lantern == .hand ? 1.6 : 0)
-            let nod = l.pans[1].down[1 - i] ? 0.28 * (0.5 - 0.5 * cos(beat)) : 0.05
+            let nod = 0.05 + (0.28 * (0.5 - 0.5 * cos(beat)) - 0.05) * (1 - simd_clamp(l.raised[1][1 - i].x, 0, 1))
             at("tl_reed_\(i)", translation(SIMD3(side(i) * 3.6, LampsLayout.upperTop, 14.4)) * rotationX(-nod))
         }
 

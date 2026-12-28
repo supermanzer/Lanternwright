@@ -15,6 +15,8 @@ final class TwoLampsPuzzle: WorldPuzzle {
 
     /// Seconds: a lamp's rings across the pan; two beats on a mark; the world's answer; how long the gate's float must leap before it catches; the gate's rise.
     static let ringSeconds: Float = 4, holdSeconds: Float = 6, answerSeconds: Float = 7, catchSeconds: Float = 1.5, gateSeconds: Float = 3
+    /// F14.8: a lamp between the air and the water, and the basin's float: nothing jumps.
+    static let lowerSeconds: Float = 1.8, basinLowerSeconds: Float = 1.4
     /// How near the hull a player must stand to read what lies in it: only a right road comes this close (1.7 m is the lantern's reach; the nearest wrong road passes 2 m off).
     static let hullReach: Float = 1.3
 
@@ -35,6 +37,8 @@ final class TwoLampsPuzzle: WorldPuzzle {
     /// Nil until the player has moved a lamp: the pans are as found, and as found depends on the route.
     private var touched = false
     private var last: Float?
+    /// The first of the two stages the water's force goes through on its way to a heavy thing (the gate's float, the bell).
+    private var stir: [Float] = [0, 0]
     private var catching: Float = 0, holding: LampEnding?
     private var placedFor: PageAuthor?
     private var ended = false
@@ -62,9 +66,9 @@ final class TwoLampsPuzzle: WorldPuzzle {
             for k in 0..<2 { look.pans[k] = LampPan(shape: LampsLayout.shapes[k], notch: [v[k * 4], v[k * 4 + 1]], down: [v[k * 4 + 2] == 1, v[k * 4 + 3] == 1]) }
             look.basinDown = v[8] == 1
         }
-        for k in 0..<2 { look.pans[k].settle(); look.rings[k] = look.pans[k].down.map { $0 ? 1 : 0 } }
-        if look.basinDown { look.basinRings[1] = 1; look.basinKnit = 1 }
-        look.gate = gateOpen ? 1 : 0; look.bob = felt(0, LampsLayout.gateFloat); look.swing = felt(1, LampsLayout.bell)
+        for k in 0..<2 { look.pans[k].settle(); look.rings[k] = look.pans[k].down.map { LampsLook.Rings(full: $0) }; look.raised[k] = look.pans[k].down.map { Glide($0 ? 0 : 1) } }
+        if look.basinDown { look.basinRings[1] = .init(full: true); look.basinRaised = Glide(0); look.basinKnit = 1 }
+        look.gate = gateOpen ? 1 : 0; look.bob = felt(0, LampsLayout.gateFloat); look.swing = felt(1, LampsLayout.bell); stir = [look.bob, look.swing]
         look.lantern = !state.has(Self.takenFlag) ? .hull : (state.has(Self.cradledFlag) ? .cradle : .hand)
         look.ending = ending
         ended = state.has("page_\(Self.closingPage)"); look.answer = ending != nil && ended ? 1 : 0; look.hold = ending != nil ? 1 : 0
@@ -124,8 +128,7 @@ final class TwoLampsPuzzle: WorldPuzzle {
     // MARK: The water's reach
     /// Have lamp `i`'s rings reached `p` (or, once it is lifted, has the last of them not yet passed)?
     private func reached(_ k: Int, _ i: Int, _ p: SIMD2<Float>) -> Bool {
-        let r = look.rings[k][i], d = simd_length(p - look.pans[k].lamp(i)) / PanShaders.reach
-        return r > 0 && (r <= 1 ? d <= r : d >= r - 1)
+        look.rings[k][i].amount(simd_length(p - look.pans[k].lamp(i)), PanShaders.reach) > 0.5
     }
     /// How hard the water moves at `p`, counting only the rings that have come so far.
     private func felt(_ k: Int, _ p: SIMD2<Float>) -> Float {
@@ -140,20 +143,23 @@ final class TwoLampsPuzzle: WorldPuzzle {
         if !state.has(Self.arrivedFlag) { state.set(Self.arrivedFlag) }
         if !touched && look.side != side { load(nil); last = time }
         let before = look.time; look.time = time
-        func spread(_ r: inout Float, _ on: Bool, _ seconds: Float) {
-            if on { if r > 1 { r = 0 }; r = min(1, r + dt / seconds) }
-            else if r > 0 { r = r < 1 ? 0 : r + dt / seconds; if r >= 2 { r = 0 } }
-        }
+        // A lamp makes rings once it is in the water, and none from the moment it is on its way out.
         for k in 0..<2 {
-            for i in 0..<2 { spread(&look.rings[k][i], look.pans[k].down[i], Self.ringSeconds) }
+            for i in 0..<2 {
+                let down = look.pans[k].down[i]
+                look.raised[k][i].go(to: down ? 0 : 1, seconds: Self.lowerSeconds); look.raised[k][i].step(dt)
+                look.rings[k][i].step(dt, on: down && look.raised[k][i].x < 0.05, seconds: Self.ringSeconds)
+            }
             look.pans[k].step(dt)
         }
-        spread(&look.basinRings[1], look.basinDown, 1.5)
+        look.basinRaised.go(to: look.basinDown ? 0 : 1, seconds: Self.basinLowerSeconds); look.basinRaised.step(dt)
+        look.basinRings[1].step(dt, on: look.basinDown && look.basinRaised.x < 0.05, seconds: 1.5)
         look.basinKnit = look.basinDown ? min(1, look.basinKnit + dt / LampPan.knitSeconds) : max(0, look.basinKnit - dt)
 
         // Heavy things follow the water over a beat or so.
-        look.bob += (felt(0, LampsLayout.gateFloat) - look.bob) * (1 - exp(-dt / 0.6))
-        look.swing += (felt(1, LampsLayout.bell) - look.swing) * (1 - exp(-dt / 1.3))
+        for (k, at, tau) in [(0, LampsLayout.gateFloat, 0.3), (1, LampsLayout.bell, 0.65)] as [(Int, SIMD2<Float>, Float)] { stir[k] += (felt(k, at) - stir[k]) * (1 - exp(-dt / tau)) }
+        look.bob += (stir[0] - look.bob) * (1 - exp(-dt / 0.3))
+        look.swing += (stir[1] - look.swing) * (1 - exp(-dt / 0.65))
         if !gateOpen {
             catching = look.pans[0].bothDown && !look.pans[0].isSliding && look.bob >= LampRules.gateLift ? catching + dt : 0
             if catching >= Self.catchSeconds { state.set(Self.gateFlag); emit(.chime(.rumble)) }
@@ -177,7 +183,7 @@ final class TwoLampsPuzzle: WorldPuzzle {
     private func apply() {
         guard let sc = scene() else { return }
         TwoLamps.show(sc, look)
-        place(Self.cradleName, TwoLamps.cradle(own, pan: look.pans[1]))
+        place(Self.cradleName, TwoLamps.cradle(own, pan: look.pans[1], raised: look.raised[1][own].x))
         if placedFor != side {
             placedFor = side
             for i in 0..<2 { enable(Self.slider(0, i), i == own) }          // the first pan's other lamp has no rail

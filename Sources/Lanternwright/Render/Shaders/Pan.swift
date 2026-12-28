@@ -2,11 +2,10 @@ import Foundation
 
 /// F13.2: a pan of the Two Lamps world. One flat sheet per pan whose fragment draws everything the law says about the water there: the white floor through it, each lamp's rings (added, as the water adds them), the salt that gathers on the
 /// still lines and knits into a road, and in the fog pan the old ridge and the boat's outline. The rule is `RippleLaw`'s and the sizes are `LampPan`'s and `LampsLayout`'s, put in here, so what is drawn is what carries a player.
-/// `ObjectUniforms` for this material (27): tint = the lamps' places (Ax, Az, Bx, Bz); emissive = (A's rings, B's rings, salt 0...1, 4 first pan / 5 fog pan / 6 basin), a lamp's rings going 0 to 1 as they spread from it and 1 to 2 as
-/// they die away behind the last one; lod.y = time in beats.
+/// `ObjectUniforms` for this material (27): tint = the lamps' places (Ax, Az, Bx, Bz); emissive = (A's rings, B's rings, salt 0...1, 4 first pan / 5 fog pan / 6 basin), a lamp's rings as `LampsLook.Rings.packed`; lod.y = time in beats.
 enum PanShaders {
     static var source: String { """
-    constant float PAN_RING = \(RippleLaw.ring), PAN_BASIN_RING = \(RippleLaw.basinRing), PAN_ROAD = \(LampPan.roadHalf), PAN_REACH = \(reach), PAN_BASIN_REACH = \(basinReach);
+    constant float PAN_RING = \(RippleLaw.ring), PAN_BASIN_RING = \(RippleLaw.basinRing), PAN_ROAD = \(LampPan.roadHalf), PAN_REACH = \(reach), PAN_BASIN_REACH = \(basinReach), PAN_EDGE = \(LampsLook.Rings.edge);
     constant float PAN_FRONT[2] = { \(LampsLayout.first.front), \(LampsLayout.fog.front) };
     constant float2 PAN_HULL = float2(\(LampsLayout.hull.x), \(LampsLayout.hull.y));
     constant float2 PAN_BASIN = float2(\(LampsLayout.basin.x), \(LampsLayout.basin.y));
@@ -15,8 +14,10 @@ enum PanShaders {
     static let reach: Float = 60, basinReach: Float = 5
 
     private static let body = #"""
-inline float pan_on(float front, float d, float reach) {
-    return front <= 1.0 ? 1.0 - smoothstep(front * reach - 0.03 * reach, front * reach, d) : smoothstep((front - 1.0) * reach - 0.03 * reach, (front - 1.0) * reach, d);
+// `LampsLook.Rings.amount`, from its packed form: how much of a lamp's rings there is at d metres from it.
+inline float pan_on(float packed, float d, float reach) {
+    float w = PAN_EDGE * reach, front = fract(packed) / 0.999, tail = floor(packed) / 1000.0;
+    return smoothstep(0.0, 1.0, (front * (reach + w) - d) / w) * (1.0 - smoothstep(0.0, 1.0, (tail * (reach + w) - d) / w));
 }
 
 float3 pan_color(float3 P, float2 px, constant FrameUniforms& frame, constant ObjectUniforms& obj, depth2d<float> shadowMap, texture2d<float> skyLUT, texture2d<float> irradianceMap,
@@ -30,7 +31,7 @@ float3 pan_color(float3 P, float2 px, constant FrameUniforms& frame, constant Ob
 
     // The water: two sets of rings, added. One lamp alone reaches half of what two can.
     float da = length(p - a), db = length(p - b), phase = obj.lod.y;
-    float onA = pan_on(obj.emissive.x, da, reach) * step(0.001, obj.emissive.x) * step(obj.emissive.x, 1.999), onB = pan_on(obj.emissive.y, db, reach) * step(0.001, obj.emissive.y) * step(obj.emissive.y, 1.999);
+    float onA = pan_on(obj.emissive.x, da, reach), onB = pan_on(obj.emissive.y, db, reach);
     float wave = 0.5 * (onA * cos(2.0 * M_PI_F * (da / ring - phase)) + onB * cos(2.0 * M_PI_F * (db / ring - phase)));
     float crest = smoothstep(0.08, 0.85, wave), trough = smoothstep(0.08, 0.85, -wave);
 

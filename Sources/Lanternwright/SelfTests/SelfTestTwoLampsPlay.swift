@@ -79,8 +79,15 @@ extension SelfTestRunner {
         }
     }
 
-    func runTwoLampsPlay() {
-        guard name == "all" || name == "twolamps" else { return }
+    /// In parts that need nothing of each other, so that shards can take them side by side: 0 the way in and old saves, 1 to 4 one ending each, 5 the short cuts. `--selftest lamps-play-3` runs one.
+    func runTwoLampsPlay(_ part: Int) {
+        guard name == "all" || name == "twolamps" || name == "lamps-play-\(part)" else { return }
+        if part == 5 { lampsShortCuts(); return }
+        if part == 0 { lampsWayIn(); return }
+        lampsEnding(part - 1)
+    }
+
+    private func lampsWayIn() {
         // ---- The way in (plan section 4), on both routes, from the Archive with the chain lit.
         for side in [PageAuthor.ilse, .oren] {
             let label = "lamps \(side)", g = lampsGame(); g.restore(lampsSave(side, lamp: true))
@@ -109,9 +116,12 @@ extension SelfTestRunner {
             for _ in 0..<120 { hb.wait(0.1); if (h.scenes[.varrow]!.items.first { $0.name == "\(LanternChain.coreName)1" }?.uniforms.emissive.w ?? 0) > PlantedClues.baseGlow(lantern: 1) + 0.5 { flared = true } }
             check(h.newLensLit && !flared, "lamps old save (\(side)): with the chain lit, on the island, the lens behind the dome is lit and the path lanterns do not lead to the lighthouse")
         }
+    }
+
+    private func lampsEnding(_ which: Int) {
         // ---- Every ending, on foot; a save at every step, loaded into a fresh game, stands where it stood.
         let answers = [(0, 2), (1, 3), (2, 0), (2, 4), (3, 1), (4, 2)]
-        for (n, plan) in [(PageAuthor.ilse, LampEnding.ilse), (.ilse, .both), (.oren, .oren), (.oren, .both)].enumerated() {
+        for (n, plan) in [(PageAuthor.ilse, LampEnding.ilse), (.ilse, .both), (.oren, .oren), (.oren, .both)].enumerated() where n == which {
             let (side, e) = plan, label = "lamps \(side) to \(e)", g = lampsGame()
             g.restore(lampsSave(side, lamp: true)); g.travel(to: .twoLamps)
             let b = LampsBot(g, side, label); b.bot.wait(0.2)
@@ -135,7 +145,6 @@ extension SelfTestRunner {
             }
             check(saves.count == 10 && lost.isEmpty, "\(label): from a save at each of \(saves.count) steps a player stands where they stood and can still finish (\(lost.prefix(3)))")
         }
-        lampsShortCuts()
     }
 
     /// Play on from wherever a save left off, doing only what is still to be done.
