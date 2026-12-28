@@ -46,7 +46,7 @@ extension SelfTestRunner {
         check(rms(lowPart) / rms(there) > 0.75, "archive audio: the drone sits low, with the drips' pings the only thing above it (\(Int(100 * rms(lowPart) / rms(there))) % of the level is under about 400 Hz)")
 
         // Route keys: Ilse's drone pulses its three tones in order (the stones' order); Oren's drifts between them without that order. Each tone's loudness over time, in half-second windows.
-        func series(_ x: [Float], _ k: Int) -> [Float] { let n = Int(0.5 * sr); return stride(from: 0, to: x.count - n, by: n).map { tone(Array(x[$0..<($0 + n)]), ArchiveTones.baseHz[k]) } }
+        func series(_ x: [Float], _ k: Int) -> [Float] { let n = Int(0.5 * sr); return stride(from: 0, through: x.count - n, by: n).map { tone(Array(x[$0..<($0 + n)]), ArchiveTones.baseHz[k]) } }
         func foldedPhase(_ s: [Float]) -> Float {                                          // the three 12 s rounds averaged, then the phase of the round's first harmonic
             var prof = [Float](repeating: 0, count: 24)
             for j in 0..<24 { var sum: Float = 0; for c in 0..<3 { sum += s[c * 24 + j] }; prof[j] = sum / 3 }
