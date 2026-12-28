@@ -831,3 +831,20 @@ Plan: `docs/plans/F13-finale-world.md` (the user, 2026-12-23: "let's build this 
   > "Now" half done: 2026-12-23. Pages 16 to 20 are in word for word (Q185), pinned in `SelfTestStory`, and checked to lie on the drawn floor. The Archive's end line no longer says the story stops there (Q171). The box stays open for the half that waits for the user's play.
   > review: pass ("now" half, after one round of changes)
 - [ ] **F13.6** Art, light, sound. **Waits for the user's play.** Accept: the usual frame and audio review.
+
+## F14 (2026-12-28): eleventh playtest, notes #160-#175
+Plan, decisions and full **Accept** lines: `docs/plans/F14-eleventh-playtest.md`. #165 is by design (the route chooses the voice).
+Stream "path":
+- [ ] **F14.1** (#160, #162) The quay lamp that wakes the stones is the one that draws the eye.
+- [ ] **F14.2** (#161) "Too deep" waits for the water.
+- [ ] **F14.3** (#163, #164) Glass Wood colours, shapes and order agree.
+- [ ] **F14.4** (#166) The dome's shut door answers a touch.
+- [ ] **F14.5** (#167) The dome's light has a source.
+- [ ] **F14.6** (#168, #170) The chamber behind the dome holds the lens onward.
+- [ ] **F14.7** (#169) The scratched fork is somewhere prominent.
+
+Stream "lamps" (SPOILERS):
+- [ ] **F14.8** (#171) Floats and lamps move smoothly.
+- [ ] **F14.9** (#172) Each action in the first pan shows its effect.
+- [ ] **F14.10** (#173, #175) With the gate open, what is missing is visible.
+- [ ] **F14.11** (#174) No invisible blocking on the stairs.
