@@ -470,7 +470,9 @@ enum LampsLayout {
     /// Without them it would come so close that `Player.step` takes the wall for ground too steep to climb and stops it dead, and the eye would look through the stone. Smaller posts at the end carry the face to the wall's corner, close enough together to leave no pocket.
     static let wallRounds: [SIMD4<Float>] = stairs.flatMap { st -> [SIMD4<Float>] in
         let dir: Float = st.z1 > st.z0 ? 1 : -1, foot = st.z1 > st.z0 ? 35.2 : st.z1          // (the gate's walls run on past the stair, over its stone foot)
-        let posts = ([0.12, 0.2, 0.3, 0.43] as [Float]).map { SIMD2(foot - dir * $0, $0) } + (0..<40).map { SIMD2(foot - dir * (0.6 + 0.3 * Float($0)), 0.6) }
+        // The lower point's walls never reach the eye, and a road runs onto its foot close along their end: there the row starts almost a body's breadth in, so that nobody on the foot is held off it.
+        let inset: Float = st.y0 < Player.eyeHeight ? Player.radius - 0.05 : 0
+        let posts = ([0.12, 0.2, 0.3, 0.43] as [Float]).map { SIMD2(foot - dir * ($0 + inset), $0) } + (0..<40).map { SIMD2(foot - dir * (0.6 + inset + 0.3 * Float($0)), 0.6) }
         return posts.flatMap { q -> [SIMD4<Float>] in
             let feet = st.y1 + max(0, (st.z1 - q.x) * dir) * (st.y0 - st.y1) / abs(st.z1 - st.z0)
             return feet < st.y0 - Player.maxStep ? [-1, 1].map { SIMD4($0 * (st.half + q.y), q.x, q.y, st.y0 - 0.1) } : []
