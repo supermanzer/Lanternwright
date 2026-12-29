@@ -164,6 +164,19 @@ extension SelfTestRunner {
         let shoreWords = Story.quayShoreLine.lowercased()
         check(!shoreWords.contains("stone") && !shoreWords.contains("order") && shoreWords.contains("lamp") && Story.quayShoreLine.count < 120 && Story.quayLampAfterStrikeLine.count < 150 && Story.quayLampAfterStrikeLine.hasPrefix(Story.quayLampLine) && Story.quayLampAfterStrikeLine.contains("listening") && !Story.quayLampLine.lowercased().contains("stone"), "quay: the shore line points at the lamp and names no stone; only the after-a-strike lamp line says the stones are listening")
         func atQuay(_ g: Game) { g.player = Player(position: SIMD3(qs.x, g.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0) }
+        // F14.1 (#160, #162): until it is touched the mooring lamp is the brightest on the island and is seen from the top of the path; touched, it rests.
+        let call = Game(scenes: [.varrow: Scene.makeWorld(device: device)])
+        func post(_ g: Game) -> DrawItem { g.scene.items.first { $0.name == QuayMarker.postLampName }! }
+        let crest = SIMD2<Float>(-30.3, -59), eyeUp = SIMD3(crest.x, call.scene.groundHeight(x: crest.x, z: crest.y) + Player.eyeHeight, crest.y), lampAt = QuayMarker.postLanternPosition(terrain: t), toLamp = lampAt - eyeUp
+        call.player = Player(position: eyeUp - SIMD3(0, Player.eyeHeight, 0), yaw: 0); adv(call, 0.3)
+        let others = call.scene.items.filter { $0.name.hasPrefix(LanternChain.coreName) || $0.name == QuayMarker.lampName }.map(\.uniforms.emissive.w).max() ?? 99
+        let across = post(call).uniforms.model.columns.0.x * QuayMarker.glassRadius * 2 / simd_length(toLamp), sightLine = InteractableAudit.cast(scene: call.scene, origin: eyeUp, dir: simd_normalize(toLamp), maxT: simd_length(toLamp) - 4, includeHidden: false)
+        check(post(call).uniforms.emissive.w > others * 1.5 && across > 0.012 && sightLine == nil, "quay: from the crest of the path the untouched mooring lamp is in plain sight, \(String(format: "%.1f", post(call).uniforms.emissive.w)) against the next brightest lamp's \(others), and \(String(format: "%.1f", across * 180 / .pi)) degrees across (\(sightLine?.item ?? "clear"))")
+        call.player = Player(position: SIMD3(shore.x, 0, shore.y), yaw: 0); adv(call, 0.3)
+        let near = post(call).uniforms.model.columns.0.x
+        call.activate(QuayMarker.postInteractableName); adv(call, 0.3)
+        let woken = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); woken.restore(call.makeSave()); adv(woken, 0.3)
+        check(near < 1.3 && call.state.has(Game.quaySeenFlag) && post(call).uniforms.emissive.w == QuayMarker.postLampGlow && woken.state.has(Game.quaySeenFlag) && post(woken).uniforms.emissive.w == QuayMarker.postLampGlow, "quay: at the shore it is the glass in its cage (\(near) x); touched, it wakes the stones and rests, and a save of that stays so")
         func atHill(_ g: Game) { g.player = Player(position: SIMD3(hill.x, g.scene.groundHeight(x: hill.x, z: hill.y), hill.y), yaw: 0) }
         let w1 = Game(scenes: [.varrow: Scene.makeWorld(device: device)]); adv(w1, 0.2); atHill(w1); adv(w1, 0.3)
         let s0 = w1.bannerSerial

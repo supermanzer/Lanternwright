@@ -70,14 +70,21 @@ enum QuayMarker {
                 m.box(size: SIMD3(0.3, 0.035, 0.3), surface: iron, transform: at * translation(SIMD3(0, 0.24, 0)))
                 m.cone(radius: 0.22, height: 0.14, segments: 6, smooth: false, surface: iron, transform: at * translation(SIMD3(0, 0.255, 0)))
                 for sx: Float in [-1, 1] { for sz: Float in [-1, 1] { m.box(size: SIMD3(0.03, 0.48, 0.03), surface: iron, transform: at * translation(SIMD3(sx * 0.135, 0, sz * 0.135))) } }
-                lamp.sphere(radius: 0.11, segments: 10, surface: glass, transform: at)
+                lamp.sphere(radius: glassRadius, segments: 16, surface: glass)          // (placed by `showPostLamp`)
             }
         }
         scene.add(pilesName, mesh: m.build(device: device, label: "quay piles"), uniforms: ObjectUniforms(model: matrix_identity_float4x4))
-        scene.add(postLampName, mesh: lamp.build(device: device, label: "quay post lamp"), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(1.0, 0.72, 0.3, postLampGlow)))
+        scene.add(postLampName, mesh: lamp.build(device: device, label: "quay post lamp"), uniforms: ObjectUniforms(model: translation(postLanternPosition(terrain: scene.terrain)), tint: SIMD4(1, 1, 1, 1), emissive: SIMD4(1.0, 0.72, 0.3, postLampGlow)))
     }
-    /// The post lantern burns steadily at the ember's mean (Game's lamp pulses around 0.9): it is a mooring light, not the quay lamp, and is not tied to the quay being raised.
+    /// The post lantern at rest: once the stones are awake it burns at the ember's mean (Game's lamp pulses around 0.9), a mooring light.
     static let postLampGlow: Float = 1.1
+    /// F14.1 (#160, #162): until it is touched it is the brightest lamp on the island, brighter than any path lantern (`LanternChain.baseGlow` 8), and as large to the eye from the hill as from the shore: far off, its light is
+    /// drawn `callSpread` of the distance across (a glare, where the true glass would be less than a pixel); from `glassRadius / callSpread` m in, it is the glass in its cage.
+    static let callGlow: Float = 18, callSpread: Float = 0.013, glassRadius: Float = 0.11
+    static func showPostLamp(_ scene: Scene, terrain: Terrain, eye: SIMD3<Float>, calling: Bool, time: Float) {
+        let p = postLanternPosition(terrain: terrain), far = calling ? max(1, simd_length(eye - p) * callSpread / glassRadius) : 1
+        scene.update(postLampName) { $0.uniforms.model = translation(p) * scaling(SIMD3(repeating: far)); $0.uniforms.emissive.w = calling ? callGlow * (0.92 + 0.08 * sin(time * 0.9)) : postLampGlow }
+    }
 
     static func build(into scene: Scene, device: MTLDevice) {
         let p = SIMD3(position.x, scene.groundHeight(x: position.x, z: position.z), position.z)

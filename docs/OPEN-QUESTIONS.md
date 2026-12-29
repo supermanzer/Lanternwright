@@ -848,5 +848,14 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 - **The small dull lens on the lighthouse's collar is gone**, because it no longer leads anywhere; so are the path lanterns that ran toward the lighthouse.
 - **Old saves:** one made inside the chamber before the lamp is lit is set down outside its new door.
 
+### Q193 (2026-12-28, F14.1, draft wording, needs your eye): the quay's words
+| Where | Old | New |
+|---|---|---|
+| The third stone struck too early (`Story.earlyStrikeLightLine`) | "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where." | "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first. Over the hill, down by the water, a light is burning." |
+| At the water's edge (`Story.quayShoreLine`) | "The water is too deep to cross here. The quay's lamp still holds an ember." | "The water is too deep to cross here. On the mooring post a lamp still burns." |
+
+- **The mooring lamp** blazes until it is touched, brighter than any path lantern, and its glare is drawn large at a distance so it can be seen from the top of the path. Once touched it goes back to its small light. The pale stone lantern on the landing still answers a touch too, and keeps its dim ember.
+- **What #160 asked cannot be seen from #160's own spot.** The summit stone stands 2 m in front of the player there, and the hilltop hides everything lower than about 80 m above the quay. So the stone's line now says where to look, and the lamp is in plain sight from the crest just past the lighthouse.
+
 ### Q194 (2026-12-28, F14.7): the scratched fork
 There was no such mark in the game: page 13 spoke of one that had never been built. It is now 1.4 m tall, pale on a dark slate post beside the first water column's valve, near where the two quays' paths meet. **No words changed:** Oren's page 13 says "Scratched beside a valve, the shape of Ilse's tuning fork", which is now true.

@@ -10,10 +10,10 @@ enum Story {
     /// B8 (Q132): said when a stone is struck before it can answer (the first time and after a long gap). It is TRUE of the game: the strike was heard, it did not take, the order is not the
     /// problem and something else comes first. It names neither the quay nor a stone. Wording for the user to edit.
     static let earlyStrikeLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first."
-    /// F11 B2 (#121): the same once all three stones have been struck early, when the guide light appears.
-    static let earlyStrikeLightLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where."
+    /// F11 B2 (#121): the same once all three stones have been struck early, when the guide light appears (with guidance on). F14.1 (#160): it names what the player then sees from the hill whatever the guidance: the mooring lamp, which blazes until it is touched.
+    static let earlyStrikeLightLine = "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first. Over the hill, down by the water, a light is burning."
     /// F12.7 (#142): said once when the player walks up to the unfinished quay. It wakes nothing: it points at the lamp, which is the thing to touch. Wording for the user to edit.
-    static let quayShoreLine = "The water is too deep to cross here. The quay's lamp still holds an ember."
+    static let quayShoreLine = "The water is too deep to cross here. On the mooring post a lamp still burns."
     /// F12.7: the lamp's answer. Touching it is what wakes the stones. It names neither the stones nor the order.
     static let quayLampLine = "Nothing answers. Whatever raises the quay is somewhere else on the island."
     /// The same, the first time, for a player who has already struck a stone and been told it was not ready (`earlyStrikeLine`: "something comes first"). This is the answer to that line.

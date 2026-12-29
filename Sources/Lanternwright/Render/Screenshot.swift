@@ -222,6 +222,7 @@ enum Screenshot {
             for step in 0..<40 { ArchiveProps.update(sc, time: options.clock + Float(step) * 0.1, ringAngle: options.ringDegrees.map { $0 * Float.pi / 180 }, tableau: options.tableau) }
         }
         let camera = options.camera ?? Self.viewCamera(options.viewName, renderer: renderer)
+        if renderer.world == .varrow, options.state?.hasPrefix("earlystrike") == true { QuayMarker.showPostLamp(renderer.scene, terrain: renderer.scene.terrain, eye: camera.position, calling: true, time: options.clock) }          // F14.1: as large as it looks from here
         if renderer.world == .twoLamps, heldLantern { TwoLamps.carry(renderer.scene, camera) }
 
         // Several frames so time-dependent or temporally accumulated effects settle.

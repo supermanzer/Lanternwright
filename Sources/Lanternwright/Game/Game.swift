@@ -830,6 +830,7 @@ final class Game {
         setInteractable(QuayMarker.postInteractableName, enabled: !up)
         let want: Float = up ? QuayMarker.lit : Game.quayEmberGlow(time: time)
         if abs(want - quayLampLit) > 0.003 { quayLampLit = want; sc.update(QuayMarker.lampName) { $0.uniforms.emissive.w = want } }
+        if world == .varrow, let t = sc.terrain { QuayMarker.showPostLamp(sc, terrain: t, eye: camera.position, calling: !up && !state.has(Game.quaySeenFlag) && !puzzle.isSolved, time: time) }
         if world == .varrow, !quayShoreSaid, !up, !state.has(Game.quaySeenFlag) {
             let d = simd_length(SIMD2(player.position.x - Layout.causewayStart.x, player.position.z - Layout.causewayStart.z))
             if d < Game.quayShoreRadius {
