@@ -86,7 +86,7 @@ extension SelfTestRunner {
         for side in [PageAuthor.ilse, .oren] {
             let r = TideSpots.quayReturn(side), lens = Layout.lighthouse + SIMD3(-1.25, LighthouseInterior.lensFloorY, 0.95)
             let steps: [(String, WorldKind, SIMD3<Float>, Bool)] = [
-                ("beside the lamp", .tideArchive, dome + SIMD3(1.4, 0, 1.6), false), ("in the open chamber", .tideArchive, room + SIMD3(2, 0, 1), false), ("at the quay's lens", .tideArchive, SIMD3(r.x, 0, r.z + 3), false),
+                ("beside the lamp", .tideArchive, dome + SIMD3(1.4, 0, 1.6), false), ("in the open chamber", .tideArchive, room + SIMD3(2, 0, 1), false), ("where the lens stands now", .tideArchive, ChamberHall.lensCentre, false), ("at the quay's lens", .tideArchive, SIMD3(r.x, 0, r.z + 3), false),
                 ("on the islet", .varrow, Layout.isletCenter + SIMD3(0, 0, 5), false), ("on the dock", .varrow, Layout.dockEnd, false), ("in the lens room", .varrow, lens, false),
                 ("in the lens room, back from the Two Lamps", .varrow, lens, true), ("in the Archive, back from the Two Lamps", .tideArchive, SIMD3(r.x, 0, r.z + 3), true), ("on the landing", .twoLamps, LampsLayout.landing(side), true)]
             var lost: [String] = []
@@ -97,7 +97,7 @@ extension SelfTestRunner {
                 s.position = [p.x, y, p.z]; g.restore(s); let b = PlaythroughBot(g)
                 var told = 0, showing = false
                 for _ in 0..<100 { b.wait(0.1); let now = g.banner == Story.archiveEndLine; if now && !showing { told += 1 }; showing = now }
-                if simd_length(SIMD2(g.player.position.x - p.x, g.player.position.z - p.z)) > 0.6 || g.world != world { lost.append("\(what): at \(g.player.position)") }
+                if simd_length(SIMD2(g.player.position.x - p.x, g.player.position.z - p.z)) > (what.contains("stands now") ? 1.2 : 0.6) || g.world != world { lost.append("\(what): at \(g.player.position)") }
                 if told != (arrived ? 0 : 1) { lost.append("\(what): the line was said \(told) times") }
                 if world == .twoLamps { g.activate(TwoLamps.returnIDs[side == .oren ? 1 : 0]); b.wait(Self.lampsCrossing) }
                 if world == .varrow { g.reenterRoute(); b.wait(Self.lampsCrossing) }
