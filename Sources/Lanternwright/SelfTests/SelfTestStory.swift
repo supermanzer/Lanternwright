@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import CryptoKit
 import Metal
 
@@ -9,9 +9,9 @@ extension SelfTestRunner {
         guard name == "all" || name == "story" else { return }
         func sha(_ s: String) -> String { SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined().prefix(16).description }
         let pinned: [Int: String] = [1: "8d22e0f2dc14b25f", 2: "b52874b767e18faf", 3: "2243ff480bc14b15", 4: "561cfbc8deb2ffb8",
-                                     5: "86e5c27c6f0cf494", 6: "1ab3060595cf8ae5", 7: "602ddb09393e0d31", 8: "87ac886b7d441cbe", 9: "8944080ea1c4554e"]
+                                     5: "86e5c27c6f0cf494", 6: "1ab3060595cf8ae5", 7: "b89ecc7a9a01f463", 8: "87ac886b7d441cbe", 9: "8944080ea1c4554e"]
         let drifted = StoryPages.all.filter { pinned[$0.id] != sha($0.text) }.map(\.id)
-        check(StoryPages.all.map(\.id) == Array(1...9) && drifted.isEmpty, "story: the nine pages are in order and every text is byte-identical to its pin: 1, 3, 6, 7, 8 as on main at the start of S03.1, 2 reworded in F09.8 (#113) and again in F11 B1 (#120: the stones are called stones), 4, 5 and 9 as revised in S03.10 (changed: \(drifted))")
+        check(StoryPages.all.map(\.id) == Array(1...9) && drifted.isEmpty, "story: the nine pages are in order and every text is byte-identical to its pin: 1, 3, 6, 8 as on main at the start of S03.1, 7 with F14.12's last lines, 2 reworded in F09.8 (#113) and again in F11 B1 (#120: the stones are called stones), 4, 5 and 9 as revised in S03.10 (changed: \(drifted))")
         check(JournalContent.pages.map(\.number) == StoryPages.all.map(\.id) && JournalContent.pages.map(\.text) == StoryPages.all.map(\.text), "story: the journal's pages are the story data, number for number and word for word")
         check(StoryPages.ids(by: .ilse) == [1, 2, 3, 4, 9] && StoryPages.ids(by: .oren) == [5, 6, 7, 8] && StoryPages.ids(by: .neutral).isEmpty && StoryPages.varrowIDs == [1, 2, 3, 4, 9] && StoryPages.glassIDs == [5, 6, 7, 8], "story: Ilse wrote the five Varrow pages (page 9 on the dock), Oren the four Glass Wood pages")
         check(Set(StoryPages.all.map(\.location)).count == 9 && StoryPages.all.allSatisfy { !$0.location.isEmpty && $0.glyphLevel == 0 }, "story: every page has its own location key and no page has margin lines yet")
@@ -19,7 +19,22 @@ extension SelfTestRunner {
         // The approved revisions (S02 appendix R1 to R3, user decision 6, 2026-10-28), spelled out so a change is deliberate: page 5 begins with the new first sentence and keeps the rest, page 4
         // gains its half-line after the old ending, page 9 is the new Ilse page, and pages 3 and 8 are as they were.
         // S04.7: the Tide Archive's six pages, each in two voices, pinned as the others are (docs/plans/S04-page-drafts.md).
-        let archivePins: [Int: (String, String)] = [10: ("0398a0324f3043b1", "365cb97bbe8735cc"), 11: ("50712f9717ce14c1", "0b1a745f1f38674f"), 12: ("6ebb33d4b173c1f6", "a0176a5f0866747d"), 13: ("30e3987aa3868841", "fc2606383082289a"), 14: ("eed0d1679146abe0", "5ecfd9e7134cb601"), 15: ("59143fa237fe87e5", "5ea6cb84b8896109")]
+        // F14.12: the approved lines are the last words of their pages, and what stands before them is byte for byte the page as it was (its old pin).
+        let added: [(Int, PageAuthor, String, String)] = [
+            (7, .oren, "Someone tuned them, though, and it was not me. I have looked for a name and found none. I do not mention it to Ilse.", "602ddb09393e0d31"),
+            (12, .ilse, "Under the list of pockets the old keeper has added: \"These are the ones we know of.\" I had always taken the roll for the whole of it.", "6ebb33d4b173c1f6"),
+            (12, .oren, "Under the list of pockets, the old keeper's hand: \"These are the ones we know of.\" An honest line. I seem to be the only one who ever read it as an invitation.", "a0176a5f0866747d"),
+            (14, .ilse, "Oren asked me once whether I thought the map was finished. I said it was the map. He smiled, and let me go on thinking so. I have looked for what he meant, and there is only slate.", "eed0d1679146abe0"),
+            (14, .oren, "No wood of glass. I looked twice, for the pleasure of it. All those careful keepers, each answering the one before, and not one of them turned the light to see what else was there.", "5ecfd9e7134cb601")]
+        let wrong = added.filter { n, who, line, before in let t = StoryPages.text(n, route: who) ?? ""; return !t.hasSuffix(" " + line) || sha(String(t.dropLast(line.count + 1))) != before }.map(\.0)
+        check(wrong.isEmpty, "story: pages 7, 12 and 14 end on F14.12's lines word for word, and nothing before them has changed (wrong: \(wrong))")
+        // F14.12: the journal drops, without a word, the lines its sheet has no room for. Every page in every voice must fit the smallest window; page 14 has less than a line to spare, so two more lines on it must be seen as too long.
+        let voices: [(String, String)] = StoryPages.all.map { ("\($0.id)", $0.text) } + (StoryPages.archive + StoryPages.lamps).flatMap { [("\($0.id) ilse", $0.ilse), ("\($0.id) oren", $0.oren)] } + LampEnding.allCases.map { ("20 \($0.rawValue)", StoryPages.closing($0).text) }
+        let sheet = OverlayView.pageTextSize(window: NSSize(width: 1000, height: 720))
+        let cut = voices.filter { OverlayView.pageHeight($0.1, width: sheet.width) > sheet.height }.map(\.0)
+        let tallest = voices.max { OverlayView.pageHeight($0.1, width: sheet.width) < OverlayView.pageHeight($1.1, width: sheet.width) }!
+        check(cut.isEmpty && OverlayView.pageHeight(tallest.1 + "\nx\nx", width: sheet.width) > sheet.height, "story: every page in every voice fits its journal sheet uncut in the smallest window (cut: \(cut); the tallest is \(tallest.0), \(Int(OverlayView.pageHeight(tallest.1, width: sheet.width))) of \(Int(sheet.height)) points)")
+        let archivePins: [Int: (String, String)] = [10: ("0398a0324f3043b1", "365cb97bbe8735cc"), 11: ("50712f9717ce14c1", "0b1a745f1f38674f"), 12: ("3f430875d02433e4", "8339d1835c5c48bf"), 13: ("30e3987aa3868841", "fc2606383082289a"), 14: ("8e4ac3e8f6c2b958", "68308bc1e37d185f"), 15: ("59143fa237fe87e5", "5ea6cb84b8896109")]
         let archiveDrift = StoryPages.archive.filter { p in guard let pin = archivePins[p.id] else { return true }; return sha(p.ilse) != pin.0 || sha(p.oren) != pin.1 }.map(\.id)
         check(StoryPages.archiveIDs == Array(10...15) && archiveDrift.isEmpty, "story: the Tide Archive's pages 10 to 15 are in order and every text, in both voices, is byte-identical to its pin (drift: \(archiveDrift))")
         // F13.5: the Two Lamps' pages 16 to 20, the plan's drafts word for word (docs/OPEN-QUESTIONS.md Q185 lists them).

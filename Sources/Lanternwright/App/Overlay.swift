@@ -104,9 +104,19 @@ final class OverlayView: NSView {
 
     // MARK: Journal geometry (shared by drawing and clicking)
 
+    /// The journal's sheet in a window of this size, and the room it leaves a page's words.
+    nonisolated static func sheetSize(window w: NSSize) -> NSSize { NSSize(width: min(640, w.width * 0.86), height: min(500, w.height * 0.78)) }
+    nonisolated static func pageTextSize(window w: NSSize) -> NSSize { let s = sheetSize(window: w); return NSSize(width: s.width - 112, height: s.height - 210) }
+    /// How a page's words are set: by their length (S04.7: the longer Archive pages a little smaller, so that they fit).
+    nonisolated static func pageSetting(_ t: String) -> (size: CGFloat, spacing: CGFloat) { (t.count > 400 ? 19 : (t.count > 330 ? 21 : 24), 9) }
+    /// F14.12: how tall the words stand on a sheet this wide. Text drawn in a rectangle loses its last lines silently when it is too long for it, so the selftest measures every page.
+    nonisolated static func pageHeight(_ t: String, width: CGFloat) -> CGFloat {
+        let s = pageSetting(t), para = NSMutableParagraphStyle(); para.lineSpacing = s.spacing; para.lineBreakMode = .byWordWrapping
+        return ceil((t as NSString).boundingRect(with: NSSize(width: width, height: 10_000), options: [.usesLineFragmentOrigin], attributes: [.font: serifFont(s.size), .paragraphStyle: para]).height)
+    }
     private var panel: NSRect {
         let tall = journalTab == .notebook && !claimCards.isEmpty          // F05 S2: the Notebook's two accounts get room to breathe
-        let w = min(640, bounds.width * 0.86), h = tall ? min(660, bounds.height * 0.88) : min(500, bounds.height * 0.78)
+        let sheet = OverlayView.sheetSize(window: bounds.size), w = sheet.width, h = tall ? min(660, bounds.height * 0.88) : sheet.height
         return NSRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h)
     }
     private var leftArrow: NSRect { NSRect(x: panel.minX + 24, y: panel.maxY - 66, width: 56, height: 36) }
@@ -149,7 +159,8 @@ final class OverlayView: NSView {
 
     // MARK: Drawing
 
-    func serif(_ size: CGFloat) -> NSFont { NSFont(name: "Baskerville", size: size) ?? NSFont(name: "Georgia", size: size) ?? .systemFont(ofSize: size) }
+    func serif(_ size: CGFloat) -> NSFont { OverlayView.serifFont(size) }
+    nonisolated static func serifFont(_ size: CGFloat) -> NSFont { NSFont(name: "Baskerville", size: size) ?? NSFont(name: "Georgia", size: size) ?? .systemFont(ofSize: size) }
 
     override func draw(_ dirtyRect: NSRect) {
         if let b = debugBackdrop { b.setFill(); bounds.fill() }
@@ -232,7 +243,8 @@ final class OverlayView: NSView {
             let page = pages[min(max(pageIndex, 0), pages.count - 1)]
             text(journalTab.heading, font: serif(15), color: faded, in: NSRect(x: p.minX + 48, y: p.minY + 46, width: p.width - 96, height: 22), align: .center)
             text("page \(toRoman(page.number))", font: .systemFont(ofSize: 12, weight: .medium), color: faded, in: NSRect(x: p.minX + 48, y: p.minY + 72, width: p.width - 96, height: 18), align: .center)
-            text(page.text, font: serif(page.text.count > 400 ? 19 : (page.text.count > 330 ? 21 : 24)), color: ink, in: NSRect(x: p.minX + 56, y: p.minY + 110, width: p.width - 112, height: p.height - 210), spacing: 9)       // S04.7: the longer Archive pages are set a little smaller so they fit
+            let sheet = OverlayView.pageTextSize(window: bounds.size), set = OverlayView.pageSetting(page.text)
+            text(page.text, font: serif(set.size), color: ink, in: NSRect(x: p.minX + 56, y: p.minY + 110, width: sheet.width, height: sheet.height), spacing: set.spacing)
             if let art = PageArt.kind(forPage: page.number, route: artRoute) { drawPageArt(art, in: art == .catalogue ? NSRect(x: p.minX + 90, y: p.minY + 296, width: p.width - 180, height: 84) : NSRect(x: p.minX + 90, y: p.minY + 258, width: p.width - 180, height: 124), ink: ink, faded: faded) }
             // Page dots + arrows.
             let dotsY = p.maxY - 50
@@ -790,6 +802,12 @@ enum OverlayDump {
         try v.snapshot(to: base + "-journal-empty.png")
         v = make(); v.journalOpen = true; v.pages = [JournalPage(number: 11, text: StoryPages.archivePage(11)!.ilse)]; v.pageIndex = 0; v.tabItems = tabs(true, false, false)       // S04.7: the longest Archive page
         try v.snapshot(to: base + "-archive-page.png")
+        // F14.12: the pages that gained lines, in the smallest window, with every world's slots under them.
+        for (n, who) in [(7, PageAuthor.oren), (12, .ilse), (12, .oren), (14, .ilse), (14, .oren)] {
+            v = make(); v.frame = NSRect(x: 0, y: 0, width: 1000, height: 720); v.journalOpen = true; v.artRoute = who; v.pages = [JournalPage(number: n, text: StoryPages.text(n, route: who)!)]; v.pageIndex = 0; v.tabItems = tabs(false, false, false); v.journalTab = JournalTab.holding(who)
+            v.pageSlots = [("Varrow", 5), ("Glass Wood", 4), ("Tide Archive", 6), ("The Two Lamps", 5)].map { PageSlotGroup(world: $0.0, found: Array(repeating: true, count: $0.1)) }
+            try v.snapshot(to: base + "-page\(n)-\(who.rawValue).png")
+        }
         // F13.5: the longest closing page and the one two hands wrote, with every world's slots under them.
         for e in LampEnding.allCases {
             v = make(); v.journalOpen = true; v.pages = [JournalPage(number: 20, text: StoryPages.closing(e).text)]; v.pageIndex = 0; v.tabItems = tabs(false, false, false); v.journalTab = JournalTab.holding(StoryPages.closing(e).author)

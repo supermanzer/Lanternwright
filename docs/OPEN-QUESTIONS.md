@@ -721,7 +721,7 @@ Default taken: at each quay the player faces column 0 (yaw computed from the two
 
 ### Q169 (2026-12-23, F12.14, default taken, needs your eye): the three-stand chain map, and page 14's new words
 The user: "make sure to change the map in the tide archive first." The map now shows Varrow and "the Archive" as named brass pins joined by a whole line, then a broken line to one empty ring with no name (the stand not yet reached), and a short loose end of chain past the ring, so nothing says it is the last. Neither sibling says they do not know the further stand (coordinator, from the finale plan F13). The plate was also turned half round (Varrow read on the right) and its plinth came through the slate; both fixed. F12.6: the stand was inside the dome's wall; it now stands beside the path west of the way to the door, its plate plain dark slate, and page 14 says so instead of "on the rim of the dome". Ilse's "a stand still ahead" claims nothing either way about having stood there (F13: both did, on the night of the fog).
-*Defaults to change if wrong:* "the Archive" is named on the card (before, Varrow was the only name); the loose end; the Glass Wood is not on the map (the user's wording lists Varrow, the Archive and one further stand).
+*Defaults to change if wrong:* "the Archive" is named on the card (before, Varrow was the only name); the loose end; the Glass Wood is not on the map (the user's wording lists Varrow, the Archive and one further stand). *(Settled in Q196: on purpose.)*
 
 Page 14, Ilse, old: "The map is on the rim of the dome, in brass pins on slate. Varrow, then a line, then pins I do not know, then a line, a long chain of them, and the last pin has no name. The lighthouse is the first link. The lamp was never for ships. It is the place the chain is held from, and every keeper since has held it by answering."
 
@@ -860,3 +860,17 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 
 ### Q194 (2026-12-28, F14.7): the scratched fork
 There was no such mark in the game: page 13 spoke of one that had never been built. It is now 1.4 m tall, pale on a dark slate post beside the first water column's valve, near where the two quays' paths meet. **No words changed:** Oren's page 13 says "Scratched beside a valve, the shape of Ilse's tuning fork", which is now true.
+
+### Q196 (2026-12-28, F14.12, answered by the user): the Glass Wood is not on the chain map, on purpose
+**The user, 2026-12-28:** "Yes, add those lines and leave the makers a mystery." and "Yes, include the page 7 line as written". This settles the default in Q169 that left the Glass Wood off the map.
+- The Glass Wood is missing from the chain map on purpose. It is Oren's discovery: he turned the light and found it, and the keepers never knew of it.
+- Who made the Glass Wood, and who tuned its chimes, stays an unanswered mystery. No text may explain or name them.
+
+Added at the end of each page; nothing before the added words changed:
+| Page | Added |
+|---|---|
+| 7 (Oren) | Someone tuned them, though, and it was not me. I have looked for a name and found none. I do not mention it to Ilse. |
+| 12, Ilse | Under the list of pockets the old keeper has added: "These are the ones we know of." I had always taken the roll for the whole of it. |
+| 12, Oren | Under the list of pockets, the old keeper's hand: "These are the ones we know of." An honest line. I seem to be the only one who ever read it as an invitation. |
+| 14, Ilse | Oren asked me once whether I thought the map was finished. I said it was the map. He smiled, and let me go on thinking so. I have looked for what he meant, and there is only slate. |
+| 14, Oren | No wood of glass. I looked twice, for the pleasure of it. All those careful keepers, each answering the one before, and not one of them turned the light to see what else was there. |

@@ -858,6 +858,9 @@ Stream "path":
 - [x] **F14.7** (#169) The scratched fork is somewhere prominent.
   > done: 2026-12-28. No such mark existed. It stands on a slate post beside the first water column's valve (`ArchiveLayout.forkPost`). Page 13's words are unchanged and now true (Q194). An untold viewer reported a tuning fork in two frames from the path at true eye height (`shots/f14/rev7-eye-west.png`, `rev7-eye-landing.png`; the eye there is y 3.5, not 8).
   > review: pass (after a second untold viewing at the right eye height)
+- [x] **F14.12** (story, approved by the user 2026-12-28) Pages 7, 12 and 14 gain their last lines: the Glass Wood is Oren's find, and its makers stay unknown.
+  > done: 2026-12-28. The five lines are the last words of pages 7, 12 and 14; what stands before them still matches the old pins. Every page in every voice is now measured against the journal's sheet in the smallest window: page 14 is the tallest, 270 of 290 points, so it has no room for another line. The reading card shows notes only, never pages. Words and decision in Q196.
+  > review: pass
 
 Stream "lamps" (SPOILERS):
 - [ ] **F14.8** (#171) Floats and lamps move smoothly.

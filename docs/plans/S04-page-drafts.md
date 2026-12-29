@@ -1,5 +1,7 @@
 # S04 page drafts: the Tide Archive, pages 10 to 15
 
+*These are the drafts. The texts in the game have moved on since: `Game/StoryPages.swift` is the source, and later wording is in OPEN-QUESTIONS (pages 12 and 14: Q196).*
+
 Draft for the reviewer and the user to read **before** the texts are final (the user has reacted to page wording more than once). Written 2026-10-30 by builder B for S04.7. Nothing here is applied until the texts are read; the build applies them as data behind the same pins as pages 1 to 9 (a SHA-256 per text in `SelfTestStory`), so a later edit here is a text change plus a new pin.
 
 **How the six pages work (from `S04-phase2-tide-archive.md` and S02 section 3):**
