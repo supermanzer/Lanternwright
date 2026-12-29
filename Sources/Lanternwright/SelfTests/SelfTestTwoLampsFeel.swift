@@ -7,7 +7,7 @@ extension SelfTestRunner {
     func runTwoLampsFeel() {
         if ["all", "twolamps", "lamps-stairs"].contains(name) { lampsStairs() }
         if ["all", "twolamps", "lamps-motion"].contains(name) { lampsMotion() }
-        if ["all", "twolamps", "lamps-reading"].contains(name) { lampsReading() }
+        if ["all", "twolamps", "lamps-reading"].contains(name) { lampsReading(); lampsUserSave() }
     }
 
     /// F14.8 (#171): the height a float or a lamp is drawn at, frame by frame at 60 Hz, from the scene itself: through whole dips, a lowering, a lifting, and a change of mind half way, begun at eight moments of the beat.
@@ -44,7 +44,7 @@ extension SelfTestRunner {
         check(s.share <= 0.10 && s.top > 1, "lamps motion: a lamp slid one notch starts and stops softly (worst \(s.share * 100) %, top \(s.top) m/s)")
     }
 
-    /// F14.9 (#172): what floats shows what the law says, at the stair above all.
+    /// F14.9, F14.10 (#172, #173): what floats shows what the law says, at the stair above all; and water that stops a player says so.
     private func lampsReading() {
         for side in [PageAuthor.ilse, .oren] {
             let g = lampsGame(); g.restore(lampsSave(side, lamp: true)); g.travel(to: .twoLamps); g.simulate(seconds: 0.1)
@@ -58,6 +58,33 @@ extension SelfTestRunner {
             let two = (0..<5).map { at($0, true) }, one = at(1, false), cm = { (v: Float) in "\(Int((v * 100).rounded()))" }
             check([0, 4].allSatisfy { two[$0].gate > 1.1 && two[$0].stair > 0.8 } && two[2].gate < 0.02 && two[2].stair < 0.2 && [1, 3].allSatisfy { (0.4...0.8).contains(two[$0].gate) } && (0.2...0.4).contains(one.gate) && (0.2...0.4).contains(one.stair),
                   "lamps \(side): the gate's float and the floats beside the stair rise and fall as the law says: full at 0 and 8 m, flat at 4 m, between at 2 and 6 m, little with one lamp (cm: gate \(two.map { cm($0.gate) }), stair \(two.map { cm($0.stair) }); one lamp \(cm(one.gate)), \(cm(one.stair)))")
+        }
+        let g = lampsGame(); g.restore(lampsSave(.oren, lamp: true)); g.travel(to: .twoLamps); g.state.set(TwoLampsPuzzle.gateFlag); let bot = PlaythroughBot(g)
+        func push(_ x: Float, _ z: Float, _ yaw: Float, _ move: SIMD2<Float> = SIMD2(0, 1), _ seconds: Float = 1.2) -> String? {
+            bot.wait(10); g.player.position = SIMD3(x, g.scene.groundHeight(x: x, z: z), z); g.player.yaw = yaw; g.player.pitch = 0
+            var input = InputState(); input.move = move; for _ in 0..<Int(seconds * 60) { bot.tick(input) }
+            return g.banner
+        }
+        g.lamps!.load([0, 4, 1, 1, 1, 2, 0, 0, 0])
+        check(push(-0.3, 58.3, 0.08) == TwoLampsPuzzle.deepLine && push(-1.7, 59, 0, SIMD2(-1, 0)) == TwoLampsPuzzle.deepLine, "lamps: at the foot of the stair, gate open, walking on at the water says it is too deep, ahead and to the side (#173)")
+        check(push(0, 66, .pi / 2) == nil && push(0, 59, .pi, SIMD2(0, 1), 0.8) == nil && push(-0.3, 58.1, 0.08, .zero) == nil, "lamps: and nothing is said on the point, on the stair, or to a player who stands still")
+        g.lamps!.load([0, 2, 1, 1, 1, 2, 0, 0, 0]); let x = g.lamps!.look.pans[0].crossings(z: 57).min { abs($0) < abs($1) } ?? 0
+        check(push(x, 57.5, 0, SIMD2(0, 1), 0.8) == nil, "lamps: nor to a player who walks out on a road")
+    }
+
+    /// The user's own save (2026-12-28, #175; its place, its lamps and its flags): it loads as it was left, and from there both of Oren's endings can still be had.
+    private func lampsUserSave() {
+        let archive = ["ti_shut_1", "ti_shut_2", "ti_link_0", "ti_turned_lift_0", "ti_turned_lift_1", "ti_turned_lamp_0", "ti_turned_lamp_2", "ti_lift_done", "ti_lamp_lit", "ti_end_said"]
+        let wood = ["gw_mirrors", "gw_chimes", "gw_altar", "gw_ilse_heard", "gw_oren_heard", "gw_end", "ti_sluice_0", "ti_sluice_1", "ti_sluice_2", "ti_tableau_ilse", "ti_tableau_oren", "ti_tool_lens", "ti_drained"]
+        let varrow = ["solved", "lighthouseLit", "causewayUp", "quay_seen", "seen_tide", "struck_tide", "seen_wind", "struck_wind", "seen_stone", "struck_stone"]
+        var save = SaveData(worldFlags: ["varrow": varrow, "glassWood": wood, "tideArchive": archive, "twoLamps": [TwoLampsPuzzle.arrivedFlag, TwoLampsPuzzle.gateFlag], "game": ["lensTouched", Game.routeSolvedFlag, Game.pathOrenFlag, Game.doorOpenFlag, Game.portalOpenFlag]],
+                            pages: Array(1...17), position: [-0.5273156, 1.5, 66.835], yaw: 0.03885031, pitch: -0.28992924, playTime: 1696.3129, world: WorldKind.twoLamps.rawValue)
+        save.lamps = [0, 4, 1, 1, 1, 2, 0, 0, 1]
+        for e in [LampEnding.oren, .both] {
+            let g = lampsGame(); g.restore(try! JSONDecoder().decode(SaveData.self, from: try! JSONEncoder().encode(save))); g.simulate(seconds: 0.2)
+            let there = simd_length(g.player.position - SIMD3(-0.5273156, 1.5, 66.835)) < 0.05 && g.lamps!.held == save.lamps && g.lamps!.gateOpen && g.lamps!.look.gate == 1 && g.lamps!.look.pans[0].hasRoads && Set(save.flags).isSubset(of: Set(g.makeSave().flags))
+            let b = LampsBot(g, .oren, "user save"); finish(b, e, (1, 3))
+            check(there && b.trouble.isEmpty && g.lamps!.ending == e, "lamps: the user's own save, in the first pan with the gate open, loads as it was and goes on to the ending \(e) (\(there), \(b.trouble.prefix(2)), \(g.lamps!.ending.map { "\($0)" } ?? "none"))")
         }
     }
 

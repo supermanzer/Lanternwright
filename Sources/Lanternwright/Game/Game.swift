@@ -1007,6 +1007,7 @@ final class Game {
         runBlend += (Player.runFactor(speed: player.speed) - runBlend) * (1 - exp(-4 * Game.tick))
         zoomAmount = LookCloser.ease(zoomAmount, held: input.zoom && !journal.isOpen && !isTraveling, dt: Game.tick)
         for p in puzzles { p.updateVisuals(time: time) }
+        if world == .twoLamps, !isTraveling, let l = lamps, let line = l.refused(move: input.move, yaw: player.yaw, dt: Game.tick) { showBanner(line) }          // F14.10
         updateDiscoveries()
         Birds.update(scene, time: time)
         Player.sea = world == .tideArchive ? Tide.metres(time) : 0           // S04.2: the sea's height where the player wades

@@ -136,6 +136,23 @@ final class TwoLampsPuzzle: WorldPuzzle {
         return a && b ? RippleLaw.strength(p, look.pans[k].lamp(0), look.pans[k].lamp(1)) : (a || b ? RippleLaw.alone : 0)
     }
 
+    // MARK: Why not
+    /// F14.10 (#173): said when a player keeps walking at the first pan's water from its stone foot or from a road's edge. It gives the cause, and nothing about what to do. Draft wording for the user to edit (Q188).
+    static let deepLine = "Too deep to wade, and nothing here to stand on."
+    static let deepAfter: Float = 0.4, deepGap: Float = 9
+    private var pushed: Float = 0, saidDeep: Float = -100, stoodAt = SIMD3<Float>.zero
+    /// The line, on the tick it should be said: forward held for `deepAfter` seconds, going nowhere, with open water right ahead. Not again within `deepGap` seconds.
+    func refused(move: SIMD2<Float>, yaw: Float, dt: Float) -> String? {
+        let p = feet(), way = SIMD2(cos(yaw), sin(yaw)) * move.x + SIMD2(sin(yaw), -cos(yaw)) * move.y
+        let went = simd_length(p - stoodAt) / dt; stoodAt = p          // (the player's own speed is what they try for, not what they get)
+        guard simd_length(way) > 0.1, went < 0.5, p.y < 0.2, let sc = scene() else { pushed = 0; return nil }
+        let ahead = SIMD2(p.x, p.z) + simd_normalize(way) * 0.5, pan = LampsLayout.first
+        guard abs(ahead.x) < pan.halfWidth, ahead.y > pan.north, ahead.y < pan.front, sc.groundHeight(x: ahead.x, z: ahead.y) < Player.minGround else { pushed = 0; return nil }
+        pushed += dt
+        guard pushed >= Self.deepAfter, look.time - saidDeep >= Self.deepGap else { return nil }
+        saidDeep = look.time; return Self.deepLine
+    }
+
     // MARK: Each tick
     func updateVisuals(time: Float) {
         let dt = min(max(0, time - (last ?? time)), 0.25); last = time

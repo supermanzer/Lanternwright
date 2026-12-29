@@ -70,6 +70,13 @@ float3 pan_color(float3 P, float2 px, constant FrameUniforms& frame, constant Ob
         floorCol = mix(floorCol, float3(0.035, 0.03, 0.028), rim);
     }
 
+    // F14.10 (#173, #175): the first pan's old way, from the stone foot to the stair: the same old salt, worn through and drowned.
+    if (mode == 4) {
+        float edge = 0.30 * (vnoiseV(float3(q * 1.3, 3.0)) - 0.5);
+        float way = (1.0 - smoothstep(0.95, 1.15, abs(q.x) + edge)) * smoothstep(58.2, 57.8, q.y) * smoothstep(35.0, 35.3, q.y) * (1.0 - 0.75 * smoothstep(0.1, 0.8, up));          // lost under a crest, plain in the calm
+        floorCol = mix(floorCol, float3(0.50, 0.44, 0.33) * (0.80 + 0.4 * vnoiseV(float3(q * 2.2, 9.0))), way * 0.95);
+    }
+
     // F14.9: where the water leaps its crests break white; one lamp's rings are only paler and darker; where it lies still it is one even tone.
     float3 col = floorCol * (1.0 - 0.55 * trough) + float3(0.42, 0.52, 0.56) * crest * (mode == 4 ? 0.5 : 1.0);          // (a heaving crest has the light on it as well)
     float foam = smoothstep(0.52, 0.80, wave + 0.16 * (vnoiseV(float3(p * (basin ? 14.0 : 2.4), 2.0)) - 0.5)) * smoothstep(0.55, 0.8, force);
