@@ -253,7 +253,7 @@ enum Vessels {
         scene.add(skyName, mesh: bar(0.30), uniforms: u, hidden: true)
         scene.add(glowName, mesh: bar(0.22), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(0.8, 0.55, 0.3, 1), emissive: SIMD4(1.0, 0.66, 0.28, 3)), hidden: true)
     }
-    /// The seconds' worth of the ending: `lit` 0 (dark) ... 1. The chain lights link by link along the first two thirds; then the light goes up through the dome's crown, and from the crown out over the water, south, the way the player came.
+    /// The seconds' worth of the ending: `lit` 0 (dark) ... 1. The chain lights link by link along the first two thirds; then the light goes up into the glass on the dome's crown (F14.5), and from the glass out over the water, south, the way the player came.
     static func setLamp(_ scene: Scene, level: Float, lit: Float, done: Bool) {
         let n = ChainMap.pins.count, last = n - 1, f = foot(scene, lamp, 3)
         let flame = f + SIMD3(0, WaterColumns.waterTop(level: level) + lampAbove, 0)
@@ -269,14 +269,15 @@ enum Vessels {
         for k in 0..<n { light(pinName(k), k < ChainMap.reached || lit * 1.5 >= 1) }
         for k in darkLinks.indices { light(linkName(k), lit * 1.5 >= Float(k + 1) / steps) }
         let up = min(max((lit - 0.70) / 0.12, 0), 1), out = min(max((lit - 0.82) / 0.18, 0), 1)
-        let crown = origin(scene, lamp) + SIMD3(0, DomeHall.crownY + 0.3, 0)
+        let glass = DomeHall.glassPoint(scene), waiting = !scene.archive.domeBlocking && lit <= 0
+        scene.update(DomeHall.glassName) { $0.uniforms.tint = waiting || up >= 1 ? SIMD4(1, 0.8, 0.5, 1) : SIMD4(0.42, 0.46, 0.48, 1); $0.uniforms.emissive = SIMD4(1.0, 0.66, 0.28, up >= 1 ? 6 : (waiting ? 2 : 0.05)) }
         scene.update(shaftName) { $0.hidden = up <= 0 }
         // The door open and the chain still dark: the lamp's own light stands faint and short over the crown, so the dome is seen from the paths below it (F12.2).
-        scene.update(glowName) { $0.hidden = scene.archive.domeBlocking || lit > 0 }
-        WaterColumns.span(scene, glowName, crown, crown + SIMD3(0, 14, 0))
-        if up > 0 { WaterColumns.span(scene, shaftName, flame, flame + (crown - flame) * up) }
+        scene.update(glowName) { $0.hidden = !waiting }
+        WaterColumns.span(scene, glowName, glass, glass + SIMD3(0, 14, 0))
+        if up > 0 { WaterColumns.span(scene, shaftName, flame, flame + (glass - flame) * up) }
         scene.update(skyName) { $0.hidden = out <= 0 }
-        if out > 0 { WaterColumns.span(scene, skyName, crown, crown + SIMD3(0, 46, 420) * out) }
+        if out > 0 { WaterColumns.span(scene, skyName, glass, glass + SIMD3(0, 46, 420) * out) }
     }
 
     // MARK: Driving the columns
@@ -320,10 +321,13 @@ enum Vessels {
 enum DomeHall {
     static let inner: Float = 8.2, doorHalf: Float = 1.05, doorHeight: Float = 3.0, floorTop: Float = 0.05, doorDrop: Float = 3.3
     static let rampEnd: Float = 13.0          // how far south of the dome's axis the ramp meets the ground
-    static let doorName = "ta_dome_door", insideName = "ta_dome_inside"
+    static let doorName = "ta_dome_door", glassName = "ta_crown_glass", insideName = "ta_dome_inside"
     /// A little light of its own on everything in the hall: the shell shades it from the whole sky.
     static let fill = SIMD4<Float>(0.62, 0.52, 0.40, 0.10)
     static var crownY: Float { ArchiveProps.domePoint(14, 0).y }
+    /// F14.5: the glass on the crown, which the lamp's light goes up into and leaves from.
+    static let glassRadius: Float = 0.85
+    static func glassPoint(_ scene: Scene) -> SIMD3<Float> { SIMD3(ArchiveLayout.dome.x, footY(scene) + crownY + 1.05, ArchiveLayout.dome.z) }
     static func footY(_ scene: Scene) -> Float { let c = ArchiveLayout.dome; return Placement.upright(terrain: scene.terrain, x: c.x, z: c.z, radius: ArchiveProps.domeDrum, yaw: 0).transform.columns.3.y }
     static func floorY(_ scene: Scene) -> Float { footY(scene) + floorTop }
     static let wallRadius: Float = 8.7, wallCollider: Float = 0.9
@@ -353,6 +357,19 @@ enum DomeHall {
         for h: Float in [0.5, 1.5, 2.5] { d.box(size: SIMD3(2 * doorHalf - 0.02, 0.1, 0.22), surface: ArchiveProps.iron, transform: translation(SIMD3(0, h, 0))) }
         d.torus(major: 0.14, minor: 0.022, segments: 14, sides: 5, surface: ArchiveProps.brass, transform: translation(SIMD3(0.6, 1.2, 0.12)) * rotationX(.pi / 2))
         scene.add(doorName, mesh: d.build(device: device, label: "dome door"), uniforms: ObjectUniforms(model: doorModel(scene, open: 0)))
+        // F14.5: the glass on the crown, in a cage of four brass ribs under a finial. It is dull until light comes into it.
+        let g = glassPoint(scene) - SIMD3(c.x, y, c.z), ringR = ArchiveProps.domePoint(14, 0.4).x + 0.2
+        var cage = MeshBuilder()
+        for k in 0..<4 {
+            let a = (Float(k) + 0.5) * .pi / 2
+            let pts = (0...8).map { j -> SIMD3<Float> in let t = Float(j) / 8, r = ringR * cos(t * .pi / 2 * 0.96); return SIMD3(cos(a) * r, crownY - 0.05 + (g.y + glassRadius + 0.35 - crownY) * sin(t * .pi / 2), sin(a) * r) }
+            cage.tube(points: pts, radii: [Float](repeating: 0.06, count: pts.count), sides: 6, caps: true, surface: ArchiveProps.brass)
+        }
+        cage.sphere(radius: 0.16, segments: 12, surface: ArchiveProps.brass, transform: translation(SIMD3(0, g.y + glassRadius + 0.38, 0)))
+        scene.add("ta_crown_cage", mesh: cage.build(device: device, label: "crown cage"), uniforms: ObjectUniforms(model: place))
+        var ball = MeshBuilder()
+        ball.sphere(radius: glassRadius, segments: 28, surface: Surface(color: SIMD3(1, 1, 1), roughness: 0.15, material: .emissiveGlass))
+        scene.add(glassName, mesh: ball.build(device: device, label: "crown glass"), uniforms: ObjectUniforms(model: translation(glassPoint(scene)), tint: SIMD4(0.42, 0.46, 0.48, 1), emissive: SIMD4(1.0, 0.66, 0.28, 0.05)))
         scene.colliders.cylinders.append(solid(scene))          // shut: the one smooth drum, as it always was
     }
     /// The open dome's colliders: the wall as a ring of cylinders (its outside where the solid drum's was; close enough together to slide along) with a gap at the south, and the doorway's jambs.
