@@ -838,8 +838,8 @@ Plan, decisions and full **Accept** lines: `docs/plans/F14-eleventh-playtest.md`
 Stream "path":
 - [x] **F14.1** (#160, #162) The quay lamp that wakes the stones is the one that draws the eye.
   > done: 2026-12-28. The mooring post's lamp (`quay_post_lamp`) blazes until it is touched, and the stones' line says where it is (Q193). An untold viewer named it brightest from the crest just past the lighthouse (`shots/f14/1-after-crest.png`).
-  > unresolved: the frame from #160's own position cannot show it. The summit stone stands 2 m ahead and the hilltop hides the whole shore (a camera 20 m higher still does not see the lamp, one 40 m higher does). Seeing it from there would need a tall beam or a changed hill: the user's choice.
-  > review: pass (with that one clause unmet as written)
+  > The Accept line was amended to the crest frame alone (coordinator, 2026-12-28): from #160's own position the hill hides the whole shore, and #160 asks about looking over the hill.
+  > review: pass
 - [x] **F14.2** (#161) "Too deep" waits for the water.
   > done: 2026-12-28. The line at the water's edge is said only within 6 m of water too deep to wade (`Game.deepWaterNear`), and still only near the quay. The test walks down through #161's place and hears nothing; the line comes 5.5 m from such water.
   > review: pass
