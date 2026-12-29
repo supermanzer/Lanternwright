@@ -48,6 +48,7 @@ extension SelfTestRunner {
             !scene.colliders.cylinders.contains { c in feet < c.maxY && feet + 1.8 > c.minY && simd_length(p - c.center) < c.radius + Player.radius - 0.05 }
         }
         var blocked = 0, samples = 0
+        ChamberHall.setDoor(scene, open: 1)          // F14.6: the walk ends inside the chamber, whose door opens with the Chain Lamp
         for leg in [ArchiveLayout.path, ArchiveLayout.eastApproach] {
             for s in 0..<(leg.count - 1) {
                 let a = leg[s], b = leg[s + 1], n = max(2, Int(simd_length(SIMD2(b.x - a.x, b.z - a.z)) / 0.5))

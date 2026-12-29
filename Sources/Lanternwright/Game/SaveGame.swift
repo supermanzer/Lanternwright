@@ -167,6 +167,10 @@ extension Game {
         if ground > Player.minGround && abs(p.y - ground) < 3 {
             player = Player(position: p, yaw: s.yaw)
             player.pitch = s.pitch
+            // F14.6: the chamber behind the dome had no door: a save made in it while it is shut now is set down on its doorstep, facing the door.
+            if world == .tideArchive, scene.archive.chamberBlocking, ChamberHall.holds(p) {
+                let d = ChamberHall.doorstep; player = Player(position: SIMD3(d.x, scene.groundHeight(x: d.x, z: d.z), d.z), yaw: 0)
+            }
         }
         settleAtmosphere()
         simulate(seconds: 0.05)          // let visuals (lens glow, slab heights) settle

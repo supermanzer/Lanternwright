@@ -16,7 +16,7 @@ extension Game {
         case QuayMarker.interactableName, QuayMarker.postInteractableName: return !puzzle.isSolved && !state.has(Game.quaySeenFlag)          // F12.7: once the stones are awake the lamps have nothing more to do
         default: break
         }
-        if id == Game.newLensName { return newLensLit && interiorApplied }
+        if id == Game.newLensName { return newLensLit }
         if let l = lamps, l.handles(id) || id == "page_19" { return l.offers(id) }
         if let s = shelves, s.handles(id) { return s.offers(id) }
         guard let t = tideArchive else { return true }

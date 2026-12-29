@@ -47,6 +47,7 @@ enum ArchiveProps {
         var gatesDone = false                                                     // A7 (Q84 pt 3): all three sluice gates are open; the flood no longer walks the player out
         var retiredNames: [String] = [], retiredColliders: [CylinderCollider] = []      // P03 (`ArchiveRetired`)
         var lampLit: [Bool?] = [nil, nil, nil]                                    // A6: each sluice room's lamp as last written
+        var domeNorthBlocking = true, chamberBlocking = true                      // F14.6: the dome's north door and the chamber's door are shut
         var domeBlocking = true, vesselShown: [String: [Float]] = [:], vesselFlow: [String: [Float]] = [:]          // F12.11/12: the dome's door collider is in; the lift's and the lamp's water as last drawn
         var ledgerBlocking = true                                                 // S05.1: the ledger room's door collider is in (`LedgerRoom.setDoor` takes it out when the door is open)
     }
@@ -231,9 +232,11 @@ enum ArchiveProps {
             let bar = ArchiveProps.slitBar(k)
             b.box(size: SIMD3(1.1, bar.length, 0.08), surface: panel, transform: translation(SIMD3(0, bar.mid.y, bar.mid.x)) * rotationX(bar.turn))
         }
-        // The doorway on the south: an arch of dressed stone through the wall.
-        for sx: Float in [-1, 1] { b.chamferBox(size: SIMD3(0.55, 3.2 + drop, 1.7), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(sx * 1.32, 1.6 - drop / 2, 8.93))) }
-        b.chamferBox(size: SIMD3(3.3, 0.5, 1.74), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.25, 8.93)))
+        // The doorway on the south, and its twin on the north toward the chamber (F14.6): an arch of dressed stone through the wall.
+        for sz: Float in [-1, 1] {
+            for sx: Float in [-1, 1] { b.chamferBox(size: SIMD3(0.55, 3.2 + drop, 1.7), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(sx * 1.32, 1.6 - drop / 2, sz * 8.93))) }
+            b.chamferBox(size: SIMD3(3.3, 0.5, 1.74), chamfer: 0.04, surface: slateLight, transform: translation(SIMD3(0, 3.25, sz * 8.93)))
+        }
         scene.placed.append(Placement.record(kind: "ta_dome", mesh: b, transform: f.transform))
         DomeHall.add(scene, device: device, drop: drop)
         scene.add("ta_dome", mesh: b.build(device: device, label: "observatory dome"), uniforms: ObjectUniforms(model: f.transform))
@@ -348,6 +351,7 @@ enum ArchiveProps {
             scene.colliders.addCylinder(center: SIMD2(c.x + cos(a) * (r - wall / 2), c.z + sin(a) * (r - wall / 2)), radius: 1.2, minY: c.y - 2, maxY: c.y + 8)
         }
         for a in jambAngles { scene.colliders.addCylinder(center: SIMD2(c.x + cos(a) * (r - wall / 2), c.z + sin(a) * (r - wall / 2)), radius: 0.6, minY: c.y - 2, maxY: c.y + 8) }
+        ChamberHall.add(scene, device: device)                    // F14.6: its door, and the lens the Chain Lamp's light wakes
         scene.add("ta_chamber", mesh: b.build(device: device, label: "prism chamber"), uniforms: ObjectUniforms(model: place))
         // The prism: a glass triangular prism standing on the pedestal.
         var p = MeshBuilder()

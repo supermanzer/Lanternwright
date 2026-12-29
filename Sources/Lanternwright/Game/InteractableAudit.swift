@@ -78,6 +78,13 @@ enum InteractableAudit {
 
     // MARK: The audit
 
+    /// The Archive is audited with its doors open, and they are left so.
+    static func auditArchive(scene: Scene, interactables: [Interactable]) -> Result {
+        func doors(_ open: Float) { DomeHall.setDoor(scene, open: open, north: open); ChamberHall.setDoor(scene, open: open) }
+        doors(1)
+        return audit(.tideArchive, scene: scene, interactables: interactables)
+    }
+
     /// The 27 aim points in a box (corners, edge and face middles, centre): the reticle can be on any of them.
     static func samples(_ it: Interactable) -> [SIMD3<Float>] {
         var out: [SIMD3<Float>] = []

@@ -43,6 +43,7 @@ extension SelfTestRunner {
         func clearOf(_ p: SIMD2<Float>, _ feet: Float) -> Bool {
             !scene.colliders.cylinders.contains { c in feet < c.maxY && feet + 1.8 > c.minY && simd_length(p - c.center) < c.radius + Player.radius - 0.05 }
         }
+        ChamberHall.setDoor(scene, open: 1)          // F14.6: the walk ends inside the chamber, whose door opens with the Chain Lamp
         var blocked = 0, samples = 0
         let gates = ArchiveLayout.sluiceSites
         // Each sluice room's own approaches too: from the south edge of its flat floor to the front of the gate, to the wheel and to the lamp (the sluice walk's straight legs run through the rooms' walls, so they are not the test).

@@ -794,6 +794,7 @@ Read in the ledger the lift brings home, and kept in the Notebook. Page 15 break
 Under it is a drawing: the dome cut open, the chain on its wall, the lamp level with the empty ring, and the ten marks with a line at that height.
 
 ### Q171 (2026-12-23, F12.2, draft wording, needs your eye): the closing line
+*Superseded 2026-12-28 by Q191.*
 Said once, when the last light has left the dome (`Story.archiveEndLine`): "The light has gone on ahead, toward the lighthouse." *Changed 2026-12-23 (F13.5):* its second sentence, "For now, the story is built as far as this.", is gone, because the way on is now built.
 
 ### Q172 (2026-12-23, F12.11 / F12.12, defaults taken): how the two machines differ from the plan
@@ -830,3 +831,17 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 - The solved crystals keep their own colours over brighter rings. They used to turn white, which hid the order. The column of light now rises from a point at the last crystal's tip, because from the floor it hid that crystal.
 - A solved save stays solved and shows the new arrangement.
 - *For you:* the court now gives its order on page 6, which the puzzle graph reports as a rule break (`G10 mirror-court page 5`, pinned as intended). Say if you would rather the page gave less.
+
+### Q191 (2026-12-28, F14.6, draft wording, needs your eye): the words that changed with the chamber
+| Where | Old | New |
+|---|---|---|
+| The line when the Chain Lamp's light has gone (`Story.archiveEndLine`, replaces Q171) | "The light has gone on ahead, toward the lighthouse." | "The light has gone into the chamber behind the dome." |
+
+"Touch the new lens" is unchanged; it is now said by the lens in the chamber. A save from before this change that has lit the lamp and not yet been to the Two Lamps is told the new line once.
+
+### Q192 (2026-12-28, F14.5, F14.6, defaults taken): the way on, as built
+- **The light:** it goes up into a glass in a brass cage on the dome's crown, and from there down over the chamber's lintel onto the lens. It no longer goes south over the sea.
+- **A second door in the dome,** on its north side, opens with the chamber's own, so the lens can be seen from beside the Chain Lamp and the way to it is straight. Without it the player would leave by the south door and walk round. The chain on the wall is carried over its lintel.
+- **The Two Lamps' lens leads back to the chamber,** not to the lighthouse.
+- **The small dull lens on the lighthouse's collar is gone**, because it no longer leads anywhere; so are the path lanterns that ran toward the lighthouse.
+- **Old saves:** one made inside the chamber before the lamp is lit is set down outside its new door.

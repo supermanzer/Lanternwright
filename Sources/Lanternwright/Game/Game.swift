@@ -100,11 +100,14 @@ final class Game {
                 let d = ShelfAndDome(state: state, emit: { [weak self] in self?.pending.append($0) }, scene: { [weak self] in self?.scenes[.tideArchive] }, sea: { [weak self] in Tide.level(self?.time ?? 0) })
                 d.onRead = { [weak self] in self?.readNote(Story.ledgerHalfID) }
                 d.watched = { [weak self] in self.map { $0.world == .tideArchive && !$0.isTraveling && !$0.behindTitle } ?? false }
-                d.onEnd = { [weak self] in self?.showBanner(Story.archiveEndLine) }
+                d.onEnd = { [weak self] in self?.tellTheWay() }
                 d.load(nil)
                 t.drainSolvesRoute = false
                 shelves = d; puzzles.append(d)
-            } else { puzzles.append(r); puzzles.append(o) }
+            } else {
+                puzzles.append(r); puzzles.append(o)
+                if let sc = scenes[.tideArchive] { ChamberHall.setDoor(sc, open: 1) }          // (the retired ring puzzle stood in the chamber, which had no door)
+            }
         }
         if tideArchive != nil, scenes[.tideArchive] == nil { scenes[.glassWood]?.update(ChainMap.interactableName) { $0.hidden = false } }          // S04.9: with no Archive built the Glass Wood's own chain map stands in
         buildInteractables()
@@ -338,8 +341,6 @@ final class Game {
         }
         if scenes[.twoLamps] != nil {
             worldInteractables[.twoLamps] = TwoLampsPuzzle.interactables()
-            let c = Game.newLensCentre, h = SIMD3<Float>(repeating: 0.24)
-            worldInteractables[.varrow]!.append(Interactable(id: Game.newLensName, min: c - h, max: c + h, prompt: "Touch the new lens", reach: 3.4, enabled: false))
         }
         if scenes[.tideArchive] != nil { worldInteractables[.tideArchive] = TideSpots.interactables(scene: scenes[.tideArchive]!) }
     }
@@ -424,18 +425,29 @@ final class Game {
         } else if id == Game.lampLensName {
             touchLampLens()
         } else if id == "lh_door" {
-            // The harder and longer the player tries (repeated attempts within about 4 s), the harder the door knocks and the longer it rattles (F03 A2).
-            doorTries = (time - lastDoorTry < 4.0) ? doorTries + 1 : 0
-            lastDoorTry = time
-            pending.append(.doorTry(min(1, 0.45 + 0.2 * Float(doorTries))))
-            pending.append(.chime(.doorLocked))
             // F06 B2b (Q22): once the player has come back with the altar solved, the same door says, quietly, that the stones beside it are the way (no marker).
-            showBanner(hasReturned ? Story.doorLockedReturned : "Locked. The keeper took the key with her.")
+            tryDoor(hasReturned ? Story.doorLockedReturned : "Locked. The keeper took the key with her.")
         } else if id == "lens" {
             touchLens()
-        } else if id == "gw_return" || TideSpots.returnIDs.contains(id) || TwoLamps.returnIDs.contains(id) {
+        } else if id == "gw_return" || TideSpots.returnIDs.contains(id) {
             fadeThrough(to: .varrow)
+        } else if TwoLamps.returnIDs.contains(id) {
+            fadeThrough(to: scenes[.tideArchive] != nil ? .tideArchive : .varrow)          // F14.6: back to the chamber behind the dome
         }
+    }
+    /// A shut door is tried: the harder and longer (repeated attempts within about 4 s), the harder it knocks and the longer it rattles (F03 A2); and one line.
+    private func tryDoor(_ line: String) {
+        doorTries = (time - lastDoorTry < 4.0) ? doorTries + 1 : 0
+        lastDoorTry = time
+        pending.append(.doorTry(min(1, 0.45 + 0.2 * Float(doorTries))))
+        pending.append(.chime(.doorLocked))
+        showBanner(line)
+    }
+    /// F14.6: says where the Chain Lamp's light went, once: when it has gone, or, to a save from when it went to the lighthouse, as soon as the player is there to read it.
+    private func tellTheWay() { state.set(ShelfAndDome.wayFlag); showBanner(Story.archiveEndLine) }
+    private func syncWayTold() {
+        guard state.has(ShelfAndDome.endFlag), !state.has(ShelfAndDome.wayFlag), !state.has(TwoLampsPuzzle.arrivedFlag), shelves != nil, scenes[.twoLamps] != nil else { return }
+        if world != .twoLamps, !behindTitle, !isTraveling, banner == nil, !journal.isOpen { tellTheWay() }
     }
 
     // MARK: The inside of the lighthouse (S03.5)
@@ -531,18 +543,15 @@ final class Game {
     private var returnSeen: Bool?
     private var chainStart: Float?
     private var chainLanterns = 0
-    private var chainAgain: Float = 0
     private func syncLanternChain() {
         let now = hasReturned
         defer { returnSeen = now }
         if returnSeen == false && now { chainStart = time }
-        // F13 (plan section 4): the Chain Lamp's light has gone to the lighthouse: whoever is on the island and not yet up there sees the lanterns run toward it, again and again, until the new lens has been touched.
-        if world == .varrow, newLensLit, !state.has(TwoLampsPuzzle.arrivedFlag), !inLensRoom, chainStart == nil, time >= chainAgain { chainStart = time }
         guard let t0 = chainStart, let sc = scenes[.varrow] else { return }
         if chainLanterns == 0 { chainLanterns = sc.items.filter { $0.name.hasPrefix(LanternChain.coreName) }.count }
         let t = time - t0, finished = t > LanternChain.total(count: chainLanterns)
         for k in 0..<chainLanterns { sc.update("\(LanternChain.coreName)\(k)") { $0.uniforms.emissive.w = finished ? PlantedClues.baseGlow(lantern: k) : LanternChain.glow(index: k, time: t) } }
-        if finished { chainStart = nil; chainAgain = time + 12 }
+        if finished { chainStart = nil }
     }
 
     // MARK: The way back (F05 S3)
@@ -699,30 +708,12 @@ final class Game {
         }
     }
 
-    // MARK: The next lens (S04.5)
-
-    /// While the lighthouse is open and the route world is solved, the next lens shows on the collar, dim.
-    var nextLensShown: Bool { interiorApplied && world == .varrow && routeSolved }
-    private func syncNextLens() {
-        guard let sc = scenes[.varrow] else { return }
-        let on = nextLensShown
-        setInteractable(Game.newLensName, enabled: on && newLensLit)
-        sc.update(LensPortalProps.nextLensName) { $0.hidden = !on; $0.uniforms.emissive = SIMD4(1.0, 0.80, 0.50, self.newLensLit ? 2.7 + 0.25 * sin(self.time * 1.4) : 0) }          // dull until the Chain Lamp's light has come to it
-    }
-
     // MARK: The Two Lamps (F13)
 
-    static let newLensName = "lh_new_lens"
-    static let newLensCentre = Layout.lighthouse + LensPortalProps.nextLensAt
-    /// The Chain Lamp is lit and its light has come here. `route_solved` alone (a save from before that puzzle) leaves the lens dull.
-    var newLensLit: Bool { scenes[.twoLamps] != nil && state.has(ShelfAndDome.lampFlag) }
-    /// In the lens room beside the collar, the lit lens straight ahead and a little below the eye.
-    static let lensRoomArrival: (position: SIMD3<Float>, yaw: Float) = {
-        let p = Layout.lighthouse + SIMD3(-1.25, LighthouseInterior.lensFloorY, 0.95), d = newLensCentre - p
-        return (p, atan2(d.x, -d.z))
-    }()
-    static let lensRoomPitch: Float = -0.62
-    var inLensRoom: Bool { interiorApplied && world == .varrow && player.position.y > Layout.lighthouse.y + LighthouseInterior.lensFloorY - 1.5 && simd_length(SIMD2(player.position.x - Layout.lighthouse.x, player.position.z - Layout.lighthouse.z)) < 3 }
+    /// F14.6: the lens in the chamber behind the dome.
+    static let newLensName = "ta_new_lens"
+    /// The Chain Lamp's light has come to it.
+    var newLensLit: Bool { scenes[.twoLamps] != nil && shelves?.wayOpen == true }
     /// Which way along a lamp's rail (north -1, south +1) lies to the player's right; looking straight along the rail, right is onward.
     var slideRight: Int {
         let r = sin(player.yaw), ahead = -cos(player.yaw)          // the camera's right and forward, along z
@@ -922,12 +913,12 @@ final class Game {
     /// Put the player in `kind` at its arrival point. (Instant; `fadeThrough` hides it behind white.)
     func travel(to kind: WorldKind) {
         guard scenes[kind] != nil else { return }
-        // F13 (plan section 4; #158, #159): once the chain is lit the way back from its far stands is the lighthouse, where the light went, not the islet.
-        let lensRoom = kind == .varrow && interiorApplied && newLensLit && (world == .tideArchive || world == .twoLamps)
+        let chamber = kind == .tideArchive && world == .twoLamps          // F14.6: back through the lens behind the dome
         world = kind
         let pose: (position: SIMD3<Float>, yaw: Float)
         switch kind {
-        case .varrow: pose = lensRoom ? Game.lensRoomArrival : (Layout.isletCenter + SIMD3(0, 0, 5), 0)          // beside the lens, facing it
+        case .varrow: pose = (Layout.isletCenter + SIMD3(0, 0, 5), 0)          // beside the lens, facing it
+        case .tideArchive where chamber: pose = (ChamberHall.arrival, 0)
         case .glassWood, .tideArchive:
             if let e = pendingEntry, kind == routeWorld {
                 pose = Game.routeEntry(e, in: kind); pendingEntry = nil
@@ -936,11 +927,10 @@ final class Game {
         case .twoLamps: pose = (LampsLayout.landing(chosenPath ?? .ilse), LampsLayout.arrivalYaw(chosenPath ?? .ilse))
         }
         player = Player(position: pose.position, yaw: pose.yaw)
-        player.position.y = lensRoom ? pose.position.y : scene.groundHeight(x: pose.position.x, z: pose.position.z)
-        if lensRoom { player.pitch = Game.lensRoomPitch }
+        player.position.y = scene.groundHeight(x: pose.position.x, z: pose.position.z)
         hovered = nil
         pending.append(.worldChanged(kind))
-        if kind == .varrow && state.has("gw_end") && !lensRoom {
+        if kind == .varrow && state.has("gw_end") {
             showBanner("The lamp still burns. You carry two accounts now.")
             if answerPhraseOpen { returnRing = true; returnDue = true }                  // the return itself, wherever the player stands
         }
@@ -1068,7 +1058,7 @@ final class Game {
         syncPlateGlint()
         syncExitLights()
         setInteractable(Game.portalStepName, enabled: exitLightsOn && lensPortal.isOpen)
-        syncNextLens()
+        syncWayTold()
         syncTideInteractables()
         syncGuides(dt: running)
         syncJournalRoute()          // S04.7: the voice of pages 10-15, and the Archive's slots

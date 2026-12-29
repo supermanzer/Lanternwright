@@ -32,9 +32,6 @@ enum Screenshot {
         let g = Game(scenes: scenesForState)
         switch name {
         case "solved": g.puzzle.forceSolved()
-        case "nextlens":                    // F13: the lens room with the next stand's lens lit (`--camera -31.25,<eye>,-47.05,...`)
-            for f in ["gw_end", Game.doorOpenFlag, Game.routeSolvedFlag, ShelfAndDome.lampFlag] { g.state.set(f) }
-            g.syncInterior(snap: true); g.advance(now: 5000, input: InputState()); g.advance(now: 5000.05, input: InputState())
         case "travelled": g.puzzle.forceSolved(); g.state.set("lensTouched")
         case "mirrors": g.glass?.forceMirrorsSolved()
         case "chimes": g.glass?.forceChimesSolved()

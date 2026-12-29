@@ -211,7 +211,18 @@ enum Vessels {
             m.tube(points: pts, radii: [Float](repeating: radius, count: pts.count), sides: 6, caps: true, surface: surface)
         }
         let dark = darkLinks
-        for s in ChainMap.strokes where !dark.contains(where: { $0.a.x == s.a.x }) { stroke(&chain, s, 0.025, ArchiveProps.brass) }
+        for s in ChainMap.strokes where !dark.contains(where: { $0.a.x == s.a.x }) {
+            let from = onWall(s.a), to = onWall(s.b), side = DomeHall.lintelBearing
+            guard from.bearing < -side, to.bearing > side else { stroke(&chain, s, 0.025, ArchiveProps.brass); continue }
+            // F14.6: this one passes the north door: it is carried over the lintel.
+            let r = DomeHall.inner - 0.10, over = DomeHall.doorHeight + 0.62
+            var way = [from, (-side, over)], pts: [SIMD3<Float>] = []
+            for k in 1...4 { way.append((-side + 2 * side * Float(k) / 4, over)) }
+            way.append(to)
+            for (p, q) in zip(way, way.dropFirst()) { for j in 0..<4 { let t = Float(j) / 4, a = p.0 + (q.0 - p.0) * t; pts.append(SIMD3(sin(a) * r, p.1 + (q.1 - p.1) * t, -cos(a) * r)) } }
+            pts.append(SIMD3(sin(to.bearing) * r, to.height, -cos(to.bearing) * r))
+            chain.tube(points: pts, radii: [Float](repeating: 0.025, count: pts.count), sides: 6, caps: true, surface: ArchiveProps.brass)
+        }
         for (k, s) in dark.enumerated() {
             var m = MeshBuilder(); stroke(&m, s, 0.035, Surface(color: SIMD3(1, 1, 1), roughness: 0.4, material: .emissiveGlass))
             scene.add(linkName(k), mesh: m.build(device: device, label: "chain link \(k)"), uniforms: ObjectUniforms(model: translation(o)))
@@ -253,7 +264,7 @@ enum Vessels {
         scene.add(skyName, mesh: bar(0.30), uniforms: u, hidden: true)
         scene.add(glowName, mesh: bar(0.22), uniforms: ObjectUniforms(model: matrix_identity_float4x4, tint: SIMD4(0.8, 0.55, 0.3, 1), emissive: SIMD4(1.0, 0.66, 0.28, 3)), hidden: true)
     }
-    /// The seconds' worth of the ending: `lit` 0 (dark) ... 1. The chain lights link by link along the first two thirds; then the light goes up into the glass on the dome's crown (F14.5), and from the glass out over the water, south, the way the player came.
+    /// The seconds' worth of the ending: `lit` 0 (dark) ... 1. The chain lights link by link along the first two thirds; then the light goes up into the glass on the dome's crown (F14.5), and from the glass down into the chamber behind the dome, onto the lens there (F14.6).
     static func setLamp(_ scene: Scene, level: Float, lit: Float, done: Bool) {
         let n = ChainMap.pins.count, last = n - 1, f = foot(scene, lamp, 3)
         let flame = f + SIMD3(0, WaterColumns.waterTop(level: level) + lampAbove, 0)
@@ -272,12 +283,12 @@ enum Vessels {
         let glass = DomeHall.glassPoint(scene), waiting = !scene.archive.domeBlocking && lit <= 0
         scene.update(DomeHall.glassName) { $0.uniforms.tint = waiting || up >= 1 ? SIMD4(1, 0.8, 0.5, 1) : SIMD4(0.42, 0.46, 0.48, 1); $0.uniforms.emissive = SIMD4(1.0, 0.66, 0.28, up >= 1 ? 6 : (waiting ? 2 : 0.05)) }
         scene.update(shaftName) { $0.hidden = up <= 0 }
-        // The door open and the chain still dark: the lamp's own light stands faint and short over the crown, so the dome is seen from the paths below it (F12.2).
+        // The door open and the chain still dark: the lamp's own light stands faint and short over the crown's glass, so the dome is seen from the paths below it (F12.2).
         scene.update(glowName) { $0.hidden = !waiting }
         WaterColumns.span(scene, glowName, glass, glass + SIMD3(0, 14, 0))
         if up > 0 { WaterColumns.span(scene, shaftName, flame, flame + (glass - flame) * up) }
         scene.update(skyName) { $0.hidden = out <= 0 }
-        if out > 0 { WaterColumns.span(scene, skyName, glass, glass + SIMD3(0, 46, 420) * out) }
+        if out > 0 { WaterColumns.span(scene, skyName, glass, glass + (ChamberHall.lensCentre - glass) * out) }
     }
 
     // MARK: Driving the columns
@@ -317,17 +328,21 @@ enum Vessels {
     }
 }
 
-/// F12.12 (grey-box): the dome is hollow: a drum with a doorway on the south, a slab floor, and a crown open to the sky. Its door is shut until the Ledger Lift is solved.
+/// F12.12 (grey-box): the dome is hollow: a drum with a doorway on the south, a slab floor, and a crown with a glass over it. Its door is shut until the Ledger Lift is solved.
+/// F14.6: a second doorway on the north, toward the chamber, shut until the Chain Lamp's light has gone there.
 enum DomeHall {
     static let inner: Float = 8.2, doorHalf: Float = 1.05, doorHeight: Float = 3.0, floorTop: Float = 0.05, doorDrop: Float = 3.3
     static let rampEnd: Float = 13.0          // how far south of the dome's axis the ramp meets the ground
-    static let doorName = "ta_dome_door", glassName = "ta_crown_glass", insideName = "ta_dome_inside"
+    static let northRampEnd: Float = 11.0
+    static let doorName = "ta_dome_door", northDoorName = "ta_dome_north_door", glassName = "ta_crown_glass", insideName = "ta_dome_inside"
     /// A little light of its own on everything in the hall: the shell shades it from the whole sky.
     static let fill = SIMD4<Float>(0.62, 0.52, 0.40, 0.10)
     static var crownY: Float { ArchiveProps.domePoint(14, 0).y }
     /// F14.5: the glass on the crown, which the lamp's light goes up into and leaves from.
     static let glassRadius: Float = 0.85
     static func glassPoint(_ scene: Scene) -> SIMD3<Float> { SIMD3(ArchiveLayout.dome.x, footY(scene) + crownY + 1.05, ArchiveLayout.dome.z) }
+    /// The bearing of the north door's outer jamb, seen from the lamp.
+    static let lintelBearing: Float = 12 * .pi / 180
     static func footY(_ scene: Scene) -> Float { let c = ArchiveLayout.dome; return Placement.upright(terrain: scene.terrain, x: c.x, z: c.z, radius: ArchiveProps.domeDrum, yaw: 0).transform.columns.3.y }
     static func floorY(_ scene: Scene) -> Float { footY(scene) + floorTop }
     static let wallRadius: Float = 8.7, wallCollider: Float = 0.9
@@ -357,6 +372,13 @@ enum DomeHall {
         for h: Float in [0.5, 1.5, 2.5] { d.box(size: SIMD3(2 * doorHalf - 0.02, 0.1, 0.22), surface: ArchiveProps.iron, transform: translation(SIMD3(0, h, 0))) }
         d.torus(major: 0.14, minor: 0.022, segments: 14, sides: 5, surface: ArchiveProps.brass, transform: translation(SIMD3(0.6, 1.2, 0.12)) * rotationX(.pi / 2))
         scene.add(doorName, mesh: d.build(device: device, label: "dome door"), uniforms: ObjectUniforms(model: doorModel(scene, open: 0)))
+        scene.add(northDoorName, mesh: d.build(device: device, label: "dome north door"), uniforms: ObjectUniforms(model: northDoorModel(scene, open: 0)))
+        // A level stone way from the north door's sill to the slope behind the dome.
+        let nFrom = SIMD2(c.x, c.z - inner + 0.05), nTo = SIMD2(c.x, c.z - northRampEnd), nLow = scene.terrain.sampleHeight(x: nTo.x, z: nTo.y), nRun = nFrom.y - nTo.y
+        var way = MeshBuilder()
+        way.box(size: SIMD3(2 * half, 1.0, simd_length(SIMD2(nRun, high - nLow))), surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, (high + nLow) / 2, (nFrom.y + nTo.y) / 2)) * rotationX(atan2(nLow - high, nRun)) * translation(SIMD3(0, -0.5, 0)))
+        scene.add("ta_dome_north_way", mesh: way.build(device: device, label: "dome north way"), uniforms: ObjectUniforms(model: translation(SIMD3(c.x, 0, 0))))
+        scene.walkables.append(Walkable(a: nFrom, b: nTo, halfWidth: half, y0: high, y1: nLow, surface: .stone))
         // F14.5: the glass on the crown, in a cage of four brass ribs under a finial. It is dull until light comes into it.
         let g = glassPoint(scene) - SIMD3(c.x, y, c.z), ringR = ArchiveProps.domePoint(14, 0.4).x + 0.2
         var cage = MeshBuilder()
@@ -372,29 +394,32 @@ enum DomeHall {
         scene.add(glassName, mesh: ball.build(device: device, label: "crown glass"), uniforms: ObjectUniforms(model: translation(glassPoint(scene)), tint: SIMD4(0.42, 0.46, 0.48, 1), emissive: SIMD4(1.0, 0.66, 0.28, 0.05)))
         scene.colliders.cylinders.append(solid(scene))          // shut: the one smooth drum, as it always was
     }
-    /// The open dome's colliders: the wall as a ring of cylinders (its outside where the solid drum's was; close enough together to slide along) with a gap at the south, and the doorway's jambs.
-    static func hollow(_ scene: Scene) -> [CylinderCollider] {
+    /// The open dome's colliders: the wall as a ring of cylinders (its outside where the solid drum's was; close enough together to slide along) with a gap at the south (and, once that door is open, at the north), and the doorways' jambs.
+    static func hollow(_ scene: Scene, north: Bool) -> [CylinderCollider] {
         let c = ArchiveLayout.dome, lo = c.y - 4, hi = c.y + 20
         var out: [CylinderCollider] = []
         for k in 0..<120 {
             let a = (Float(k) + 0.5) * 3 * .pi / 180
-            if abs(a - .pi / 2) * wallRadius < doorHalf + wallCollider { continue }
+            if abs(a - .pi / 2) * wallRadius < doorHalf + wallCollider || (north && abs(a - 1.5 * .pi) * wallRadius < doorHalf + wallCollider) { continue }
             out.append(CylinderCollider(center: SIMD2(c.x + cos(a) * wallRadius, c.z + sin(a) * wallRadius), radius: wallCollider, minY: lo, maxY: hi))
         }
-        for sx: Float in [-1, 1] { for z: Float in [8.4, 9.2] { out.append(CylinderCollider(center: SIMD2(c.x + sx * (doorHalf + 0.42), c.z + z), radius: 0.42, minY: lo, maxY: hi)) } }
+        for sx: Float in [-1, 1] { for z: Float in [8.4, 9.2] + (north ? [-8.4, -9.2] : []) { out.append(CylinderCollider(center: SIMD2(c.x + sx * (doorHalf + 0.42), c.z + z), radius: 0.42, minY: lo, maxY: hi)) } }
         return out
     }
-    /// The lathe segments (of 48) left out for the doorway: 82.5 to 97.5 degrees, the south.
-    static let doorway: Set<Int> = [11, 12]
+    /// The lathe segments (of 48) left out for the doorways: 82.5 to 97.5 degrees, the south, and 262.5 to 277.5, the north.
+    static let doorway: Set<Int> = [11, 12, 35, 36]
     static func doorModel(_ scene: Scene, open: Float) -> float4x4 { translation(SIMD3(ArchiveLayout.dome.x, footY(scene) - min(max(open, 0), 1) * doorDrop, ArchiveLayout.dome.z + 9.05)) }
-    /// Drives the door, 0 shut ... 1 open (the same rule as `LedgerRoom.setDoor`).
-    static func setDoor(_ scene: Scene, open: Float) {
-        let m = doorModel(scene, open: open), st = scene.archive
+    static func northDoorModel(_ scene: Scene, open: Float) -> float4x4 { translation(SIMD3(ArchiveLayout.dome.x, footY(scene) - min(max(open, 0), 1) * doorDrop, ArchiveLayout.dome.z - 9.05)) * rotationY(.pi) }
+    /// Drives the doors, 0 shut ... 1 open (the same rule as `LedgerRoom.setDoor`). The north one opens only in an open dome.
+    static func setDoor(_ scene: Scene, open: Float, north: Float = 0) {
+        let m = doorModel(scene, open: open), n = northDoorModel(scene, open: north), st = scene.archive
         scene.update(doorName) { $0.uniforms.model = m }
-        guard (open < 0.5) != st.domeBlocking else { return }
-        let shut = open < 0.5, was = shut ? hollow(scene) : [solid(scene)], now = shut ? [solid(scene)] : hollow(scene)
+        scene.update(northDoorName) { $0.uniforms.model = n }
+        let shut = open < 0.5, northShut = shut || north < 0.5
+        guard shut != st.domeBlocking || northShut != st.domeNorthBlocking else { return }
+        let was = st.domeBlocking ? [solid(scene)] : hollow(scene, north: !st.domeNorthBlocking), now = shut ? [solid(scene)] : hollow(scene, north: !northShut)
         scene.colliders.cylinders.removeAll { c in was.contains { $0.center == c.center && $0.radius == c.radius } }
         scene.colliders.cylinders += now
-        st.domeBlocking = shut
+        st.domeBlocking = shut; st.domeNorthBlocking = northShut
     }
 }

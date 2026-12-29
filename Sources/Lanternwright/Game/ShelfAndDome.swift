@@ -9,6 +9,8 @@ final class ShelfAndDome: WorldPuzzle {
     static let liftFlag = "ti_lift_done", readFlag = "ti_ledger_read", lampFlag = "ti_lamp_lit"
     /// Set when the closing line has been said: a game saved while the chain was still lighting plays the ending again.
     static let endFlag = "ti_end_said"
+    /// F14.6: the line that says where the light went has been read. Saves from when it went to the lighthouse have `endFlag` and not this.
+    static let wayFlag = "ti_way_told"
     static let liftTurned: [String] = ["ti_turned_lift_0", "ti_turned_lift_1"]
     static let lampTurned: [String] = ["ti_turned_lamp_0", "ti_turned_lamp_1", "ti_turned_lamp_2"]
     static let settleSeconds: Float = 1.0, doorSeconds: Float = 3, homeSeconds: Float = 2, endingSeconds: Float = 9
@@ -26,7 +28,7 @@ final class ShelfAndDome: WorldPuzzle {
     private(set) var lamp = SharedWater(sources: Vessels.lamp.sources.count)
     private var last: Float?
     private var onLine: [Float] = [0, 0]
-    private var shelfDoor: Float = 0, domeDoor: Float = 0, home: Float = 0
+    private var shelfDoor: Float = 0, domeDoor: Float = 0, home: Float = 0, way: Float = 0
     /// How far the ending has run (0...1): the chain lit, the light gone.
     private(set) var ending: Float = 0
 
@@ -37,12 +39,14 @@ final class ShelfAndDome: WorldPuzzle {
     var liftDone: Bool { state.has(Self.liftFlag) }
     var ledgerRead: Bool { state.has(Self.readFlag) }
     var lampLit: Bool { state.has(Self.lampFlag) }
+    /// The light has come to the chamber's lens (or, in a save from the old way, the player has already been through): the doors between the lamp and the lens open and stay open.
+    var wayOpen: Bool { (lampLit && state.has(Self.endFlag)) || state.has(TwoLampsPuzzle.arrivedFlag) }
 
     /// The gates' waters stand at the lines they were answered at.
     static func gateWater(_ i: Int) -> Float { Vessels.lamp.sources[i].notch ?? 0 }
 
     // MARK: WorldPuzzle
-    var persistentFlags: [String] { Self.liftTurned + Self.lampTurned + [Self.liftFlag, Self.readFlag, Self.lampFlag, Self.endFlag] }
+    var persistentFlags: [String] { Self.liftTurned + Self.lampTurned + [Self.liftFlag, Self.readFlag, Self.lampFlag, Self.endFlag, Self.wayFlag] }
     func restore(from flags: Set<String>) {
         for f in persistentFlags { state.set(f, flags.contains(f)) }
         load(nil)
@@ -54,7 +58,7 @@ final class ShelfAndDome: WorldPuzzle {
         lift.load(liftDone ? [Vessels.lift.target, Vessels.lift.target, Vessels.lift.target] : held?.first ?? [], supply: { _ in self.sea() })
         lamp.load(held.flatMap { $0.count > 1 ? $0[1] : nil } ?? [], supply: Self.gateWater)
         last = nil; onLine = [0, 0]
-        shelfDoor = shelvesOpen ? 1 : 0; domeDoor = liftDone ? 1 : 0; home = liftDone ? 1 : 0; ending = lampLit && state.has(Self.endFlag) ? 1 : 0
+        shelfDoor = shelvesOpen ? 1 : 0; domeDoor = liftDone ? 1 : 0; home = liftDone ? 1 : 0; ending = lampLit && state.has(Self.endFlag) ? 1 : 0; way = wayOpen ? 1 : 0
         apply()
     }
     var held: [[Float]] { [lift.shown, lamp.shown] }
@@ -99,6 +103,7 @@ final class ShelfAndDome: WorldPuzzle {
         ease(&domeDoor, liftDone, Self.doorSeconds, .rumble)
         let before = ending
         ease(&ending, lampLit && watched(), Self.endingSeconds, .lens)
+        ease(&way, wayOpen, Self.doorSeconds, .rumble)
         let pins = Float(Vessels.darkLinks.count + 1)
         if ending > before {
             if Int(before * 1.5 * pins) < Int(ending * 1.5 * pins), before * 1.5 < 1 { emit(.chime(.glassTick)) }
@@ -109,10 +114,12 @@ final class ShelfAndDome: WorldPuzzle {
     private func apply() {
         guard let sc = scene() else { return }
         LedgerRoom.setDoor(sc, open: shelfDoor)
-        DomeHall.setDoor(sc, open: domeDoor)
+        DomeHall.setDoor(sc, open: max(domeDoor, way), north: way)
+        ChamberHall.setDoor(sc, open: way)
         Vessels.set(sc, Vessels.lift, water: lift, matched: liftDone || Self.onTheLine(lift, Vessels.lift))
         Vessels.setLedger(sc, level: liftDone ? lift.vessel + (Vessels.lift.target - lift.vessel) * home : lift.vessel, home: home)
         Vessels.set(sc, Vessels.lamp, water: lamp, matched: lampLit || Self.onTheLine(lamp, Vessels.lamp))
         Vessels.setLamp(sc, level: lamp.vessel, lit: ending, done: lampLit)
+        ChamberHall.setLens(sc, lit: wayOpen ? 1 : min(max((ending - 0.96) / 0.04, 0), 1), time: last ?? 0)
     }
 }

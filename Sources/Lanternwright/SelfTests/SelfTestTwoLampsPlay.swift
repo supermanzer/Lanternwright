@@ -84,33 +84,30 @@ extension SelfTestRunner {
         // ---- The way in (plan section 4), on both routes, from the Archive with the chain lit.
         for side in [PageAuthor.ilse, .oren] {
             let label = "lamps \(side)", g = lampsGame(); g.restore(lampsSave(side, lamp: true))
-            let b = LampsBot(g, side, label), r = TideSpots.quayReturn(side), sc = g.scenes[.varrow]!
-            b.bot.wait(0.3); g.player.position = SIMD3(r.x, 0, r.z) + SIMD3(0, g.scene.groundHeight(x: r.x, z: r.z + 3), 3)
-            b.use(side == .oren ? "ta_return_oren" : "ta_return_ilse"); b.bot.wait(Self.lampsCrossing)
-            let c = g.camera, d = simd_normalize(Game.newLensCentre - c.position)
-            check(g.world == .varrow && g.inLensRoom && simd_dot(d, c.forward) > 0.99 && g.hovered?.id == Game.newLensName && g.hoverPrompt == "Touch the new lens", "\(label): back from the Archive with the chain lit, the player stands in the lens room with the new lens under the crosshair (\(g.hovered?.id ?? "-"), \(g.hoverPrompt ?? "-"))")
-            check((sc.items.first { $0.name == LensPortalProps.nextLensName }?.uniforms.emissive.w ?? 0) > 2, "\(label): and it is lit")
-            b.bot.click(Game.newLensName); b.bot.wait(Self.lampsCrossing)
-            check(g.world == .twoLamps && simd_length(b.bot.feet - LampsLayout.landing(side)) < 0.1 && b.trouble.isEmpty, "\(label): touching it leads to that sibling's landing (\(b.trouble))")
+            let b = LampsBot(g, side, label), at = ChamberHall.arrival          // F14.6: the lens is in the chamber behind the dome (`domeway` walks there)
+            b.bot.wait(0.3); g.player.position = SIMD3(at.x, g.scene.groundHeight(x: at.x, z: at.z), at.z)
+            b.use(Game.newLensName, says: "Touch the new lens"); b.bot.wait(Self.lampsCrossing)
+            check(g.world == .twoLamps && simd_length(b.bot.feet - LampsLayout.landing(side)) < 0.1 && b.trouble.isEmpty, "\(label): touching the lens behind the dome leads to that sibling's landing (\(b.trouble))")
             check(g.interactables.filter { g.offers($0.id) && $0.id.hasPrefix("tl_slider0") && $0.enabled }.count == 1 && g.journal.lampsShown, "\(label): in the first pan only the near sibling's lamp slides, and the journal shows this world's slots")
-            // And home again, to the same room, and back in with everything kept.
+            // And back again, to the same chamber, and back in with everything kept.
             g.player.position = LampsLayout.returnLens(side) + SIMD3(0, -1.6, -2.4); b.use(TwoLamps.returnIDs[b.own], says: "Return through the lens"); b.bot.wait(Self.lampsCrossing)
-            check(g.world == .varrow && g.inLensRoom && b.trouble.isEmpty, "\(label): the landing's lens leads back to the lens room \(b.trouble)")
+            let c = g.camera, d = simd_normalize(ChamberHall.lensCentre - c.position)
+            check(g.world == .tideArchive && ChamberHall.holds(g.player.position) && simd_dot(d, c.forward) > 0.99 && g.hovered?.id == Game.newLensName && b.trouble.isEmpty, "\(label): the landing's lens leads back to the chamber, facing the lens (\(g.hovered?.id ?? "-")) \(b.trouble)")
         }
         // ---- Saves from before this world.
         for side in [PageAuthor.ilse, .oren] {
             let old = lampsSave(side, lamp: false, world: .varrow), json = try! JSONEncoder().encode(old)
             let g = lampsGame(); g.restore(try! JSONDecoder().decode(SaveData.self, from: json)); let bot = PlaythroughBot(g); bot.wait(0.5)
-            check(!String(decoding: json, as: UTF8.self).contains("lamps") && g.routeSolved && g.nextLensShown && !g.newLensLit && !g.offers(Game.newLensName) && (g.scenes[.varrow]!.items.first { $0.name == LensPortalProps.nextLensName }?.uniforms.emissive.w ?? 1) == 0,
-                  "lamps old save (\(side)): route_solved without the Chain Lamp loads; the next lens is there, dull, and offers nothing")
+            check(!String(decoding: json, as: UTF8.self).contains("lamps") && g.routeSolved && !g.newLensLit && !g.offers(Game.newLensName) && g.scenes[.tideArchive]!.archive.chamberBlocking,
+                  "lamps old save (\(side)): route_solved without the Chain Lamp loads; the chamber behind the dome is shut and its lens offers nothing")
             check(g.makeSave().lamps == nil && Set(old.flags).isSubset(of: Set(g.makeSave().flags)) && !g.makeSave().flags.contains { $0.hasPrefix("tl_") } && g.makeSave().pages == old.pages, "lamps old save (\(side)): and is written back with nothing lost and nothing of this world in it (lost \(Set(old.flags).subtracting(g.makeSave().flags)), pages \(g.makeSave().pages))")
             g.travel(to: .tideArchive); g.travel(to: .varrow)
-            check(!g.inLensRoom, "lamps old save (\(side)): before the chain is lit the Archive's lens leads to the islet as it did")
-            // The same save, the Chain Lamp lit since: loaded on the dock, the lanterns run to the lighthouse, and the lens answers up there.
+            check(simd_length(g.player.position - Layout.isletCenter) < 12, "lamps old save (\(side)): the Archive's lens leads to the islet as it did")
+            // The same save, the Chain Lamp lit since, loaded on the dock: the lanterns no longer run to the lighthouse (F14.6).
             let h = lampsGame(); h.restore(lampsSave(side, lamp: true, world: .varrow)); let hb = PlaythroughBot(h); hb.wait(0.2)
             var flared = false
             for _ in 0..<120 { hb.wait(0.1); if (h.scenes[.varrow]!.items.first { $0.name == "\(LanternChain.coreName)1" }?.uniforms.emissive.w ?? 0) > PlantedClues.baseGlow(lantern: 1) + 0.5 { flared = true } }
-            check(h.newLensLit && h.offers(Game.newLensName) && flared, "lamps old save (\(side)): with the chain lit, on the island, the path lanterns flare toward the lighthouse and its new lens is offered")
+            check(h.newLensLit && !flared, "lamps old save (\(side)): with the chain lit, on the island, the lens behind the dome is lit and the path lanterns do not lead to the lighthouse")
         }
         // ---- Every ending, on foot; a save at every step, loaded into a fresh game, stands where it stood.
         let answers = [(0, 2), (1, 3), (2, 0), (2, 4), (3, 1), (4, 2)]

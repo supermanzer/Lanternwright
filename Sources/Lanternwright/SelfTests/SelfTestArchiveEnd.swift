@@ -105,7 +105,7 @@ extension SelfTestRunner {
             if !back { print("\(label): could not walk back to the quay ring: ended at \(gbot.feet) for \(ret)") }
             _ = gbot.click(TideSpots.returnIDs[route == .oren ? 1 : 0]); gbot.wait(fade)
             check(back && game.world == .varrow, "\(label): the bot walks back to the quay's ring and returns to Varrow")
-            check(game.routeSolved && game.nextLensShown && game.scenes[.varrow]?.items.first { $0.name == LensPortalProps.nextLensName }?.hidden == false, "\(label): the route is solved and the next lens shows dim on the collar")
+            check(game.routeSolved && simd_length(game.player.position - Layout.isletCenter) < 12, "\(label): the route is solved and the return leads to the islet, as it did before F13.3")
         }
     }
 }

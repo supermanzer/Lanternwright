@@ -45,6 +45,7 @@ enum TideSpots {
             for (k, name) in ColumnPuzzle.linkNames.enumerated() { list.append(box(name, WaterColumns.linkValvePoint(k), "Turn the valve", half: 0.4)) }
             for s in [Vessels.lift, Vessels.lamp] { for i in s.sources.indices { list.append(box(Vessels.cocks(s)[i], Vessels.cockPoint(scene, s, i), "Turn the valve", half: 0.4)) } }          // F12.11/12: on the real floor already
             list.append(box(Vessels.ledgerName, Vessels.ledgerPoint(scene), "Read the ledger", half: 0.35))
+            list.append(Interactable(id: Game.newLensName, min: ChamberHall.lensCentre - SIMD3(1, 1, 0.3), max: ChamberHall.lensCentre + SIMD3(1, 1, 0.3), prompt: "Touch the new lens", reach: 3.6))
         } else {
         for k in 0..<3 { list.append(box(TideArchivePuzzle.sluiceNames[k], gate(k), "Touch the gate", half: 0.9)) }
         list.append(box(TideArchivePuzzle.ringName, prismRing, "Turn the ring  \u{2039} \u{203A}", half: 0.9))
@@ -61,7 +62,7 @@ enum TideSpots {
         for (i, side) in [PageAuthor.ilse, .oren].enumerated() { list.append(box(returnIDs[i], quayReturn(side), "Return through the lens", half: 1.3, reach: 5)) }
         // The spots are written against the layout's base terrain; A's terraces and galleries lift some of it, so every box that rests on the ground is set on the real floor.
         return list.map { it in
-            guard !it.id.hasPrefix("ta_sluice_"), it.id != TideArchivePuzzle.ringName, it.id != OrenRoute.collarName, !returnIDs.contains(it.id), it.id != "page_15", !it.id.hasPrefix("ti_cock_"), it.id != Vessels.ledgerName else { return it }
+            guard !it.id.hasPrefix("ta_sluice_"), it.id != TideArchivePuzzle.ringName, it.id != OrenRoute.collarName, !returnIDs.contains(it.id), it.id != "page_15", !it.id.hasPrefix("ti_cock_"), it.id != Game.newLensName, it.id != Vessels.ledgerName else { return it }
             var o = it
             let c = (it.min + it.max) / 2, lift = scene.groundHeight(x: c.x, z: c.z) - ArchiveLayout.groundY(c.x, c.z)
             o.min.y += lift; o.max.y += lift

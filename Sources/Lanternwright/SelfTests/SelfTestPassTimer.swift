@@ -1021,7 +1021,10 @@ extension SelfTestRunner {
               "archiveprops: a gate lifts \(ArchiveProps.gateLift) m when opened (and no further) and the wheel turns about its axis")
         // The solid buildings block the player.
         func blocked(_ p: SIMD2<Float>) -> Bool { sc.colliders.cylinders.contains { simd_length(p - $0.center) < $0.radius + Player.radius } }
-        let pc = ArchiveLayout.prismChamber, jx = (ArchiveProps.chamberRadius - 0.45) * cos(75 * Float.pi / 180), jz = (ArchiveProps.chamberRadius - 0.45) * sin(75 * Float.pi / 180)
+        // F14.6: its door is shut until the Chain Lamp's light has come; the doorway is measured with it open.
+        let pc = ArchiveLayout.prismChamber; check(blocked(SIMD2(pc.x, pc.z + ChamberHall.doorZ)) && blocked(SIMD2(pc.x + 1, pc.z + ChamberHall.doorZ)), "archiveprops: the chamber's shut door blocks its doorway")
+        ChamberHall.setDoor(sc, open: 1); defer { ChamberHall.setDoor(sc, open: 0) }
+        let jx = (ArchiveProps.chamberRadius - 0.45) * cos(75 * Float.pi / 180), jz = (ArchiveProps.chamberRadius - 0.45) * sin(75 * Float.pi / 180)
         check(blocked(SIMD2(ArchiveLayout.dome.x, ArchiveLayout.dome.z)) && blocked(SIMD2(pc.x + 6.3, pc.z)) && blocked(SIMD2(pc.x + jx, pc.z + jz)) && blocked(SIMD2(pc.x - jx, pc.z + jz))
               && !blocked(SIMD2(pc.x, pc.z + jz)) && !blocked(SIMD2(pc.x, pc.z + 2.5)) && !blocked(SIMD2(pc.x + 0.6, pc.z + jz)) && blocked(SIMD2(ArchiveLayout.sluices[0].x + 3.2, ArchiveLayout.sluices[0].z)) && !blocked(SIMD2(ArchiveLayout.sluices[0].x, ArchiveLayout.sluices[0].z + 3)),
               "archiveprops: the dome, the chamber's wall and BOTH of its doorway's jambs and the sluice walls block the player; the doorway's span (1.5 m clear between the jambs' colliders) and the sluice gap are open")
