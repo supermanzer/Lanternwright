@@ -281,7 +281,7 @@ enum Vessels {
         for k in darkLinks.indices { light(linkName(k), lit * 1.5 >= Float(k + 1) / steps) }
         let up = min(max((lit - 0.70) / 0.12, 0), 1), out = min(max((lit - 0.82) / 0.18, 0), 1)
         let glass = DomeHall.glassPoint(scene), waiting = !scene.archive.domeBlocking && lit <= 0
-        scene.update(DomeHall.glassName) { $0.uniforms.tint = waiting || up >= 1 ? SIMD4(1, 0.8, 0.5, 1) : SIMD4(0.42, 0.46, 0.48, 1); $0.uniforms.emissive = SIMD4(1.0, 0.66, 0.28, up >= 1 ? 6 : (waiting ? 2 : 0.05)) }
+        scene.update(DomeHall.glassName) { $0.uniforms.tint = waiting || up >= 1 ? SIMD4(1, 0.8, 0.5, 1) : SIMD4(0.42, 0.46, 0.48, 1); $0.uniforms.emissive = SIMD4(1.0, 0.66, 0.28, up >= 1 ? 6 : (waiting ? 1.1 : 0.05)) }
         scene.update(shaftName) { $0.hidden = up <= 0 }
         // The door open and the chain still dark: the lamp's own light stands faint and short over the crown's glass, so the dome is seen from the paths below it (F12.2).
         scene.update(glowName) { $0.hidden = !waiting }

@@ -227,7 +227,7 @@ enum InteractableAudit {
         for kind in WorldKind.allCases {
             if game.world != kind { game.travel(to: kind) }
             if kind == .twoLamps { game.lamps?.load([2, 0, 1, 1, 1, 3, 1, 1, 0]) }          // F13: the hull is met by a road
-            out[kind] = audit(kind, scene: scenes[kind]!, interactables: game.interactables)
+            out[kind] = kind == .tideArchive ? auditArchive(scene: scenes[kind]!, interactables: game.interactables) : audit(kind, scene: scenes[kind]!, interactables: game.interactables)
         }
         return out
     }
