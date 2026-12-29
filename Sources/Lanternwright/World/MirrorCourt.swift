@@ -59,9 +59,9 @@ enum MirrorCourt {
         var segmentColor: [Int] = []
         /// Pane colours in the order the beam met them.
         var panesMet: [Int] = []
-        /// For each receiver, the colours of the light that reached it, in order (empty: dark). A receiver is LIT when one of them is its own colour.
         /// The receivers the light lit, in the order it met them.
         var litOrder: [Int] = []
+        /// For each receiver, the colours of the light that reached it, in order (empty: dark). A receiver is LIT when one of them is its own colour.
         var arrivals: [[Int]] = Array(repeating: [], count: MirrorCourt.receivers.count)
         func lit(_ k: Int) -> Bool { arrivals[k].contains(MirrorCourt.receiverColors[k]) }
         var litCount: Int { (0..<MirrorCourt.receivers.count).filter(lit).count }

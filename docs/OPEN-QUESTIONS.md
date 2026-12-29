@@ -827,6 +827,6 @@ Default: as above. If the bells have lost too much metal, say so; some can come 
 Decided by the user in F14: the court changes and the page stays. Following the light from the prism, the solved court now reads **tide pane, tide crystal, wind pane, wind crystal, stone pane, stone crystal**: tide, wind, stone, which is "Water, wind, stone" on page 6. Before, it read wind, stone, tide.
 - **No words changed.** Pages 5 and 6 are as they were, and are now true of the court.
 - The three crystals and the three panes stand where they stood; only which colour belongs to which changed. It is still one answer in 1728 and six clicks from the start.
-- The solved crystals keep their own colours over brighter rings. They used to turn white, which hid the order. The column of light stands on the last crystal's tip, because from the floor it hid that crystal.
+- The solved crystals keep their own colours over brighter rings. They used to turn white, which hid the order. The column of light now rises from a point at the last crystal's tip, because from the floor it hid that crystal.
 - A solved save stays solved and shows the new arrangement.
 - *For you:* the court now gives its order on page 6, which the puzzle graph reports as a rule break (`G10 mirror-court page 5`, pinned as intended). Say if you would rather the page gave less.
