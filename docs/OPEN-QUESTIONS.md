@@ -811,13 +811,13 @@ A fresh agent was given 14 frames and the prompt texts in play order, and wrote 
 - **Left as they are, for your eye:** that the dome's side columns refill when turned back is only learnt by turning one back; nothing hints that the lamp must go DOWN before it goes up (left twice stops a little too high, which is the puzzle's trap and its likeliest place to stick); the guide light is faint against the sun from the gallery's door; the last beam does not visibly land on anything, only the closing line names the lighthouse; the ledger has no prompt until its shelf is home, though it is within reach; "the chain" and "if the chain is dark" were found a little unclear.
 - **Page 15 has no lead of its own now.** The guide light goes from the gallery's door to the shelf room, not to the page, whose broken sentence the ledger finishes. The page can be seen now (F12.15) on the gallery's floor, where the player already stands; say if the light should stop at it first.
 
-### Q188 (2026-12-28, F12.3, needs your ear): tones that no longer clash (#144, #145, #146)
+### Q195 (2026-12-28, F12.3, needs your ear): tones that no longer clash (#144, #145, #146)
 Every note on Varrow and in the Glass Wood is now one of D, E, F#, A, B: no two of them make a semitone or a tritone. What changed, all by calculation; nobody has listened to it:
 - The Wood's fourth pillar (a decoy) and the pad's top note are B, not C. The Archive's fourth glass bell follows it (it reads the same table).
 - The wrong-strike sound on Varrow falls E to B, not D# to C. The bell buoy rings B, not G, and is duller when it is behind you than before. The far bell of the Two Lamps is the same bell.
 - The stones, the buoy and the lamp's phrase ring as bells with whole-number overtones, so they sound rounder and less like metal. The lamp's phrase rings out sooner.
 - Each pillar carries more of the note an octave up, so the D, A, D pillars hold their stones' own pitches; their peak level is what it was.
-- **Open:** at the chime ring (open ground, a 0.7 s reverb) the A pillar's upper A is heard at 0.52 to 0.55 of its note, a little under the 0.55 asked for; the D pillars reach it. An existing check, made at a 1.6 s reverb, keeps that upper A from being any stronger. Options: accept it (default), or make that check at the ring's own reverb.
+- **Answered:** at the chime ring (open ground, a 0.7 s reverb) the A pillar's upper A is heard at 0.52 to 0.55 of its note, a little under the 0.55 asked for; the D pillars reach it. An existing check, made at a 1.6 s reverb, keeps that upper A from being any stronger. The user, 2026-12-28: "Yes, accept the pillar at 0.52 and merge the dissonance fix". The selftest holds the A pillar at 0.52 there.
 - Left as it was: the drone's F# is a pure third, 14 cents under the lens's F#, so the two pulse slowly (about 3 times a second) if they overlap.
 Default: as above. If the bells have lost too much metal, say so; some can come back in the first moment of the strike without lasting into the fade.
-*Status:* open until the user listens.
+*Status:* answered (the A pillar, 2026-12-28). How it all sounds is still for the user's ear.

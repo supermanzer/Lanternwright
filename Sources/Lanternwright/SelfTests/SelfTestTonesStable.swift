@@ -173,9 +173,9 @@ extension SelfTestRunner {
                 let x = Self.renderIsland([(0, k)], on: .glassWood, seconds: 3, reverb: reverb), mono = zip(x.l, x.r).map { 0.5 * ($0 + $1) }
                 func heard(_ a: Float, _ b: Float) -> Float { let w = Array(mono[Int(a * 44100)..<Int(b * 44100)]); return (FootstepAnalysis.power(w, hz) / FootstepAnalysis.power(w, hz / 2)).squareRoot() }
                 let all = [struck, heard(0, 1), heard(0, 0.5), heard(0.5, 1), heard(1, 1.5), heard(2, 2.5), heard(2.5, 3)]
-                let label = "tones: pillar \(k) sounds its stone's own pitch (\(Self.noteName(hz))) at 0.55 or more of its fundamental with a \(String(format: "%.1f", reverb)) s reverb: struck, first second, then half seconds from 0, 0.5, 1, 2, 2.5 s: \(all.map { String(format: "%.2f", $0) }.joined(separator: " "))"
-                // OPEN (Q188): the A pillar cannot reach 0.55 at the ring while `chimegame` holds its note at twice the octave's power at 1.6 s. Printed, not passed.
-                if k == .glass2 && reverb == ring { print("OPEN  \(label)") } else { check(all.allSatisfy { $0 >= 0.55 }, label) }
+                // The user accepted 0.52 for the A pillar at the ring (Q195): `chimegame` holds its note at twice the octave's power at 1.6 s, which leaves no room for 0.55 here.
+                let floor: Float = k == .glass2 && reverb == ring ? 0.52 : 0.55
+                check(all.allSatisfy { $0 >= floor }, "tones: pillar \(k) sounds its stone's own pitch (\(Self.noteName(hz))) at \(String(format: "%.2f", floor)) or more of its fundamental with a \(String(format: "%.1f", reverb)) s reverb: struck, first second, then half seconds from 0, 0.5, 1, 2, 2.5 s: \(all.map { String(format: "%.3f", $0) }.joined(separator: " "))")
             }
         }
         if let dir = ProcessInfo.processInfo.environment["TONES_WAV_DIR"] { dumpTones(to: dir) }
