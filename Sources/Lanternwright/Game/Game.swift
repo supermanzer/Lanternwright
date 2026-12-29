@@ -101,6 +101,7 @@ final class Game {
                 d.onRead = { [weak self] in self?.readNote(Story.ledgerHalfID) }
                 d.watched = { [weak self] in self.map { $0.world == .tideArchive && !$0.isTraveling && !$0.behindTitle } ?? false }
                 d.onEnd = { [weak self] in self?.tellTheWay() }
+                d.onTry = { [weak self] in self?.tryDoor(Story.archiveDoorShut) }
                 d.load(nil)
                 t.drainSolvesRoute = false
                 shelves = d; puzzles.append(d)

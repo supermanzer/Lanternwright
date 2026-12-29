@@ -11,6 +11,8 @@ final class ShelfAndDome: WorldPuzzle {
     static let endFlag = "ti_end_said"
     /// F14.6: the line that says where the light went has been read. Saves from when it went to the lighthouse have `endFlag` and not this.
     static let wayFlag = "ti_way_told"
+    /// F14.4: the shut doors, which answer a touch until they open.
+    static let doorNames = ["ta_try_dome", "ta_try_dome_north", "ta_try_chamber"]
     static let liftTurned: [String] = ["ti_turned_lift_0", "ti_turned_lift_1"]
     static let lampTurned: [String] = ["ti_turned_lamp_0", "ti_turned_lamp_1", "ti_turned_lamp_2"]
     static let settleSeconds: Float = 1.0, doorSeconds: Float = 3, homeSeconds: Float = 2, endingSeconds: Float = 9
@@ -22,6 +24,7 @@ final class ShelfAndDome: WorldPuzzle {
     private let sea: () -> Float
     var onRead: () -> Void = {}
     var onEnd: () -> Void = {}
+    var onTry: () -> Void = {}
     /// The player is there to see it: the ending waits while they are behind the title or in another world.
     var watched: () -> Bool = { true }
     private(set) var lift = SharedWater(sources: Vessels.lift.sources.count)
@@ -63,11 +66,12 @@ final class ShelfAndDome: WorldPuzzle {
     }
     var held: [[Float]] { [lift.shown, lamp.shown] }
 
-    func handles(_ id: String) -> Bool { Vessels.liftCocks.contains(id) || Vessels.lampCocks.contains(id) || id == Vessels.ledgerName }
+    func handles(_ id: String) -> Bool { Vessels.liftCocks.contains(id) || Vessels.lampCocks.contains(id) || id == Vessels.ledgerName || Self.doorNames.contains(id) }
     /// A cock is offered while its vessel still wants water and the last pour has settled; the ledger once it has come home.
     func offers(_ id: String) -> Bool {
         if Vessels.liftCocks.contains(id) { return shelvesOpen && !liftDone && lift.canTurn }
         if Vessels.lampCocks.contains(id) { return liftDone && !lampLit && lamp.canTurn }
+        if let k = Self.doorNames.firstIndex(of: id) { return (k == 0 ? domeDoor : way) <= 0 }
         return id != Vessels.ledgerName || (liftDone && home >= 1)
     }
     func activate(_ id: String) {
@@ -78,7 +82,7 @@ final class ShelfAndDome: WorldPuzzle {
             lamp.turn(i, supply: Self.gateWater); state.set(Self.lampTurned[i], lamp.joined[i]); emit(.chime(.ringTurn))
         } else if id == Vessels.ledgerName {
             state.set(Self.readFlag); onRead()
-        }
+        } else if Self.doorNames.contains(id) { onTry() }
         apply()
     }
 

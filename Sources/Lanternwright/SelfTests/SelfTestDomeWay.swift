@@ -27,19 +27,29 @@ extension SelfTestRunner {
             var save = lampsSave(side, lamp: false); save.worldFlags["game"]!.removeAll { $0 == Game.routeSolvedFlag }
             g.restore(save); let bot = PlaythroughBot(g); bot.wait(0.3)
             let sc = g.scenes[.tideArchive]!
+            func tries(_ k: Int, from p: SIMD3<Float>, yaw: Float) -> Bool {          // the crosshair has it, it says so, it answers with a rattle and the one line
+                at(g, p, yaw: yaw); g.simulate(seconds: 9); _ = g.drainEvents(); let quiet = g.banner != Story.archiveDoorShut
+                guard let it = bot.interactable(ShelfAndDome.doorNames[k]) else { return false }
+                bot.aim(at: (it.min + it.max) / 2); bot.tick()
+                let hover = g.hovered?.id == it.id && g.hoverPrompt == "Try the door"
+                var click = InputState(); click.click = true; bot.tick(click)
+                let rattles = g.drainEvents().contains { if case .doorTry = $0 { return true }; return false }
+                return quiet && hover && rattles && g.banner == Story.archiveDoorShut
+            }
+            check(tries(0, from: dome + SIMD3(0, 0, 11.2), yaw: 0) && tries(1, from: dome + SIMD3(0, 0, -11.5), yaw: .pi) && tries(2, from: room + SIMD3(0, 0, 8.8), yaw: 0), "\(label): each of the three shut doors says 'Try the door' within reach, rattles and answers with one line")
             check(bot.walk(to: room, within: 6, timeout: 6, straight: true) == false && item(g, ChamberHall.coreName)?.hidden == true && !g.offers(Game.newLensName) && !g.newLensLit, "\(label): the chamber cannot be entered, and its lens is dark and not offered")
 
             // The two machines, on foot; then straight on to the lens.
             let q = TideSpots.quayReturn(side); at(g, SIMD3(q.x, 0, q.z + 3)); bot.wait(0.2)
             let did = playShelvesAndDome(g, bot, label: label)
             let shut = item(g, DomeHall.northDoorName)!.uniforms.model.columns.3.y
-            check(did.lamp && sc.archive.domeNorthBlocking && sc.archive.chamberBlocking, "\(label): with the lamp just lit the north door and the chamber are still shut")
+            check(did.lamp && sc.archive.domeNorthBlocking && sc.archive.chamberBlocking && !g.offers(ShelfAndDome.doorNames[0]) && g.offers(ShelfAndDome.doorNames[1]), "\(label): with the lamp just lit the open door is no longer tried, the north door still is, and the chamber is still shut")
             var saves: [(String, SaveData)] = [("the chain lighting", g.makeSave())]
             bot.wait(ShelfAndDome.endingSeconds - 2)
             check(item(g, Vessels.shaftName)?.hidden == false && (item(g, DomeHall.glassName)?.uniforms.emissive.w ?? 0) > 5 || g.shelves!.ending < 0.83, "\(label): the light goes up into the glass on the crown and lights it")
             bot.wait(3); let said = g.banner == Story.archiveEndLine; saves.append(("the doors opening", g.makeSave())); bot.wait(ShelfAndDome.doorSeconds)
             check(said && !sc.archive.domeNorthBlocking && !sc.archive.chamberBlocking && item(g, DomeHall.northDoorName)!.uniforms.model.columns.3.y < shut - 3, "\(label): then the line is said and both doors have sunk (said \(said))")
-            check(g.newLensLit && item(g, ChamberHall.coreName)?.hidden == false, "\(label): the lens is lit")
+            check(ShelfAndDome.doorNames.allSatisfy { !g.offers($0) } && g.newLensLit && item(g, ChamberHall.coreName)?.hidden == false, "\(label): no open door is offered, and the lens is lit")
             // The light: from the glass, over the chamber's lintel, onto the lens, touching nothing on its way.
             let glass = DomeHall.glassPoint(sc), way = ChamberHall.lensCentre - glass, len = simd_length(way), dir = way / len
             let clear = InteractableAudit.cast(scene: sc, origin: glass + dir * (DomeHall.glassRadius + 0.6), dir: dir, maxT: len, includeHidden: false)

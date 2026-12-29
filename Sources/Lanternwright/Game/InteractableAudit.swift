@@ -78,11 +78,15 @@ enum InteractableAudit {
 
     // MARK: The audit
 
-    /// The Archive is audited with its doors open, and they are left so.
+    /// The Archive's shut doors are audited shut, everything else with them open (F14.4); the doors are left open.
     static func auditArchive(scene: Scene, interactables: [Interactable]) -> Result {
         func doors(_ open: Float) { DomeHall.setDoor(scene, open: open, north: open); ChamberHall.setDoor(scene, open: open) }
+        doors(0)
+        let shut = audit(.tideArchive, scene: scene, interactables: interactables.filter { ShelfAndDome.doorNames.contains($0.id) })
         doors(1)
-        return audit(.tideArchive, scene: scene, interactables: interactables)
+        var r = audit(.tideArchive, scene: scene, interactables: interactables.filter { !ShelfAndDome.doorNames.contains($0.id) })
+        r.rows += shut.rows
+        return r
     }
 
     /// The 27 aim points in a box (corners, edge and face middles, centre): the reticle can be on any of them.

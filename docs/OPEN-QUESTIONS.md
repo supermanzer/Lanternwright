@@ -832,10 +832,12 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 - A solved save stays solved and shows the new arrangement.
 - *For you:* the court now gives its order on page 6, which the puzzle graph reports as a rule break (`G10 mirror-court page 5`, pinned as intended). Say if you would rather the page gave less.
 
-### Q191 (2026-12-28, F14.6, draft wording, needs your eye): the words that changed with the chamber
+### Q191 (2026-12-28, F14.4, F14.6, draft wording, needs your eye): the words that changed with the chamber
 | Where | Old | New |
 |---|---|---|
 | The line when the Chain Lamp's light has gone (`Story.archiveEndLine`, replaces Q171) | "The light has gone on ahead, toward the lighthouse." | "The light has gone into the chamber behind the dome." |
+| Touching the dome's or the chamber's shut door (`Story.archiveDoorShut`) | (nothing: they could not be touched) | "Shut, and no keyhole. It does not open by hand." |
+| The prompt on those doors | (none) | "Try the door" (the lighthouse door's own words) |
 
 "Touch the new lens" is unchanged; it is now said by the lens in the chamber. A save from before this change that has lit the lamp and not yet been to the Two Lamps is told the new line once.
 
