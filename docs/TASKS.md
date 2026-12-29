@@ -836,13 +836,28 @@ Plan: `docs/plans/F13-finale-world.md` (the user, 2026-12-23: "let's build this 
 ## F14 (2026-12-28): eleventh playtest, notes #160-#175
 Plan, decisions and full **Accept** lines: `docs/plans/F14-eleventh-playtest.md`. #165 is by design (the route chooses the voice).
 Stream "path":
-- [ ] **F14.1** (#160, #162) The quay lamp that wakes the stones is the one that draws the eye.
-- [ ] **F14.2** (#161) "Too deep" waits for the water.
-- [ ] **F14.3** (#163, #164) Glass Wood colours, shapes and order agree.
-- [ ] **F14.4** (#166) The dome's shut door answers a touch.
-- [ ] **F14.5** (#167) The dome's light has a source.
-- [ ] **F14.6** (#168, #170) The chamber behind the dome holds the lens onward.
-- [ ] **F14.7** (#169) The scratched fork is somewhere prominent.
+- [x] **F14.1** (#160, #162) The quay lamp that wakes the stones is the one that draws the eye.
+  > done: 2026-12-28. The mooring post's lamp (`quay_post_lamp`) blazes until it is touched, and the stones' line says where it is (Q193). An untold viewer named it brightest from the crest just past the lighthouse (`shots/f14/1-after-crest.png`).
+  > unresolved: the frame from #160's own position cannot show it. The summit stone stands 2 m ahead and the hilltop hides the whole shore (a camera 20 m higher still does not see the lamp, one 40 m higher does). Seeing it from there would need a tall beam or a changed hill: the user's choice.
+  > review: pass (with that one clause unmet as written)
+- [x] **F14.2** (#161) "Too deep" waits for the water.
+  > done: 2026-12-28. The line at the water's edge is said only within 6 m of water too deep to wade (`Game.deepWaterNear`), and still only near the quay. The test walks down through #161's place and hears nothing; the line comes 5.5 m from such water.
+  > review: pass
+- [x] **F14.3** (#163, #164) Glass Wood colours, shapes and order agree.
+  > done: 2026-12-28. The Glass Wood's things changed, not its page. The mirror court reads, from the prism outward: tide pane, tide crystal, wind pane, wind crystal, stone pane, stone crystal. Defaults and before/after in Q190.
+  > review: pass (after one round of changes)
+- [x] **F14.4** (#166) The dome's shut door answers a touch.
+  > done: 2026-12-28. The shut doors of the dome (south and north) and of the chamber say "Try the door" and answer as the lighthouse door does, with one line (Q191). `InteractableAudit.auditArchive` meets the doors shut and everything else with them open.
+  > review: pass
+- [x] **F14.5** (#167) The dome's light has a source.
+  > done: 2026-12-28. A caged glass on the dome's crown (`ta_crown_glass`) is where the dome's beam starts: dull, then waiting, then lit. Q192.
+  > review: pass
+- [x] **F14.6** (#168, #170) The chamber behind the dome holds the lens onward.
+  > done: 2026-12-28. `World/ChamberHall.swift`: the chamber behind the dome is shut until the Chain Lamp is lit, then holds the lit lens to the Two Lamps, in line with the lamp through a new north door in the dome. The Archive's return lens goes to the island again; the lens room's collar lens and the lantern lead are gone (this replaces F13.3's way in). Saves from ten places on the old way, both routes, go on and come back (`--selftest domeway`). Words Q191, defaults Q192.
+  > review: pass
+- [x] **F14.7** (#169) The scratched fork is somewhere prominent.
+  > done: 2026-12-28. No such mark existed. It stands on a slate post beside the first water column's valve (`ArchiveLayout.forkPost`). Page 13's words are unchanged and now true (Q194). An untold viewer reported a tuning fork in two frames from the path at true eye height (`shots/f14/rev7-eye-west.png`, `rev7-eye-landing.png`; the eye there is y 3.5, not 8).
+  > review: pass (after a second untold viewing at the right eye height)
 
 Stream "lamps" (SPOILERS):
 - [ ] **F14.8** (#171) Floats and lamps move smoothly.

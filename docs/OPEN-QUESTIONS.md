@@ -855,6 +855,7 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 | At the water's edge (`Story.quayShoreLine`) | "The water is too deep to cross here. The quay's lamp still holds an ember." | "The water is too deep to cross here. On the mooring post a lamp still burns." |
 
 - **The mooring lamp** blazes until it is touched, brighter than any path lantern, and its glare is drawn large at a distance so it can be seen from the top of the path. Once touched it goes back to its small light. The pale stone lantern on the landing still answers a touch too, and keeps its dim ember.
+- **The line at the water's edge** (F14.2) is now said only within 6 m of water too deep to wade; before, it came up anywhere within 28 m of the quay.
 - **What #160 asked cannot be seen from #160's own spot.** The summit stone stands 2 m in front of the player there, and the hilltop hides everything lower than about 80 m above the quay. So the stone's line now says where to look, and the lamp is in plain sight from the crest just past the lighthouse.
 
 ### Q194 (2026-12-28, F14.7): the scratched fork
