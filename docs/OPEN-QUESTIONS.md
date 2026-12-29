@@ -847,3 +847,6 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 - **The Two Lamps' lens leads back to the chamber,** not to the lighthouse.
 - **The small dull lens on the lighthouse's collar is gone**, because it no longer leads anywhere; so are the path lanterns that ran toward the lighthouse.
 - **Old saves:** one made inside the chamber before the lamp is lit is set down outside its new door.
+
+### Q194 (2026-12-28, F14.7): the scratched fork
+There was no such mark in the game: page 13 spoke of one that had never been built. It is now 1.4 m tall, pale on a dark slate post beside the first water column's valve, near where the two quays' paths meet. **No words changed:** Oren's page 13 says "Scratched beside a valve, the shape of Ilse's tuning fork", which is now true.

@@ -122,4 +122,19 @@ extension SelfTestRunner {
             check(h.world == .varrow && simd_length(h.player.position - Layout.isletCenter) < 12, "domeway \(side): with the chain lit the quay's lens leads to the islet, as it did before F13.3")
         }
     }
+
+    /// F14.7 (#169): the scratched fork stands beside the first valve, in plain sight from both quays' paths, before any gate.
+    func runForkMark() {
+        guard name == "all" || name == "forkmark" else { return }
+        let sc = TideArchive.build(device: device), mark = sc.items.first { $0.name == WaterColumns.forkMarkName }!, (lo, hi) = mark.worldBounds, mid = (lo + hi) / 2
+        for (who, p) in [("the lamp end", SIMD2<Float>(-9, 102)), ("the open end", SIMD2(9, 99)), ("the landing", SIMD2(-1.5, 96))] {
+            let eye = SIMD3(p.x, sc.groundHeight(x: p.x, z: p.y) + Player.eyeHeight, p.y), d = mid - eye, len = simd_length(d)
+            var seen = 0, shown = 0
+            for k in 0..<20 { let q = SIMD3(mid.x, lo.y + (hi.y - lo.y) * (Float(k) + 0.5) / 20, mid.z), v = q - eye, l = simd_length(v); shown += 1
+                let h = InteractableAudit.cast(scene: sc, origin: eye, dir: v / l, maxT: l + 1, includeHidden: false); if h == nil || h!.item == WaterColumns.forkMarkName || h!.item == WaterColumns.forkPostName { seen += 1 } }
+            check(seen == shown && (hi.y - lo.y) / len > 0.06, "forkmark: on the way from \(who), \(Int(len)) m off, nothing stands before the mark (\(seen) of \(shown)) and it is \(String(format: "%.1f", (hi.y - lo.y) / len * 180 / .pi)) degrees tall")
+        }
+        let valve = WaterColumns.seaValvePoint(0), firstGate = ArchiveLayout.sluices.map { simd_length($0 - ArchiveLayout.landing) }.min() ?? 0
+        check(simd_length(SIMD2(mid.x - valve.x, mid.z - valve.z)) < 3 && simd_length(mid - ArchiveLayout.landing) < firstGate / 2, "forkmark: it is beside a valve, as page 13 says (\(String(format: "%.1f", simd_length(SIMD2(mid.x - valve.x, mid.z - valve.z)))) m), and near the landing, before any gate (the nearest is \(Int(firstGate)) m from there)")
+    }
 }

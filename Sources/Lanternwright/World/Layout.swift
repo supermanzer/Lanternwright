@@ -384,6 +384,8 @@ extension ArchiveLayout {
 // MARK: The water columns (P03, F11 A1, builder A)
 extension ArchiveLayout {
     /// P03: column 0 teaching (the landing), 1 tide, 2 wind, 3 stone (on the north rim of its sluice room, aside from the line of sight to its gate).
+    /// F14.7 (#169): the slate post beside the first column's valve, which carries the scratched fork: where both quays' paths meet, before any gate.
+    static let forkPost = point(7.8, 89.6)
     static func column(_ i: Int) -> SIMD3<Float> {
         let xz: [SIMD2<Float>] = [SIMD2(4.0, 89.0), SIMD2(sluiceSites[0].x + 3.8, sluiceSites[0].y - 16.5), SIMD2(sluiceSites[1].x - 3.8, sluiceSites[1].y - 16.5), SIMD2(sluiceSites[2].x - 4.0, sluiceSites[2].y - 16.5)]
         let p = xz[min(max(i, 0), 3)]

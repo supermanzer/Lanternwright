@@ -97,6 +97,7 @@ enum WaterColumns {
             scene.colliders.addCylinder(center: SIMD2(f.at.x, f.at.z), radius: 0.6, minY: f.at.y - 2, maxY: f.at.y + capY)
         }
         for i in 0..<3 { addSeaValve(scene, device: device, i) }
+        addForkPost(scene, device: device)
         for k in 0..<2 { addLink(scene, device: device, k) }
         for i in 1..<count { addGateReadout(scene, device: device, i) }
         for i in 0..<count { set(scene, i, level: 0.5, shut: false, agree: 0) }
@@ -165,6 +166,34 @@ enum WaterColumns {
     static let notchMatchedTint = SIMD4<Float>(0.08, 0.85, 0.25, 1)
     static let notchMatched = SIMD3<Float>(0.02, 1.0, 0.22), notchMatchedGlow: Float = 0.8
 
+    static let forkPostName = "ta_fork_post", forkMarkName = "ta_fork_mark"
+    /// The mark's height, tip of the tines to end of the stem (m), and its middle above the ground.
+    static let forkTall: Float = 1.45, forkMid: Float = 1.32
+    /// Which way its face looks: at the spot where the two quays' paths come together.
+    static var forkYaw: Float { let d = ArchiveLayout.landing + SIMD3(2, 0, 10) - ArchiveLayout.forkPost; return atan2(d.x, d.z) }
+    /// F14.7 (#169): the tuning fork page 13 speaks of ("Scratched beside a valve"), large and pale on a dark slate post, seen by everybody long before the page is read. Scratched by hand: every line is gone over twice, not quite in
+    /// the same place.
+    private static func addForkPost(_ scene: Scene, device: MTLDevice) {
+        let at = ArchiveLayout.forkPost, place = translation(SIMD3(at.x, ground(scene, at.x, at.z), at.z)) * rotationY(forkYaw)
+        var post = MeshBuilder()
+        post.chamferBox(size: SIMD3(1.15, 3.1, 0.42), chamfer: 0.06, surface: Surface(color: SIMD3(0.045, 0.05, 0.06), roughness: 0.95, material: .standard), transform: translation(SIMD3(0, 0.95, 0)))
+        post.chamferBox(size: SIMD3(1.35, 0.16, 0.6), chamfer: 0.04, surface: ArchiveProps.slateLight, transform: translation(SIMD3(0, 2.54, 0)))
+        scene.placed.append(Placement.record(kind: "ta_fork_post", mesh: post, transform: place))
+        scene.add(forkPostName, mesh: post.build(device: device, label: "fork post"), uniforms: ObjectUniforms(model: place))
+        scene.colliders.addCylinder(center: SIMD2(at.x, at.z), radius: 0.55, minY: at.y - 2, maxY: at.y + 3)
+        var mark = MeshBuilder()
+        let pale = Surface(color: SIMD3(0.98, 0.98, 0.94), roughness: 0.95, material: .paint), h = forkTall, w: Float = 0.22, z: Float = 0.212
+        let bend = (0...8).map { j -> SIMD2<Float> in let a = Float.pi * (1 + Float(j) / 8); return SIMD2(cos(a) * w, sin(a) * w) }          // the U that joins the tines
+        let strokes: [[SIMD2<Float>]] = [[SIMD2(-w, h * 0.55)] + bend + [SIMD2(w, h * 0.55)], [SIMD2(0, -w), SIMD2(0, h * 0.55 - h)]]
+        for (s, line) in strokes.enumerated() { for pass in 0..<2 {
+            let pts = line.enumerated().map { j, p -> SIMD3<Float> in
+                func off(_ salt: Int32) -> Float { (ArchiveLayout.noise.unit(Int32(j * 7 + pass * 31 + s * 101), salt) - 0.5) * 0.035 }
+                return SIMD3(p.x + off(971) + Float(pass) * 0.022, forkMid + p.y + off(972), z)
+            }
+            mark.tube(points: pts, radii: pts.indices.map { $0 == 0 || $0 == pts.count - 1 ? 0.012 : 0.028 }, sides: 6, caps: true, surface: pale)
+        } }
+        scene.add(forkMarkName, mesh: mark.build(device: device, label: "scratched fork"), uniforms: ObjectUniforms(model: place))
+    }
     private static func addSeaValve(_ scene: Scene, device: MTLDevice, _ i: Int) {
         let p = lifted(scene, seaValvePoint(i)), f = foot(scene, i).at
         var b = MeshBuilder()
