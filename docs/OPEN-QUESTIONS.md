@@ -817,5 +817,7 @@ Every note on Varrow and in the Glass Wood is now one of D, E, F#, A, B: no two 
 - The wrong-strike sound on Varrow falls E to B, not D# to C. The bell buoy rings B, not G, and is duller when it is behind you than before. The far bell of the Two Lamps is the same bell.
 - The stones, the buoy and the lamp's phrase ring as bells with whole-number overtones, so they sound rounder and less like metal. The lamp's phrase rings out sooner.
 - Each pillar carries more of the note an octave up, so the D, A, D pillars hold their stones' own pitches; their peak level is what it was.
+- The balance inside the A pillar leans on the chime reverb, tuned at its usual 1.6 s. By calculation its upper A is weaker in a very open place (0.45 of the note) and as loud as the note in a very enclosed one.
+- Left as it was: the drone's F# is a pure third, 14 cents under the lens's F#, so the two pulse slowly (about 3 times a second) if they overlap.
 Default: as above. If the bells have lost too much metal, say so; some can come back in the first moment of the strike without lasting into the fade.
 *Status:* open until the user listens.

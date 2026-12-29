@@ -245,17 +245,20 @@ final class AmbienceSynth {
     }
 
     /// Pillar `i`'s voice (and the matching receiver's): the soft glass voice with a strong second partial. A pillar sounds an octave under its stone, so the stone's own pitch is then plainly in it (F12.3, #144).
-    /// All five have it, or the timbre would tell the answer. The third partial is halved to pay for it: the top pillar's softness guard (#124) weighs what lies high.
+    /// All five are struck with the same octave, or the timbre would tell the answer. The third partial is halved to pay for it: the top pillar's softness guard (#124) weighs what lies high.
     private func pillarVoice(_ i: Int, gain: Float, pan: Float = 0) -> ChimeVoice {
         var v = glassVoice(ToneTable.glassRingHz[i], gain: gain, pan: pan)
-        v.partials[1].gain = AmbienceSynth.pillarOctave; v.partials[1].decay = AmbienceSynth.pillarOctaveDecay[i]
+        let lasting = AmbienceSynth.pillarLastingOctave[i]
+        v.partials[1].gain = lasting; v.partials[1].decay = v.partials[0].decay          // it fades WITH the note, so the stone's pitch is there to the end
         v.partials[2].gain = 0.04
+        if lasting < AmbienceSynth.pillarOctave { v.partials.append(Partial(ratio: 2.0, gain: AmbienceSynth.pillarOctave - lasting, decay: 0.06)) }
         return v
     }
+    /// The octave's strength against the fundamental as a pillar is struck.
     static let pillarOctave: Float = 0.6
-    /// Seconds. The chime reverb answers A4 (440 Hz) about twice as strongly against A3 as it does the other pillars' octaves, so the A pillar's octave dies sooner: left at 2.6 s it is heard LOUDER than the note itself
-    /// (1.2 times over the first second), and the pillar seems to ring A4. At 0.45 s it is heard at 0.64, beside 0.57 for the two D pillars.
-    static let pillarOctaveDecay: [Float] = [2.6, 2.6, 0.45, 2.6, 2.6]
+    /// How much of it rings on. The chime reverb answers A4 (440 Hz) about twice as strongly against A3 as it does the D pillars' octaves: with all of it lasting, the A pillar's octave is heard LOUDER than the note itself
+    /// (1.2 times over the first second). With 0.28 lasting, the reverb brings it to about 0.6 as heard, all through the ring, like the D pillars.
+    static let pillarLastingOctave: [Float] = [0.6, 0.6, 0.28, 0.6, 0.6]
 
     /// The buoy's bell. Harmonic like the others, but with a clear fourth partial (B6, near 2 kHz): being duller behind you than ahead is how the ear tells front from back (#70), and that needs something high to take away.
     /// The middle partials are weaker than `bell`'s to pay for it: the share of its power above 1.5 kHz (2.9 %) is what the old, inharmonic bell had.

@@ -160,14 +160,15 @@ extension SelfTestRunner {
             print("tones: \(world) can sound \(by.joined(separator: "; "))")
             check(sour.isEmpty, "tones: no semitone and no tritone between any two notes that can sound on \(world) (\(notes.count) notes; \(sour.count) sour pairs\(sour.isEmpty ? "" : ": " + sour.prefix(6).joined(separator: "; ")))")
         }
-        // The pillars D, A, D ring an octave under their stones; the stone's own pitch is plainly in each: as struck, and as heard over the first second (reverb and all).
+        // The pillars D, A, D ring an octave under their stones; the stone's own pitch is plainly in each: as struck, as heard over the first second (reverb and all), and still as it fades.
         for (k, stone) in [(ChimeKind.glass0, 0), (.glass2, 1), (.glass4, 2)] {
             let hz = ToneTable.stoneHz[stone]
             let v = Self.islandSynth(.glassWood).voicesForTest(k)[0]
-            let struck = (v.partials.first { abs($0.ratio * v.hz - hz) < 0.1 }?.gain ?? 0) / v.partials[0].gain
-            let x = Self.renderIsland(k, on: .glassWood, seconds: 1), mono = zip(x.l, x.r).map { 0.5 * ($0 + $1) }
-            let heard = (FootstepAnalysis.power(mono, hz) / FootstepAnalysis.power(mono, hz / 2)).squareRoot()
-            check(struck >= 0.55 && heard >= 0.55, "tones: pillar \(k) sounds its stone's own pitch (\(Self.noteName(hz))) at \(String(format: "%.2f", struck)) of its fundamental as struck and \(String(format: "%.2f", heard)) as heard (0.55 at least)")
+            let struck = v.partials.filter { abs($0.ratio * v.hz - hz) < 0.1 }.reduce(0) { $0 + $1.gain } / v.partials[0].gain
+            let x = Self.renderIsland(k, on: .glassWood, seconds: 3), mono = zip(x.l, x.r).map { 0.5 * ($0 + $1) }
+            func heard(_ a: Float, _ b: Float) -> Float { let w = Array(mono[Int(a * 44100)..<Int(b * 44100)]); return (FootstepAnalysis.power(w, hz) / FootstepAnalysis.power(w, hz / 2)).squareRoot() }
+            let all = [struck, heard(0, 1), heard(0, 0.5), heard(0.5, 1), heard(1, 1.5), heard(2, 2.5), heard(2.5, 3)]
+            check(all.allSatisfy { $0 >= 0.55 }, "tones: pillar \(k) sounds its stone's own pitch (\(Self.noteName(hz))) at 0.55 or more of its fundamental: struck, first second, then half seconds from 0, 0.5, 1, 2, 2.5 s: \(all.map { String(format: "%.2f", $0) }.joined(separator: " "))")
         }
         if let dir = ProcessInfo.processInfo.environment["TONES_WAV_DIR"] { dumpTones(to: dir) }
     }
