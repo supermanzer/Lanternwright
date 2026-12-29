@@ -871,7 +871,15 @@ Stream "path":
   > review: pass
 
 Stream "lamps" (SPOILERS):
-- [ ] **F14.8** (#171) Floats and lamps move smoothly.
-- [ ] **F14.9** (#172) Each action in the first pan shows its effect.
-- [ ] **F14.10** (#173, #175) With the gate open, what is missing is visible.
-- [ ] **F14.11** (#174) No invisible blocking on the stairs.
+- [x] **F14.8** (#171) Floats and lamps move smoothly.
+  > done: 2026-12-28 — cause: a height was read straight from the up/down flag, so a float or lamp crossed its whole travel in one frame (the basin's float at 55 m/s), and the basin's float dipped once a second. `Glide` (RippleLaw.swift) moves everything now and keeps its speed when an action is reversed; the basin dips every 1.5 s (F13 plan 5.0 says 1 s). Worst change of speed between two frames, 60 Hz: 8.4 % of the top speed (before: 100 %). `--selftest lamps-motion`. The play test runs in parts, `lamps-play-0` to `-5`.
+  > review: pass
+- [x] **F14.9** (#172) Each action in the first pan shows its effect.
+  > done: 2026-12-28 — the first pan's water heaves by the square of the law's strength (`TwoLamps.heave` = `pan_heave` in Pan.swift: change both), and twelve floats before the far wall ride it (`LampsLayout.corks`). A stranger's blind sort of seven sheets: no wrong answers at gate or stair. The sorter used three words, not two: "leap" for the two settings that leap, "lie still" for the one that is still, and "stir" for the four in between (one lamp alone, or a half-way notch). In view from the act: eye (1.9, 3.2, 64.2) with the crosshair on the right winch sees the lamp, the pan, the gate and most of the row of floats; on the slider, the road and the floats right of the gate, and from 1.4 m farther back the gate too; #172's own spot sees the lamp, the gate and the row. `--state lamps:...>s-1@3` plays an action for frame sequences (`TwoLamps.play`). The fog pan is still drawn flat, but shares the new foam and salt shading, so its crests are very slightly whiter. No selftest compares the Swift and MSL heave. `--selftest lamps-reading`.
+  > review: pass
+- [x] **F14.10** (#173, #175) With the gate open, what is missing is visible.
+  > done: 2026-12-28 — at #173's spot a line says the water is too deep (`TwoLampsPuzzle.deepLine`, wording in Q188); from #175's, the drowned old way from foot to stair, the road that misses it and the slider are in one view. Three strangers playing the real game by commands: all three reached the far stair (12, 13, 22 commands; Q188 has what misled them). The user's save is a selftest.
+  > review: pass
+- [x] **F14.11** (#174) No invisible blocking on the stairs.
+  > done: 2026-12-28 — cause: the walkable strips were 0.35 m narrower on each side than the drawn treads, and beyond them the ground was the pan's floor. They are full width now, and `LampsLayout.wallRounds` (posts sunk in the walls, wherever they are too high to step up on) ease the body along instead of letting `Player.step` stop it. Straight: 72 of 72 runs, 24 on the old code. Aslant, 15 to 75 degrees by 10: 576 of 576 (the reviewer's sweep by single degrees found 3 stops in 5538 runs, each gone a degree to either side). The eye keeps 0.27 m off the walls. One side road at the upper stair's foot can no longer be stepped on (Q188). `--selftest lamps-stairs`.
+  > review: pass (after one round of changes)
