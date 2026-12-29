@@ -466,16 +466,14 @@ enum LampsLayout {
         return (0..<n).map { k in let a = s.z0 + run * Float(k), b = a + run; return Slab(x0: -s.half, x1: s.half, z0: min(a, b), z1: max(a, b), top: s.y0 + rise * (Float(k) + 0.5)) }
     }
 
-    /// F14.11: the walls of the two tall stairs keep the eye off the stone with a row of round posts sunk in them, not with a narrower floor: a body that comes too near is eased inward and goes on. Down where the wall stands over the eye
-    /// (feet under `wallEye`) the row is flush with the wall; above, it draws back until, a metre higher, it is out of reach, so that nothing takes hold suddenly. The lower point's walls never reach the eye and need none.
-    static let wallRound: Float = 0.6, wallEye: Float = 2.3
-    static let wallRounds: [SIMD2<Float>] = stairs.filter { $0.half > 1 }.flatMap { st -> [SIMD2<Float>] in
+    /// F14.11: a stair's walls are walls to the body too, wherever they are too high to step up on: a row of round posts sunk in the stone, flush with its face (x, z, radius, top). A body that comes too near is eased inward and goes on.
+    /// Without them it would come so close that `Player.step` takes the wall for ground too steep to climb and stops it dead, and the eye would look through the stone. Smaller posts at the end carry the face to the wall's corner, close enough together to leave no pocket.
+    static let wallRounds: [SIMD4<Float>] = stairs.flatMap { st -> [SIMD4<Float>] in
         let dir: Float = st.z1 > st.z0 ? 1 : -1, foot = st.z1 > st.z0 ? 35.2 : st.z1          // (the gate's walls run on past the stair, over its stone foot)
-        return (0..<40).flatMap { k -> [SIMD2<Float>] in
-            let z = foot - dir * (wallRound + 0.3 * Float(k)), feet = min(st.y1, st.y0) + max(0, (st.z1 - z) * dir) * (st.y0 - st.y1) / abs(st.z1 - st.z0)
-            guard feet < wallEye + 1 else { return [] }
-            let x = st.half + wallRound + Player.radius * smoothstep(wallEye, wallEye + 1, feet)
-            return [SIMD2(-x, z), SIMD2(x, z)]
+        let posts = ([0.12, 0.2, 0.3, 0.43] as [Float]).map { SIMD2(foot - dir * $0, $0) } + (0..<40).map { SIMD2(foot - dir * (0.6 + 0.3 * Float($0)), 0.6) }
+        return posts.flatMap { q -> [SIMD4<Float>] in
+            let feet = st.y1 + max(0, (st.z1 - q.x) * dir) * (st.y0 - st.y1) / abs(st.z1 - st.z0)
+            return feet < st.y0 - Player.maxStep ? [-1, 1].map { SIMD4($0 * (st.half + q.y), q.x, q.y, st.y0 - 0.1) } : []
         }
     }
 

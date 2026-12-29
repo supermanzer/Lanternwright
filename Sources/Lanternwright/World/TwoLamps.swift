@@ -125,7 +125,7 @@ enum TwoLamps {
         for s in LampsLayout.slabs { scene.platforms.append(.init(center: SIMD2((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), halfSize: SIMD2((s.x1 - s.x0) / 2, (s.z1 - s.z0) / 2), top: s.top)) }
         // F14.11 (#174): what is drawn as a stair is stair, over its whole width. (The strips were 0.35 m narrower on each side, and beyond them the ground was the pan's floor: a player there was refused every step, on treads they could see.)
         for st in LampsLayout.stairs { scene.walkables.append(Walkable(a: SIMD2(0, st.z0), b: SIMD2(0, st.z1), halfWidth: st.half, y0: st.y0, y1: st.y1, surface: .stone)) }
-        for w in LampsLayout.wallRounds { scene.colliders.addCylinder(center: w, radius: LampsLayout.wallRound, minY: -1, maxY: LampsLayout.upperTop - 0.1) }
+        for w in LampsLayout.wallRounds { scene.colliders.addCylinder(center: SIMD2(w.x, w.y), radius: w.z, minY: -1, maxY: w.w) }
 
         // The basin: a bowl to look down into, its two floats on a gallows, and the lever that lowers the second.
         let c = LampsLayout.basin, r = LampsLayout.basinRadius, wy = LampsLayout.basinWater

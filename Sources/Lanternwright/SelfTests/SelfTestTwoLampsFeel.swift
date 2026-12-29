@@ -110,5 +110,43 @@ extension SelfTestRunner {
             } } } }
             check(stops.isEmpty, "lamps stairs: \(names[n]) stair is walked up and down in three lanes, at both speeds, stopping on every step or not, and nobody is stopped (\(runs - stops.count) of \(runs) runs; \(stops.prefix(4)))")
         }
+        lampsStairsAslant(g, names)
+    }
+
+    /// Nobody walks a stair straight: every stair up and down at a slant, 15 to 75 degrees off its line to either side, from three places, at both speeds, until the far end or the side is left. And wherever a wandering walker gets to,
+    /// the eye (bob and sway and all) stays off the stone: nearer than the near plane's corners it would look through it.
+    private func lampsStairsAslant(_ g: Game, _ names: [String]) {
+        let dt: Float = 1.0 / 120; var nearest: Float = 9, at = SIMD3<Float>()
+        for (n, st) in LampsLayout.stairs.enumerated() {
+            var stops: [String] = [], runs = 0
+            for down in [true, false] { for run in [false, true] { for deg in stride(from: Float(-75), through: 75, by: 10) { for x0 in [-0.5, 0, 0.5] as [Float] {
+                let z = down ? st.z0 : st.z1, to = down ? st.z1 : st.z0, way: Float = to > z ? 1 : -1, r = deg * .pi / 180
+                var p = Player(position: SIMD3(x0, g.scene.groundHeight(x: x0, z: z), z), yaw: atan2(sin(r), -way * cos(r))), i = InputState(), t: Float = 0, held: Float = 0, mark = p.position, stuck = false
+                i.move = SIMD2(0, 1); i.run = run; runs += 1
+                while (to - p.position.z) * way > 0.02, abs(p.position.x) < st.half + 0.01, t < 40, !stuck {
+                    p.step(dt: dt, input: i, scene: g.scene); t += dt; held += dt
+                    if held > 1 { stuck = simd_distance(p.position, mark) < 0.03; mark = p.position; held = 0 }
+                }
+                if stuck || t >= 40 { stops.append("\(down ? "down" : "up")\(run ? " running" : "") at \(Int(deg)) degrees from x \(x0): \(p.position)") }
+            } } } }
+            check(stops.isEmpty, "lamps stairs: \(names[n]) stair is walked aslant, up and down, at both speeds, and nobody is stopped (\(runs - stops.count) of \(runs) runs; \(stops.prefix(3)))")
+            var seed: UInt64 = 7
+            func chance() -> Float { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Float(seed >> 40) / Float(1 << 24) }
+            for _ in 0..<200 {
+                let z = (st.z0 + st.z1) / 2; var p = Player(position: SIMD3(0, g.scene.groundHeight(x: 0, z: z), z), yaw: 0)
+                for _ in 0..<30 {
+                    p.yaw = (st.z1 > st.z0 ? .pi : 0) + (chance() - 0.5) * 4.4
+                    var i = InputState(); i.move = SIMD2(0, 1); i.run = chance() < 0.5
+                    for _ in 0..<60 {
+                        p.step(dt: dt, input: i, scene: g.scene); let e = p.camera.position
+                        for s in LampsLayout.slabs where s.top > e.y {
+                            let d = simd_length(SIMD2(max(s.x0 - e.x, e.x - s.x1, 0), max(s.z0 - e.z, e.z - s.z1, 0)))
+                            if d < nearest { nearest = d; at = e }
+                        }
+                    }
+                }
+            }
+        }
+        check(nearest > 0.25, "lamps stairs: a wanderer's eye never comes within 0.25 m of a wall that stands over it (nearest \(nearest) m, at \(at))")
     }
 }
