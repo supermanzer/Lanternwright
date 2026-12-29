@@ -163,7 +163,15 @@ extension SelfTestRunner {
         // B9 (Q135), F12.7 (#142): walking up to the quay says, once, where to look, and wakes nothing; touching the lamp wakes the stones. Not said on a restore that has already woken them.
         let shoreWords = Story.quayShoreLine.lowercased()
         check(!shoreWords.contains("stone") && !shoreWords.contains("order") && shoreWords.contains("lamp") && Story.quayShoreLine.count < 120 && Story.quayLampAfterStrikeLine.count < 150 && Story.quayLampAfterStrikeLine.hasPrefix(Story.quayLampLine) && Story.quayLampAfterStrikeLine.contains("listening") && !Story.quayLampLine.lowercased().contains("stone"), "quay: the shore line points at the lamp and names no stone; only the after-a-strike lamp line says the stones are listening")
-        func atQuay(_ g: Game) { g.player = Player(position: SIMD3(qs.x, g.scene.groundHeight(x: qs.x, z: qs.z), qs.z + 6), yaw: 0) }
+        func atQuay(_ g: Game) { g.player = Player(position: SIMD3(shore.x, g.scene.groundHeight(x: shore.x, z: shore.y), shore.y), yaw: 0) }          // at the water's edge (F14.2)
+        // F14.2 (#161): walked down from the lighthouse, the line waits for the water: not at the note's place, and first within 6 m of water that cannot be waded.
+        let wk = Game(scenes: [.varrow: Scene.makeWorld(device: device)]), wb = PlaythroughBot(wk); atHill(wk)
+        let noted = SIMD3<Float>(-33.7, 0, -201.4), reachedNote = wb.walk(to: noted, within: 0.6, timeout: 200), quietThere = wk.banner == nil
+        var saidAt: SIMD2<Float>?
+        for _ in 0..<(60 * 60) where saidAt == nil { let d = shore - SIMD2(wb.feet.x, wb.feet.z); if simd_length(d) < 0.4 { break }; wk.player.yaw = atan2(d.x, -d.y); var i = InputState(); i.move = SIMD2(0, 1); wb.tick(i); if wk.banner == Story.quayShoreLine { saidAt = SIMD2(wb.feet.x, wb.feet.z) } }
+        var deep: Float = 99
+        if let s = saidAt { for k in 0..<720 { let a = Float(k) / 360 * .pi; var r: Float = 0; while r < deep { if wk.scene.groundHeight(x: s.x + cos(a) * r, z: s.y + sin(a) * r) - Player.sea < Player.minGround { deep = r }; r += 0.1 } } }
+        check(reachedNote && quietThere && saidAt != nil && deep <= 6, "quay: on the walk down nothing is said at #161's place, and the water is called too deep only \(String(format: "%.1f", deep)) m from water that cannot be waded (at \(saidAt.map { "\($0)" } ?? "never"))")
         // F14.1 (#160, #162): until it is touched the mooring lamp is the brightest on the island and is seen from the top of the path; touched, it rests.
         let call = Game(scenes: [.varrow: Scene.makeWorld(device: device)])
         func post(_ g: Game) -> DrawItem { g.scene.items.first { $0.name == QuayMarker.postLampName }! }

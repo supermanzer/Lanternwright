@@ -58,7 +58,7 @@ Nothing here has been seen by a person; frames in `shots/s05/b8-*.png` (before/a
 - Look for: the guide light by day (`shots/s05/b8-guide-day.png`): a tiny white glyph on the path. Would you have seen it? (Known: probably not; a request for A.)
 - Not changed: a rubbing (a close look at a stone) is NOT needed to solve the stones. Only having touched the quay's lamp is (F12.7).
 
-**B9, changed by F12.7: the shore points at the lamp.** Nothing here has been seen by a person. Walk to the water's edge north of the landing (fresh game): one banner, "The water is too deep to cross here. On the mooring post a lamp still burns." (F14.1: the mooring lamp is the bright one, seen from the top of the path.) Nothing wakes until you touch the lamp, which says "Nothing answers..."; if you struck a stone first it ends "The stones are listening now." Load a save that has woken the stones: silence. Do you find the lamp without being told more?
+**B9, changed by F12.7: the shore points at the lamp.** Nothing here has been seen by a person. Walk to the water's edge north of the landing (fresh game): one banner, "The water is too deep to cross here. On the mooring post a lamp still burns." (F14.2: said only within 6 m of water too deep to wade; F14.1: the mooring lamp is the bright one, seen from the top of the path.) Nothing wakes until you touch the lamp, which says "Nothing answers..."; if you struck a stone first it ends "The stones are listening now." Load a save that has woken the stones: silence. Do you find the lamp without being told more?
 
 | view | command |
 |---|---|

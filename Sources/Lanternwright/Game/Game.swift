@@ -793,6 +793,12 @@ final class Game {
     /// B8 (Q133): the shore line is said within this many metres of `causewayStart` (was 9). Measured: the nearest wadeable shore point is 22.0 m from it (x -35, z -247), the shore within 17 m either side of that is 22-28 m,
     /// so 9 m was never met by a player who stopped at the water's edge. 28 m covers the nearest stretch of shore and nothing farther along the coast.
     static let quayShoreRadius: Float = 28
+    /// F14.2 (#161): and not before the player is this near water that cannot be waded. (The radius alone also reached 28 m back up the path, where no water is.)
+    static let deepWaterReach: Float = 5.5
+    static func deepWaterNear(_ p: SIMD3<Float>, _ sc: Scene) -> Bool {
+        for r in [Float(1.5), 3, 4.5, deepWaterReach] { for k in 0..<16 { let a = Float(k) / 8 * .pi; if sc.groundHeight(x: p.x + cos(a) * r, z: p.z + sin(a) * r) <= Player.minGround { return true } } }
+        return false
+    }
     private var quayShoreSaid = false
     /// B8 (Q133): the lamp stands 4.0 m from `causewayStart`, where the guide light parks; the box's own reach (3.4 m from the eye) fell short of it, so the prompt did not show there.
     static let quayLampReach: Float = 5.5
@@ -833,7 +839,7 @@ final class Game {
         if world == .varrow, let t = sc.terrain { QuayMarker.showPostLamp(sc, terrain: t, eye: camera.position, calling: !up && !state.has(Game.quaySeenFlag) && !puzzle.isSolved, time: time) }
         if world == .varrow, !quayShoreSaid, !up, !state.has(Game.quaySeenFlag) {
             let d = simd_length(SIMD2(player.position.x - Layout.causewayStart.x, player.position.z - Layout.causewayStart.z))
-            if d < Game.quayShoreRadius {
+            if d < Game.quayShoreRadius, Game.deepWaterNear(player.position, sc) {
                 quayShoreSaid = true                                                   // once a session, not saved: a player who has not touched the lamp is told again after a reload
                 showBanner(Story.quayShoreLine)
             }

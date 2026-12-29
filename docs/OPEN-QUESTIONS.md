@@ -848,7 +848,7 @@ Decided by the user in F14: the court changes and the page stays. Following the 
 - **The small dull lens on the lighthouse's collar is gone**, because it no longer leads anywhere; so are the path lanterns that ran toward the lighthouse.
 - **Old saves:** one made inside the chamber before the lamp is lit is set down outside its new door.
 
-### Q193 (2026-12-28, F14.1, draft wording, needs your eye): the quay's words
+### Q193 (2026-12-28, F14.2, F14.1, draft wording, needs your eye): the quay's words
 | Where | Old | New |
 |---|---|---|
 | The third stone struck too early (`Story.earlyStrikeLightLine`) | "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first; a light shows where." | "The stone rings, and the ring goes nowhere. It is not ready to be answered, whatever the order. Something comes first. Over the hill, down by the water, a light is burning." |
