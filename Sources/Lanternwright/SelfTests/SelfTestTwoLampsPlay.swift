@@ -148,7 +148,7 @@ extension SelfTestRunner {
     }
 
     /// Play on from wherever a save left off, doing only what is still to be done.
-    private func finish(_ b: LampsBot, _ e: LampEnding, _ order: (Int, Int)) {
+    func finish(_ b: LampsBot, _ e: LampEnding, _ order: (Int, Int)) {
         let l = b.l, own = b.own, other = 1 - own
         func z() -> Float { b.bot.feet.z }
         if z() > 72 { b.go(b.s * 4.6, 82, 0.8); b.go(b.s * 4.6, 74, 0.8); b.go(0, 70) }

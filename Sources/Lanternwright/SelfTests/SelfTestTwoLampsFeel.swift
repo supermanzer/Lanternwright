@@ -7,6 +7,7 @@ extension SelfTestRunner {
     func runTwoLampsFeel() {
         if ["all", "twolamps", "lamps-stairs"].contains(name) { lampsStairs() }
         if ["all", "twolamps", "lamps-motion"].contains(name) { lampsMotion() }
+        if ["all", "twolamps", "lamps-reading"].contains(name) { lampsReading() }
     }
 
     /// F14.8 (#171): the height a float or a lamp is drawn at, frame by frame at 60 Hz, from the scene itself: through whole dips, a lowering, a lifting, and a change of mind half way, begun at eight moments of the beat.
@@ -33,8 +34,31 @@ extension SelfTestRunner {
             let d = worst(still, Int(beat * 120), [:])
             check(d.share <= 0.10 && d.top > 0.01, "lamps motion: \(what), dipping, through two whole dips (worst \(d.share * 100) %, top \(d.top) m/s)")
         }
+        // What only floats: the gate's, and the row before the far wall, while both lamps come down, their rings arrive and cross, one lamp slides and one is lifted again.
+        for item in ["tl_gate_float", "tl_cork0", "tl_cork3", "tl_cork6", "tl_cork11"] {
+            g.lamps!.load([0, 1, 0, 0, 1, 2, 0, 0, 0]); g.state.set(TwoLampsPuzzle.gateFlag, false); bot.wait(0.3)
+            let r = worst(item, 1500, [10: { g.activate(TwoLampsPuzzle.winch(0, 0)) }, 200: { g.activate(TwoLampsPuzzle.winch(0, 1)) }, 600: { g.lamps!.slide(TwoLampsPuzzle.slider(0, 1), by: -1, click: false) }, 1100: { g.activate(TwoLampsPuzzle.winch(0, 0)) }])
+            check(r.share <= 0.10 && r.top > 0.2, "lamps motion: \(item) rides the water through two lowerings, a slide and a lifting without a jerk (worst \(r.share * 100) %, top \(r.top) m/s)")
+        }
         let s = worst("tl_carriage0_1", 100, [5: { g.lamps!.slide(TwoLampsPuzzle.slider(0, 1), by: 1, click: false) }])
         check(s.share <= 0.10 && s.top > 1, "lamps motion: a lamp slid one notch starts and stops softly (worst \(s.share * 100) %, top \(s.top) m/s)")
+    }
+
+    /// F14.9 (#172): what floats shows what the law says, at the stair above all.
+    private func lampsReading() {
+        for side in [PageAuthor.ilse, .oren] {
+            let g = lampsGame(); g.restore(lampsSave(side, lamp: true)); g.travel(to: .twoLamps); g.simulate(seconds: 0.1)
+            /// How far a thing rises and falls in one beat.
+            func swing(_ item: String) -> Float { var lo = Float.infinity, hi = -Float.infinity; for _ in 0..<62 { g.simulate(seconds: 0.05); let y = g.scene.items.first { $0.name == item }!.uniforms.model.columns.3.y; lo = min(lo, y); hi = max(hi, y) }; return hi - lo }
+            func at(_ n: Int, _ both: Bool) -> (gate: Float, stair: Float) {
+                g.state.set(TwoLampsPuzzle.gateFlag); g.lamps!.load(side == .oren ? [0, n, 1, both ? 1 : 0, 1, 2, 0, 0, 0] : [n, 0, both ? 1 : 0, 1, 1, 2, 0, 0, 0])
+                let stair = max(swing("tl_cork0"), swing("tl_cork6"))          // the two floats beside the stair
+                g.state.set(TwoLampsPuzzle.gateFlag, false); g.lamps!.load(g.lamps!.held); return (swing("tl_gate_float"), stair)
+            }
+            let two = (0..<5).map { at($0, true) }, one = at(1, false), cm = { (v: Float) in "\(Int((v * 100).rounded()))" }
+            check([0, 4].allSatisfy { two[$0].gate > 1.1 && two[$0].stair > 0.8 } && two[2].gate < 0.02 && two[2].stair < 0.2 && [1, 3].allSatisfy { (0.4...0.8).contains(two[$0].gate) } && (0.2...0.4).contains(one.gate) && (0.2...0.4).contains(one.stair),
+                  "lamps \(side): the gate's float and the floats beside the stair rise and fall as the law says: full at 0 and 8 m, flat at 4 m, between at 2 and 6 m, little with one lamp (cm: gate \(two.map { cm($0.gate) }), stair \(two.map { cm($0.stair) }); one lamp \(cm(one.gate)), \(cm(one.stair)))")
+        }
     }
 
     /// F14.11 (#174): up and down every stair, in three lanes, at both speeds, pausing on every step: the player is never stopped where nothing is drawn. Each run starts and ends on the level ground beyond the stair.

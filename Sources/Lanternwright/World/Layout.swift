@@ -425,6 +425,16 @@ enum LampsLayout {
     static let standHalf: [Float] = [3.2, 9]
 
     static let gateFloat = SIMD2<Float>(0, 36), gateZ: Float = 33.8, gateHalf: Float = 2, gateHeight: Float = 2.5
+    /// F14.9: how high the first pan's water throws what floats on it at a full leap; its margin (m) from a shore or a stone foot, where it lies down; and the row of floats before the far wall, one from each side of the stair to the pan's
+    /// edges, each a cork with a staff and a ball, which at rest stands at the dark line on the wall behind.
+    static let leap: Float = 1.2, lee: Float = 0.8
+    static let corks: [SIMD2<Float>] = [-1, 1].flatMap { s in (0..<6).map { SIMD2(s * (1.5 + 2.2 * Float($0)), 36.05) } }
+    static let corkStaff: Float = 1.7
+    /// How much the shore lets the first pan's water move at `p`: nothing at its edges and at the two stone feet, all of it `lee` metres off.
+    static func open(_ p: SIMD2<Float>) -> Float {
+        let foot = max(abs(p.x) - 2, 58 - p.y)          // the lower point's foot and stair: |x| <= 2, z >= 58
+        return smoothstep(0, lee, min(min(first.halfWidth - abs(p.x), p.y - first.north), foot))
+    }
     static let hull = SIMD2<Float>(0, -8), hullPage = SIMD2<Float>(0.75, -7.3)
     /// Maren's lantern on its block of salt: 0.3 m clear of the water, 0.3 m across (plan 5.2: reach is measured to this box).
     static let lantern = SIMD3<Float>(0, 0.45, -8), lanternHalf: Float = 0.15

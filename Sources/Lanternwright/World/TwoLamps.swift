@@ -146,7 +146,7 @@ enum TwoLamps {
         // The two pans, their water, and the machines on the points.
         for (k, p) in LampsLayout.shapes.enumerated() {
             let south = LampsLayout.panSouth[k], mid = (p.north + south) / 2
-            add("tl_pan\(k)") { b in b.plane(width: p.halfWidth * 2, depth: south - p.north, surface: Surface(color: .one, material: .pan), transform: translation(SIMD3(0, LampsLayout.pan, mid))) }
+            add("tl_pan\(k)") { b in b.plane(width: p.halfWidth * 2, depth: south - p.north, grid: k == 0 ? 96 : 1, surface: Surface(color: .one, material: .pan), transform: translation(SIMD3(0, LampsLayout.pan, mid))) }
             let top = LampsLayout.standTop[k], half = LampsLayout.standHalf[k], drive = p.front + (k == 0 ? 4.4 : 7.2)
             // One shaft, from side to side across the point: why the two lamps can only dip together.
             add("tl_shaft\(k)") { b in
@@ -205,6 +205,14 @@ enum TwoLamps {
         add("tl_gate_float") { b in b.cylinder(radiusTop: 0.62, radiusBottom: 0.62, height: 0.75, segments: 24, surface: Surface(color: SIMD3(0.55, 0.20, 0.10), roughness: 0.6)); b.cylinder(radiusTop: 0.64, radiusBottom: 0.64, height: 0.12, segments: 24, surface: saltWhite, transform: translation(SIMD3(0, 0.34, 0))) }
         add("tl_gate_frame") { b in for x in [-1, 1] as [Float] { b.box(size: SIMD3(0.22, 6.2, 0.26), surface: tread, transform: translation(SIMD3(x * 1.95, 3.1, LampsLayout.gateZ))) }; b.box(size: SIMD3(4.3, 0.26, 0.3), surface: tread, transform: translation(SIMD3(0, 6.2, LampsLayout.gateZ))) }
         for i in 0..<9 { scene.colliders.addCylinder(center: SIMD2(-1.8 + 0.45 * Float(i), LampsLayout.gateZ), radius: 0.25, minY: -1, maxY: 2.6) }
+
+        // F14.9: the row of floats before the far wall: what the water does there, from side to side, to be read from the lamps 25 m off.
+        for i in LampsLayout.corks.indices { add("tl_cork\(i)") { b in
+            b.cylinder(radiusTop: 0.42, radiusBottom: 0.42, height: 0.30, segments: 18, surface: Surface(color: SIMD3(0.55, 0.20, 0.10), roughness: 0.6), transform: translation(SIMD3(0, -0.10, 0)))
+            b.cylinder(radiusTop: 0.06, radiusBottom: 0.06, height: LampsLayout.corkStaff, segments: 8, surface: iron)
+            b.sphere(radius: 0.28, segments: 16, surface: Surface(color: SIMD3(0.55, 0.20, 0.10), roughness: 0.6), transform: translation(SIMD3(0, LampsLayout.corkStaff, 0)))
+        } }
+        add("tl_rest_line") { b in for x in [-1, 1] as [Float] { b.box(size: SIMD3(LampsLayout.first.halfWidth - 2.1, 0.11, 0.02), surface: iron, transform: translation(SIMD3(x * (LampsLayout.first.halfWidth + 2.1) / 2, LampsLayout.pan + LampsLayout.corkStaff, 35.21))) } }
 
         // The hull's lantern on its salt, the coiled rope, the bell on its mast with its two marks.
         add("tl_block") { b in b.cylinder(radiusTop: 0.24, radiusBottom: 0.55, height: 1.02, segments: 9, smooth: false, surface: saltWhite, transform: translation(SIMD3(LampsLayout.hull.x, LampsLayout.floor, LampsLayout.hull.y))) }
@@ -311,10 +319,12 @@ enum TwoLamps {
         at("tl_basin_winch", translation(LampsLayout.basinWinch) * rotationZ((1 - l.basinRaised.x) * .pi * 1.25))
 
         // The gate rides on its float: up with every beat as far as the water throws it, and once it has latched, all the way.
-        let ride = 1.3 * l.bob * l.bob * (0.5 + 0.5 * cos(beat)), up = ride + (gateRise - ride) * l.gate * l.gate * l.gate * (10 + l.gate * (6 * l.gate - 15))
+        let ride = heave(l, LampsLayout.gateFloat), up = ride + (gateRise - ride) * l.gate * l.gate * l.gate * (10 + l.gate * (6 * l.gate - 15))
         at("tl_gate", translation(SIMD3(0, up, LampsLayout.gateZ)))
         at("tl_gate_float", translation(SIMD3(LampsLayout.gateFloat.x, up - 0.25, LampsLayout.gateFloat.y)))
         for i in scene.colliders.cylinders.indices where scene.colliders.cylinders[i].center.y == LampsLayout.gateZ && abs(scene.colliders.cylinders[i].center.x) < LampsLayout.gateHalf { scene.colliders.cylinders[i].minY = l.gate > 0.8 ? 50 : -1; scene.colliders.cylinders[i].maxY = l.gate > 0.8 ? 51 : 2.6 }
+
+        for (i, p) in LampsLayout.corks.enumerated() { at("tl_cork\(i)", translation(SIMD3(p.x, LampsLayout.pan + heave(l, p), p.y))) }
 
         // The bell.
         let swing = translation(SIMD3(LampsLayout.bell.x, LampsLayout.bellPivot, LampsLayout.bell.y)) * rotationZ(LampsLayout.bellSwing * l.swing * sin(beat))
@@ -340,11 +350,49 @@ enum TwoLamps {
         for n in 0..<6 { scene.update("tl_tree\(n)") { $0.uniforms.tint = e == .ilse ? SIMD4(SIMD3(repeating: 1 - 0.8 * l.answer), 1) : SIMD4(1, 1, 1, 1) } }
     }
 
+    /// How high the first pan's water stands at `p` now (m over its rest): what `pan_heave` draws, and what rides on it.
+    static func heave(_ l: LampsLook, _ p: SIMD2<Float>) -> Float {
+        let a = l.pans[0].lamp(0), b = l.pans[0].lamp(1), r = l.rings[0]
+        return LampsLayout.leap * LampsLayout.open(p) * RippleLaw.heave(p, a, b, onA: r[0].amount(simd_length(p - a), PanShaders.reach), onB: r[1].amount(simd_length(p - b), PanShaders.reach), phase: l.time / RippleLaw.beat)
+    }
+
     /// The lantern in the player's hand: low and to the right, moving with the view (nil: it is where `show` put it).
     static func carry(_ scene: Scene, _ camera: Camera?) {
         guard let c = camera else { return }
         let r = SIMD3<Float>(cos(c.yaw), 0, sin(c.yaw)), up = simd_cross(r, c.forward), p = c.position + c.forward * 1.15 + r * 0.72 - up * 0.62
         for n in ["tl_lantern", "tl_lantern_frame"] { scene.update(n) { $0.hidden = false; $0.uniforms.model = translation(p) * rotationY(-c.yaw) } }
+    }
+
+    /// F14.9: a moment of real play, for frame sequences: `lamps:0U1U:1U2U:o>w0@2>s-1@12` = as `LampsLook.named`, then the first pan's winch i turned (`w`), its near lamp slid a notch (`s+1` south, `s-1` north), the basin's wheel (`b`), the
+    /// player put at x, z (`p0,58.6`), a walk north, along a road if one starts here (`a`), or nothing (`n`), each followed by that many seconds of the game itself. What the player could do and was told is written to stderr.
+    static func play(_ g: Game, _ s: String) {
+        let steps = s.split(separator: ">").map(String.init), look = LampsLook.named(steps[0]), own = look.side == .oren ? 1 : 0
+        g.state.set(look.side == .oren ? Game.pathOrenFlag : Game.pathIlseFlag); g.state.set(TwoLampsPuzzle.arrivedFlag); g.state.set(TwoLampsPuzzle.gateFlag, look.gate > 0)
+        g.travel(to: .twoLamps); g.player.position = SIMD3(0, LampsLayout.lowerTop, 66)
+        g.lamps?.load(look.pans.flatMap { $0.notch + $0.down.map { $0 ? 1 : 0 } } + [look.basinDown ? 1 : 0])
+        g.simulate(seconds: 0.1)
+        for step in steps.dropFirst() {
+            let q = step.split(separator: "@").map(String.init)
+            if q[0].hasPrefix("w") { g.activate(TwoLampsPuzzle.winch(0, Int(q[0].dropFirst()) ?? 0)) }
+            if q[0].hasPrefix("s") { g.lamps?.slide(TwoLampsPuzzle.slider(0, own), by: Int(q[0].dropFirst()) ?? 0, click: false) }
+            if q[0] == "b" { g.activate(TwoLampsPuzzle.basinWinch) }
+            if q[0].hasPrefix("p") { let v = q[0].dropFirst().split(separator: ",").compactMap { Float($0) }; if v.count == 2 { g.player.position = SIMD3(v[0], g.scene.groundHeight(x: v[0], z: v[1]), v[1]) } }
+            if q[0] == "a" {
+                var input = InputState(); input.move = SIMD2(0, 1)
+                var stood = 0
+                for _ in 0..<1500 where g.player.position.z > 22 && stood < 60 {
+                    let p = g.player.position, z = p.z - 1, pan = g.lamps!.look.pans[0]
+                    let x = pan.hasRoads && z < 57.5 && z > 36 ? pan.crossings(z: z).min { abs($0 - p.x) < abs($1 - p.x) }.flatMap { abs($0 - p.x) < 1.6 ? $0 : nil } ?? p.x : p.x
+                    g.player.yaw = atan2((z < 36 ? 0 : x) - p.x, p.z - z); g.simulate(seconds: 1 / 60, input: input)
+                    stood = simd_length(g.player.position - p) < 0.005 ? stood + 1 : 0
+                }
+            }
+            g.simulate(seconds: q.count > 1 ? Float(q[1]) ?? 0 : 0)
+        }
+        let eye = g.player.position + SIMD3(0, Player.eyeHeight, 0)
+        var said = "at \(eye.x),\(eye.y),\(eye.z)\n" + (g.banner.map { "said: \($0)\n" } ?? "")
+        for it in g.interactables where it.enabled && g.offers(it.id) && simd_length(eye - simd_clamp(eye, it.min, it.max)) <= it.reach { said += "prompt \(it.id): \(g.lamps?.prompt(it.id, right: 1) ?? it.prompt)\n" }
+        FileHandle.standardError.write(Data(said.utf8))
     }
 
     // MARK: Views (`--view tl-...`)

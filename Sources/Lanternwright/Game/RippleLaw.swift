@@ -14,6 +14,14 @@ enum RippleLaw {
     /// One lamp alone: the same everywhere, so it never makes a still line.
     static let alone: Float = 0.5
 
+    /// F14.9 (#172): how high the first pan's water stands over its rest, by the same law: it heaves up and falls back once a beat, as the square of how hard it moves, so that a full leap (1) towers over one lamp's rings (a quarter of it)
+    /// and still water is flat. `onA`, `onB`: how much of each lamp's rings has come (0...1); `phase`: time in beats. `pan_heave` in Pan.swift is the same thing.
+    static func heave(_ p: SIMD2<Float>, _ a: SIMD2<Float>, _ b: SIMD2<Float>, onA: Float, onB: Float, phase: Float) -> Float {
+        let ta = 2 * Float.pi * (simd_length(p - a) / ring - phase), tb = 2 * Float.pi * (simd_length(p - b) / ring - phase)
+        let s = 0.5 * SIMD2(onA * cos(ta) + onB * cos(tb), onA * sin(ta) + onB * sin(tb)), force = simd_length(s)
+        return 0.5 * force * (force + s.x)
+    }
+
     /// Metres from `p` to the nearest still line (where the distances differ by half a ring, or one and a half, ...): the difference's shortfall over its slope. `Render/Shaders/Pan.swift` draws by the same rule.
     static func stillDistance(_ p: SIMD2<Float>, _ a: SIMD2<Float>, _ b: SIMD2<Float>, ring: Float = RippleLaw.ring) -> Float {
         let f = difference(p, a, b), line = ((f / ring).rounded(.down) + 0.5) * ring

@@ -25,6 +25,8 @@ struct LitOut {
     float stagger;     // per-tree LOD stagger (the vertex's position.w), see tree_lod_level
 };
 
+float pan_heave(float2 p, constant ObjectUniforms& obj);          // F14.9: Pan.swift
+
 vertex LitOut lit_vertex(uint vid [[vertex_id]],
                          device const Vertex* verts [[buffer(0)]],
                          constant FrameUniforms& frame [[buffer(1)]],
@@ -38,6 +40,7 @@ vertex LitOut lit_vertex(uint vid [[vertex_id]],
     }
     float4 wp = obj.model * float4(localPos, 1.0);
     wp.xyz = tree_sway(wp.xyz, vertex_sway(v.position.w), frame.cameraPos.w);
+    if (v.normal.w > 26.5 && v.normal.w < 27.5) wp.y += pan_heave(wp.xz, obj);          // F14.9: the first pan's water
     LitOut o;
     o.position = frame.viewProj * wp;
     o.worldPos = wp.xyz;

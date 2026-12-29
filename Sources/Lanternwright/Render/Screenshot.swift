@@ -119,6 +119,7 @@ enum Screenshot {
             g.player.position = SIMD3(at.x, g.scene.groundHeight(x: at.x, z: at.y), at.y)
             for k in 0..<60 { g.advance(now: 5000 + Double(k) * 0.05, input: InputState()) }
             g.shelves?.load(name == "lifthigh" ? [[0.45, 0.9, 0.45]] : (name == "lamplit" ? [[0.75, 0.75, 0.75], [0.60, 0.20, 0.60, 0.60]] : (name == "lamplow" ? [[0.75, 0.75, 0.75], [0.45, 0.2, 0.45, 0.45]] : nil)))
+        case let s where s.hasPrefix("lamps") && s.contains(">"): TwoLamps.play(g, s); heldLantern = false; return g          // F14.9: a state, something done, and how long ago
         case let s where s.hasPrefix("lamps"): if let sc = scenesForState[.twoLamps] { let l = LampsLook.named(s); TwoLamps.show(sc, l); for n in TwoLampsPuzzle.pageIDs { _ = TwoLamps.layPage(sc, n, side: l.side) }; heldLantern = l.lantern == .hand }          // F13: `lamps:<first pan>:<fog pan>` (see `LampsLook.named`)
         case "tide": g.puzzle.strike(.tide)
         case "tidewind": g.puzzle.strike(.tide); g.simulate(seconds: 0.7); g.puzzle.strike(.wind)
