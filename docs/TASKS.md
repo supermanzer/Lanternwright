@@ -91,6 +91,14 @@ Agents must **look at** the PNG with the Read tool after every visual task. Do n
 
 ---
 
+### Accept lines
+Whoever writes an **Accept** line tries it on the current build before the task is given to a builder:
+- **A view:** take one screenshot from that position and heading, and confirm that nothing blocks the line of sight to the subject.
+- **A number:** say how and where it is measured (for sound: as struck or as heard, and at which reverb). Measure today's value, and name any existing selftest limit that pulls the other way.
+- **Something moved or replaced:** search the selftests for it, and put the ones that assert on it inside the task's boundary.
+
+Write the result beside the line in a few words, such as "(tried 2026-12-28: shore visible)". If it cannot be tried yet, write "untried" and who may amend it.
+
 ## M0: Scaffold (proves the toolchain)
 
 - [x] **T0.1 Package and entry point.** Write `Package.swift` (exec target, macOS 15, Swift 5 mode) and `main.swift` that parses `LaunchOptions` (`--screenshot <path>`, `--view <name>`, `--camera x,y,z,yaw,pitch`, `--size WxH`, `--frames N` (default 3), `--sun <elevationDeg>,<azimuthDeg>`). With no `--screenshot`, it starts the AppKit app. *Accept:* `swift build -c release` is clean and `--help` prints the usage.
